@@ -13,7 +13,7 @@
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">3D Point-Charge Superposition &amp; Assembly Energy</h2>
-            <span class="card-sub">Computes E(P), V(P), F on q₀, and W = ½k Σ qᵢqⱼ/rᵢⱼ</span>
+            <span class="card-sub">Computes $\vec{E}(P)$, $V(P)$, $\vec{F}$ on $q_0$, and $W = \tfrac{1}{2}k \sum q_i q_j / r_{ij}$</span>
           </div>
           <div class="field">
             <label>Source charges (one per line: <code>q (C), x (m), y (m), z (m)</code>)</label>
@@ -50,7 +50,7 @@
           <div class="btn-row"><button class="btn btn-primary" onclick="calcFieldDist()">Compute E &amp; Speed v</button></div>
           <div class="out-box" id="edOut"></div>
           <div class="callout ok" style="margin-top:10px; font-size:12.5px">
-            <strong>Exam Q20 (2024) Exact Result (String length l in uniform E):</strong> Block starts perpendicular to E (90° away) and swings to parallel to E: <code>W = qEl = ½mv² ⇒ mv²/l = 2qE</code>. Radial N2: <code>T − qE = 2qE ⇒ T = 3qE</code>! (General release angle θ₀ from E: <code>T = qE(3 − 2cosθ₀)</code>.)
+            <strong>Exam Q20 (2024) Exact Result (String length $l$ in uniform $E$):</strong> Block starts perpendicular to $E$ (90° away) and swings to parallel to $E$: $W = qEl = \tfrac{1}{2}mv^2 \Rightarrow mv^2/l = 2qE$. Radial N2: $T - qE = 2qE \Rightarrow T = 3qE$! (General release angle $\theta_0$ from $E$: $T = qE(3 - 2\cos\theta_0)$.)
           </div>
         </div>
       </div>
@@ -59,7 +59,7 @@
       <div class="card" style="margin-top:16px">
         <div class="card-head">
           <h2 class="card-title">Charged Ball Falling in Uniform E-Field + Gravity</h2>
-          <span class="card-sub">Solves Dec 2025 Q16–Q18 (a, v, direction of E, and |E| = m|g − a|/|q|) &amp; June 2025 Q20!</span>
+          <span class="card-sub">Solves Dec 2025 Q16–Q18 ($a$, $v$, direction of $E$, and $|E| = m|g - a|/|q|$) &amp; June 2025 Q20!</span>
         </div>
         <div class="form-grid">
           <div class="field"><label>Mass m <span class="unit">g</span></label><input id="efM" type="number" step="any" value="53" /></div>
@@ -95,7 +95,7 @@
           <div class="out-box" id="rrOut"></div>
 
           <hr style="border:none; border-top:1px solid var(--border); margin:12px 0" />
-          <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Wire Resistance, Temp ρ(T) &amp; Drift Velocity v_d = I/(nqA)</div>
+          <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Wire Resistance, Temp $\rho(T)$ &amp; Drift Velocity $v_d = I/(nqA)$</div>
           <div class="form-grid">
             <div class="field"><label>ρ₀ <span class="unit">Ω·m (Cu=1.68e-8)</span></label><input id="wrRho" type="number" step="any" value="1.68e-8" /></div>
             <div class="field"><label>Length L <span class="unit">m</span></label><input id="wrL" type="number" step="any" value="100" /></div>
@@ -252,9 +252,9 @@
         <summary>Complete Notes &amp; Formulas — Electrostatics, Potential &amp; Ohm's Law</summary>
         <div class="note-body">
           <div class="formula-grid">
-            <div class="f-card"><div class="f-name">Coulomb, Field &amp; Potential</div><div class="f-eq">$\vec{F} = \frac{k q Q}{r^2}\hat{r} \quad|\quad \vec{E} = \frac{k Q}{r^2}\hat{r}$<br>$V = \frac{k Q}{r} \quad|\quad U = qV \quad|\quad \vec{E} = -\nabla V$</div><div class="f-note">k = 1/(4πε₀) = 8.98755×10⁹ N·m²/C². Electric field ALWAYS points from HIGH potential to LOW potential!</div></div>
-            <div class="f-card"><div class="f-name">Continuous Distributions</div><div class="f-eq">$\text{Infinite line: } E = \frac{\lambda}{2\pi\varepsilon_0 r}$<br>$\text{Single infinite plane: } E = \frac{\sigma}{2\varepsilon_0}$<br>$\text{Two opposite plates }(\pm\sigma)\text{: } E = \frac{\sigma}{\varepsilon_0}$</div><div class="f-note"><strong>EXAM TRAP (Q23):</strong> Between TWO oppositely charged infinite plates (+σ and −σ), the fields ADD: σ/(2ε₀) + σ/(2ε₀) = σ/ε₀ (no factor of 2!).</div></div>
-            <div class="f-card"><div class="f-name">Current, Resistance &amp; Power</div><div class="f-eq">$I = \frac{dQ}{dt} = nqAv_d \quad|\quad V = IR$<br>$R = \frac{\rho L}{A} \quad|\quad \rho(T) = \rho_0(1 + \alpha(T - T_0))$<br>$P = IV = I^2 R = \frac{V^2}{R}$</div><div class="f-note">Circular wire: A = πr² = πd²/4, so R ∝ L/d². Doubling diameter reduces resistance by a factor of 4!</div></div>
+            <div class="f-card"><div class="f-name">Coulomb, Field &amp; Potential</div><div class="f-eq">$\vec{F} = \frac{k q Q}{r^2}\hat{r} \quad|\quad \vec{E} = \frac{k Q}{r^2}\hat{r}$<br>$V = \frac{k Q}{r} \quad|\quad U = qV \quad|\quad \vec{E} = -\nabla V$</div><div class="f-note">$k = 1/(4\pi\varepsilon_0) = 8.98755\times 10^9\text{ N}\cdot\text{m}^2/\text{C}^2$. Electric field ALWAYS points from HIGH potential to LOW potential!</div></div>
+            <div class="f-card"><div class="f-name">Continuous Distributions</div><div class="f-eq">$\text{Infinite line: } E = \frac{\lambda}{2\pi\varepsilon_0 r}$<br>$\text{Single infinite plane: } E = \frac{\sigma}{2\varepsilon_0}$<br>$\text{Two opposite plates }(\pm\sigma)\text{: } E = \frac{\sigma}{\varepsilon_0}$</div><div class="f-note"><strong>EXAM TRAP (Q23):</strong> Between TWO oppositely charged infinite plates ($+\sigma$ and $-\sigma$), the fields ADD: $\sigma/(2\varepsilon_0) + \sigma/(2\varepsilon_0) = \sigma/\varepsilon_0$ (no factor of 2!).</div></div>
+            <div class="f-card"><div class="f-name">Current, Resistance &amp; Power</div><div class="f-eq">$I = \frac{dQ}{dt} = nqAv_d \quad|\quad V = IR$<br>$R = \frac{\rho L}{A} \quad|\quad \rho(T) = \rho_0(1 + \alpha(T - T_0))$<br>$P = IV = I^2 R = \frac{V^2}{R}$</div><div class="f-note">Circular wire: $A = \pi r^2 = \pi d^2/4$, so $R \propto L/d^2$. Doubling diameter reduces resistance by a factor of 4!</div></div>
           </div>
         </div>
       </details>

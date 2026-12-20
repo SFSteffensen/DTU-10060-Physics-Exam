@@ -13,7 +13,7 @@
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">3D Right-Hand Rule &amp; Cross-Product Solver</h2>
-            <span class="card-sub">Handles q &lt; 0 electrons automatically! Solves Exam Q21 &amp; Q25</span>
+            <span class="card-sub">Handles $q \lt 0$ electrons automatically! Solves Exam Q21 &amp; Q25</span>
           </div>
           <div class="form-grid">
             <div class="field"><label>Formula</label>
@@ -188,7 +188,7 @@
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">Square Current Loop Near Long Straight Wire (Training 2025 Q19)</h2>
-            <span class="card-sub">Net force F = (μ₀ I i a / 2π) · (1/h − 1/(h + a))</span>
+            <span class="card-sub">Net force $F = \frac{\mu_0 I i a}{2\pi}\left(\frac{1}{h} - \frac{1}{h+a}\right)$</span>
           </div>
           <div class="form-grid">
             <div class="field"><label>Wire current I <span class="unit">A</span></label><input id="lwI" type="number" step="any" value="7.0" /></div>
@@ -289,7 +289,7 @@
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">Hall Probe &amp; Mass Spectrometer Inverter + 2D Multi-Wire B(P)</h2>
-            <span class="card-sub">Solve ANY unknown in V_H = IB/(net) or m/q = B·B₀·R/E + arbitrary 2D wire superposition</span>
+            <span class="card-sub">Solve ANY unknown in $V_H = I\cdot B / (n\cdot e\cdot t)$ or $m/q = B\cdot B_0\cdot R / E$ + arbitrary 2D wire superposition</span>
           </div>
           <div class="form-grid">
             <div class="field"><label>Inverter Mode</label>
@@ -311,7 +311,7 @@
           <div class="out-box" id="hsOut"></div>
 
           <hr style="border:none; border-top:1px solid var(--border); margin:12px 0" />
-          <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Arbitrary 2D Long Straight Wires: B_net(P) = Σ (μ₀Iᵢ / 2πRᵢ) φ̂ᵢ</div>
+          <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Arbitrary 2D Long Straight Wires: $\vec{B}_{\text{net}}(P) = \sum \frac{\mu_0 I_i}{2\pi R_i}\hat{\phi}_i$</div>
           <div class="field">
             <label>Wires (one per line: <code>I (A, +=⊙ out, −=⊗ into), x (m), y (m)</code>)</label>
             <textarea id="mwList" rows="3">10, -0.05, 0
@@ -329,10 +329,10 @@
         <summary>Complete Notes — Right-Hand Rules, Lenz's Law, Motors &amp; Maxwell's Equations</summary>
         <div class="note-body">
           <div class="formula-grid">
-            <div class="f-card"><div class="f-name">All 4 Right-Hand Rules (Repetition p.46)</div><div class="f-eq">$\text{1. Cross Product } \vec{C} = \vec{A} \times \vec{B}\text{: Thumb}=A,\;\text{Index}=B,\;\text{Middle}=C$<br>$\text{2. Straight Wire } \vec{B}\text{: Thumb}=I \to \text{Fingers curl along } \vec{B}$<br>$\text{3. Loop/Solenoid } \vec{B}\text{: Fingers curl along } I \to \text{Thumb}=\vec{B}$<br>$\text{4. Dipole } \vec{\mu} = NIA\hat{n}\text{: Fingers curl along } I \to \text{Thumb}=\vec{\mu}$</div><div class="f-note"><strong>ELECTRON TRAP:</strong> For q = −e, ALWAYS flip the direction of v × B!</div></div>
-            <div class="f-card"><div class="f-name">Magnetic Materials (E11)</div><div class="f-eq">$\mu = (1 + \chi)\mu_0 \quad|\quad B = \mu n I$</div><div class="f-note">Paramagnetic (χ &gt; 0): temporary alignment • Diamagnetic (χ &lt; 0): temporary opposition • Ferromagnetic (χ ≫ 0): permanent alignment.</div></div>
+            <div class="f-card"><div class="f-name">All 4 Right-Hand Rules (Repetition p.46)</div><div class="f-eq">$\text{1. Cross Product } \vec{C} = \vec{A} \times \vec{B}\text{: Thumb}=A,\;\text{Index}=B,\;\text{Middle}=C$<br>$\text{2. Straight Wire } \vec{B}\text{: Thumb}=I \to \text{Fingers curl along } \vec{B}$<br>$\text{3. Loop/Solenoid } \vec{B}\text{: Fingers curl along } I \to \text{Thumb}=\vec{B}$<br>$\text{4. Dipole } \vec{\mu} = NIA\hat{n}\text{: Fingers curl along } I \to \text{Thumb}=\vec{\mu}$</div><div class="f-note"><strong>ELECTRON TRAP:</strong> For $q = -e$, ALWAYS flip the direction of $\vec{v} \times \vec{B}$!</div></div>
+            <div class="f-card"><div class="f-name">Magnetic Materials (E11)</div><div class="f-eq">$\mu = (1 + \chi)\mu_0 \quad|\quad B = \mu n I$</div><div class="f-note">Paramagnetic ($\chi \gt 0$): temporary alignment • Diamagnetic ($\chi \lt 0$): temporary opposition • Ferromagnetic ($\chi \gg 0$): permanent alignment.</div></div>
             <div class="f-card"><div class="f-name">3 Electric Motor Types (E12)</div><div class="f-eq">$\vec{\tau} = \vec{\mu} \times \vec{B} \quad|\quad U = -\vec{\mu} \cdot \vec{B}$</div><div class="f-note"><strong>1. Ørsted / Stepper:</strong> Switches stator electromagnets to step rotor accurately. <strong>2. DC Motor:</strong> Split-ring <em>commutator</em> reverses current in rotor every ½ turn so torque keeps same sign. <strong>3. Induction Motor:</strong> 3-phase AC creates rotating stator B-field → induces currents &amp; μ in shorted rotor bars → torque (brushless, high efficiency, EVs).</div></div>
-            <div class="f-card"><div class="f-name">Maxwell's 4 Equations &amp; Faraday Scaling (2025 Q23!)</div><div class="f-eq">$\nabla \cdot \vec{E} = \frac{\rho}{\varepsilon_0} \quad|\quad \nabla \cdot \vec{B} = 0 \quad|\quad \nabla \times \vec{E} = -\frac{\partial \vec{B}}{\partial t}$<br>$\varepsilon = -\frac{d\Phi}{dt} = -a^2 \frac{dB}{dt}\;\;(\text{INDEPENDENT of } R\text{!})$</div><div class="f-note">Doubling square side a multiplies area a² and EMF ε by 4×! Doubling resistance R halves induced current I = ε/R, but does NOT change EMF ε!</div></div>
+            <div class="f-card"><div class="f-name">Maxwell's 4 Equations &amp; Faraday Scaling (2025 Q23!)</div><div class="f-eq">$\nabla \cdot \vec{E} = \frac{\rho}{\varepsilon_0} \quad|\quad \nabla \cdot \vec{B} = 0 \quad|\quad \nabla \times \vec{E} = -\frac{\partial \vec{B}}{\partial t}$<br>$\varepsilon = -\frac{d\Phi}{dt} = -a^2 \frac{dB}{dt}\;\;(\text{INDEPENDENT of } R\text{!})$</div><div class="f-note">Doubling square side $a$ multiplies area $a^2$ and EMF $\varepsilon$ by 4×! Doubling resistance $R$ halves induced current $I = \varepsilon/R$, but does NOT change EMF $\varepsilon$!</div></div>
           </div>
         </div>
       </details>

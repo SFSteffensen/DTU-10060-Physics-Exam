@@ -79,7 +79,7 @@
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">Air/Fluid Drag &amp; Terminal Velocity</h2>
-            <span class="card-sub">Quadratic (½ρC_D A v²) &amp; Stokes Linear (6πηrv)</span>
+            <span class="card-sub">Quadratic ($\frac{1}{2}\rho C_D A v^2$) &amp; Stokes Linear ($6\pi\eta r v$)</span>
           </div>
           <div class="form-grid">
             <div class="field"><label>Drag Model</label>
@@ -179,7 +179,7 @@
       <div class="card" style="margin-top:16px">
         <div class="card-head">
           <h2 class="card-title">Banked Curve Solver (Frictionless &amp; With Static Friction μ_s)</h2>
-          <span class="card-sub">Ideal tanθ = v²/(Rg), plus v_min &amp; v_max with static friction μ_s (leave θ OR v blank to solve ideal!)</span>
+          <span class="card-sub">Ideal $\tan\theta = \frac{v^2}{Rg}$, plus $v_{\min}$ &amp; $v_{\max}$ with static friction $\mu_s$ (leave $\theta$ OR $v$ blank to solve ideal!)</span>
         </div>
         <div class="form-grid">
           <div class="field"><label>Turn Radius R <span class="unit">m</span></label><input id="bnkR" type="number" step="any" value="100" /></div>
@@ -198,9 +198,9 @@
         <div class="note-body">
           <div class="formula-grid">
             <div class="f-card"><div class="f-name">Newton's Laws</div><div class="f-eq">$\text{N1: } \sum \vec{F} = 0 \iff \vec{v} = \text{const}$<br>$\text{N2: } \sum \vec{F} = m\vec{a} \quad|\quad \text{N3: } \vec{F}_{AB} = -\vec{F}_{BA}$</div><div class="f-note">Action-reaction pairs ALWAYS act on two DIFFERENT bodies.</div></div>
-            <div class="f-card"><div class="f-name">Friction &amp; Hooke's Law</div><div class="f-eq">$f_s \le \mu_s N \quad|\quad f_k = \mu_k N$<br>$F_{\text{spring}} = -k(x - x_0)$</div><div class="f-note"><strong>Q7 Trap:</strong> A massless spring pulled Δx_A on the left and Δx_B on the right stretches by Δx_A + Δx_B, exerting F = k(Δx_A + Δx_B) on BOTH ends!</div></div>
+            <div class="f-card"><div class="f-name">Friction &amp; Hooke's Law</div><div class="f-eq">$f_s \le \mu_s N \quad|\quad f_k = \mu_k N$<br>$F_{\text{spring}} = -k(x - x_0)$</div><div class="f-note"><strong>Q7 Trap:</strong> A massless spring pulled $\Delta x_A$ on the left and $\Delta x_B$ on the right stretches by $\Delta x_A + \Delta x_B$, exerting $F = k(\Delta x_A + \Delta x_B)$ on BOTH ends!</div></div>
             <div class="f-card"><div class="f-name">Table + Hanging Mass (Q5 Trap!)</div><div class="f-eq">$\text{Moving away: } a = -\frac{m_2 g + \mu_k m_1 g}{m_1 + m_2}$<br>$\text{Moving toward: } a = -\frac{m_2 g - \mu_k m_1 g}{m_1 + m_2}$</div><div class="f-note">Kinetic friction ALWAYS opposes velocity! When velocity reverses sign, acceleration jumps in magnitude (smaller |a| once moving toward pulley).</div></div>
-            <div class="f-card"><div class="f-name">Conical Pendulum &amp; Rotor</div><div class="f-eq">$\text{Conical: } \omega = \sqrt{\frac{g}{L\cos\theta}}, \quad T = \frac{mg}{\cos\theta}$<br>$\text{Rotor wall: } v_{\min} = \sqrt{\frac{gR}{\mu_s}}$</div><div class="f-note">Banked curve (no friction): tanθ = v²/(Rg).</div></div>
+            <div class="f-card"><div class="f-name">Conical Pendulum &amp; Rotor</div><div class="f-eq">$\text{Conical: } \omega = \sqrt{\frac{g}{L\cos\theta}}, \quad T = \frac{mg}{\cos\theta}$<br>$\text{Rotor wall: } v_{\min} = \sqrt{\frac{gR}{\mu_s}}$</div><div class="f-note">Banked curve (no friction): $\tan\theta = \frac{v^2}{Rg}$.</div></div>
           </div>
         </div>
       </details>

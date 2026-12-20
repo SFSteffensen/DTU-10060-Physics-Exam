@@ -36,7 +36,7 @@
           <div class="out-box" id="igOut"></div>
 
           <hr style="border:none; border-top:1px solid var(--border); margin:12px 0" />
-          <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Combined Gas Law (p₁V₁/T₁ = p₂V₂/T₂ — Dec 2025 Q11 Snack Bag!)</div>
+          <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Combined Gas Law ($p_1 V_1 / T_1 = p_2 V_2 / T_2$ — Dec 2025 Q11 Snack Bag!)</div>
           <div class="form-grid">
             <div class="field"><label>p₁ <span class="unit">any unit</span></label><input id="cgP1" type="number" step="any" value="1.0" /></div>
             <div class="field"><label>V₁ <span class="unit">any unit</span></label><input id="cgV1" type="number" step="any" value="250" /></div>
@@ -69,7 +69,7 @@
           <div class="card">
             <div class="card-head">
               <h2 class="card-title">Multi-Phase Water Heating / Freezing (With Freezer COP!)</h2>
-              <span class="card-sub">Q = mcΔT ± mL, time = |Q| / (P·COP) — Solves Dec 2025 Q10 &amp; Dec 2024 Q11!</span>
+              <span class="card-sub">$Q = mc\Delta T \pm mL$, $t = |Q| / (P \cdot \mathrm{COP})$ — Solves Dec 2025 Q10 &amp; Dec 2024 Q11!</span>
             </div>
             <div class="form-grid">
               <div class="field"><label>Mass m <span class="unit">kg (1 L = 1 kg)</span></label><input id="calM" type="number" step="any" value="1" /></div>
@@ -121,9 +121,9 @@
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">Generic Calorimetry &amp; Two-Body Thermal Mixing</h2>
-            <span class="card-sub">Solve for ANY unknown in Q = mcΔT + mL or two-body mixing ΣmcΔT = 0 (with ΔS_mix!)</span>
+            <span class="card-sub">Solve for ANY unknown in $Q = mc\Delta T + mL$ or two-body mixing $\Sigma mc\Delta T = 0$ (with $\Delta S_{\text{mix}}$!)</span>
           </div>
-          <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Single Substance: Q = m·c·(T_f − T_i) + m·L (leave ONE blank)</div>
+          <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Single Substance: $Q = m \cdot c \cdot (T_f - T_i) + m \cdot L$ (leave ONE blank)</div>
           <div class="form-grid">
             <div class="field"><label>Mass m</label>
               <div class="input-unit-row"><input id="gcM" type="number" step="any" value="0.5" placeholder="blank = solve" /><select id="gcMu"><option value="1" selected>kg</option><option value="1e-3">g</option></select></div>
@@ -147,7 +147,7 @@
           <div class="out-box" id="gcOut"></div>
 
           <hr style="border:none; border-top:1px solid var(--border); margin:12px 0" />
-          <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Two-Body Thermal Mixing: m₁c₁(T_eq − T₁) + m₂c₂(T_eq − T₂) = 0 (leave ONE blank)</div>
+          <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Two-Body Thermal Mixing: $m_1 c_1 (T_{\text{eq}} - T_1) + m_2 c_2 (T_{\text{eq}} - T_2) = 0$ (leave ONE blank)</div>
           <div class="form-grid">
             <div class="field"><label>m₁ <span class="unit">kg</span></label><input id="mixM1" type="number" step="any" value="0.25" placeholder="blank = solve" /></div>
             <div class="field"><label>c₁ <span class="unit">J/(kg·K)</span></label><input id="mixC1" type="number" step="any" value="385" placeholder="blank = solve" /></div>
@@ -168,7 +168,7 @@
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">Mean Free Path λ, Mean Free Time τ &amp; Inverse v_rms</h2>
-            <span class="card-sub">λ = k_B T / (4√2 π r² p), τ = λ / v_rms — leave ANY ONE of (T, p, r, λ) blank!</span>
+            <span class="card-sub">$\lambda = k_B T / (4\sqrt{2}\pi r^2 p)$, $\tau = \lambda / v_{\text{rms}}$ — leave ANY ONE of ($T$, $p$, $r$, $\lambda$) blank!</span>
           </div>
           <div class="form-grid">
             <div class="field"><label>Temperature T</label>
@@ -200,9 +200,9 @@
         <div class="note-body">
           <div class="formula-grid">
             <div class="f-card"><div class="f-name">Temperature &amp; Expansion</div><div class="f-eq">$T_K = T_C + 273.15$<br>$\Delta L = \alpha L_0 \Delta T \quad|\quad \Delta A = 2\alpha A_0 \Delta T \quad|\quad \Delta V = 3\alpha V_0 \Delta T$</div><div class="f-note">Zeroth Law: Thermal equilibrium is transitive (defines temperature).</div></div>
-            <div class="f-card"><div class="f-name">Heating Curve Phases (Exam Q11!)</div><div class="f-eq">$\text{Slope 1: Solid} \to \text{Plateau 1: Melting (S+L)}$<br>$\text{Slope 2: Pure Liquid} \to \text{Plateau 2: Boiling (L+G)} \to \text{Slope 3: Gas}$</div><div class="f-note">Water: c_ice=2100, L_f=334 kJ/kg, c_water=4186, L_v=2256 kJ/kg, c_steam=2010 J/(kg·K). For freezer cooling rate: Q̇_C = K_R · P_elec!</div></div>
-            <div class="f-card"><div class="f-name">Maxwell-Boltzmann &amp; Comparing Gases (2025 Q12!)</div><div class="f-eq">$v_{\text{rms}} = \sqrt{\frac{3RT}{M}} \propto \frac{1}{\sqrt{M}} \quad|\quad p = \frac{nRT}{V} \propto n$<br>$E_{\text{int}} = \frac{d}{2}nRT \propto d\cdot n\cdot T$</div><div class="f-note">Same T &amp; V: lighter molecules (H₂ vs O₂) have HIGHER v_rms; more moles (10 vs 5 mol) have HIGHER p and HIGHER E_int!</div></div>
-            <div class="f-card"><div class="f-name">Equipartition &amp; Heat Capacities</div><div class="f-eq">$C_V = \frac{d}{2}R \quad|\quad C_P = C_V + R = \frac{d+2}{2}R$<br>$\gamma = \frac{C_P}{C_V} = \frac{d+2}{d}$</div><div class="f-note">Monatomic: d=3 (C_V=1.5R, C_P=2.5R, γ=5/3≈1.67). Diatomic: d=5 (C_V=2.5R, C_P=3.5R, γ=7/5=1.40).</div></div>
+            <div class="f-card"><div class="f-name">Heating Curve Phases (Exam Q11!)</div><div class="f-eq">$\text{Slope 1: Solid} \to \text{Plateau 1: Melting (S+L)}$<br>$\text{Slope 2: Pure Liquid} \to \text{Plateau 2: Boiling (L+G)} \to \text{Slope 3: Gas}$</div><div class="f-note">Water: $c_{\text{ice}}=2100$, $L_f=334\text{ kJ/kg}$, $c_{\text{water}}=4186$, $L_v=2256\text{ kJ/kg}$, $c_{\text{steam}}=2010\text{ J/(kg}\cdot\text{K)}$. For freezer cooling rate: $\dot{Q}_C = K_R \cdot P_{\text{elec}}$!</div></div>
+            <div class="f-card"><div class="f-name">Maxwell-Boltzmann &amp; Comparing Gases (2025 Q12!)</div><div class="f-eq">$v_{\text{rms}} = \sqrt{\frac{3RT}{M}} \propto \frac{1}{\sqrt{M}} \quad|\quad p = \frac{nRT}{V} \propto n$<br>$E_{\text{int}} = \frac{d}{2}nRT \propto d\cdot n\cdot T$</div><div class="f-note">Same $T$ &amp; $V$: lighter molecules ($\text{H}_2$ vs $\text{O}_2$) have HIGHER $v_{\text{rms}}$; more moles (10 vs 5 mol) have HIGHER $p$ and HIGHER $E_{\text{int}}$!</div></div>
+            <div class="f-card"><div class="f-name">Equipartition &amp; Heat Capacities</div><div class="f-eq">$C_V = \frac{d}{2}R \quad|\quad C_P = C_V + R = \frac{d+2}{2}R$<br>$\gamma = \frac{C_P}{C_V} = \frac{d+2}{d}$</div><div class="f-note">Monatomic: $d=3$ ($C_V=1.5R$, $C_P=2.5R$, $\gamma=5/3\approx 1.67$). Diatomic: $d=5$ ($C_V=2.5R$, $C_P=3.5R$, $\gamma=7/5=1.40$).</div></div>
           </div>
         </div>
       </details>

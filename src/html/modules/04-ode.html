@@ -13,7 +13,7 @@
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">2nd-Order ODE Solver (RK4 + Period &amp; Event Finder)</h2>
-            <span class="card-sub">Solves y'' = f(t, y, v) — exact large-angle period!</span>
+            <span class="card-sub">Solves $y'' = f(t, y, v)$ — exact large-angle period!</span>
           </div>
           <div class="btn-row" style="margin-top:0; margin-bottom:10px">
             <button class="btn btn-sm btn-primary" onclick="presetOdeQ4()">Dec 2024 Q4: Ruler Pendulum (45°)</button>
@@ -48,7 +48,7 @@
           <div class="card">
             <div class="card-head">
               <h2 class="card-title">Harmonic Oscillator &amp; Physical Pendulum Quick Calc</h2>
-              <span class="card-sub">Damped/driven SHM (ω_damped, Q, φ) + Generic Physical Pendulum T₀ = 2π√(I / mgd)</span>
+              <span class="card-sub">Damped/driven SHM ($\omega_{\text{damped}}, Q, \phi$) + Generic Physical Pendulum $T_0 = 2\pi\sqrt{\frac{I}{mgd}}$</span>
             </div>
             <div class="form-grid">
               <div class="field"><label>Mass m <span class="unit">kg</span></label><input id="oscM" type="number" step="any" value="1" /></div>
@@ -61,7 +61,7 @@
             <div class="out-box" id="oscOut"></div>
 
             <hr style="border:none; border-top:1px solid var(--border); margin:12px 0" />
-            <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Physical &amp; Simple Pendulum: T₀ = 2π√(I / (m·g·d)) — leave ONE of (I, m, d, T₀) blank</div>
+            <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Physical &amp; Simple Pendulum: $T_0 = 2\pi\sqrt{\frac{I}{mgd}}$ — leave ONE of ($I, m, d, T_0$) blank</div>
             <div class="form-grid">
               <div class="field"><label>Moment of Inertia I <span class="unit">kg·m²</span></label><input id="ppI" type="number" step="any" value="0.33333333" placeholder="blank = solve" /></div>
               <div class="field"><label>Mass m <span class="unit">kg</span></label><input id="ppM" type="number" step="any" value="1" placeholder="blank = solve" /></div>
@@ -81,7 +81,7 @@
           <div class="card">
             <div class="card-head">
               <h2 class="card-title">2D Projectile with Air Drag &amp; Wind (RK4 Simulator)</h2>
-              <span class="card-sub">F_drag = −D·|v_rel|·v_rel (Lecture 7)</span>
+              <span class="card-sub">$F_{\text{drag}} = -D\,|\vec{v}_{\text{rel}}|\,\vec{v}_{\text{rel}}$ (Lecture 7)</span>
             </div>
             <div class="form-grid">
               <div class="field"><label>v₀ <span class="unit">m/s</span></label><input id="dpV0" type="number" step="any" value="30" /></div>
@@ -103,8 +103,8 @@
         <div class="note-body">
           <div class="formula-grid">
             <div class="f-card"><div class="f-name">Euler vs Euler-Cromer</div><div class="f-eq">$\text{Euler: } v_{n+1} = v_n + a_n\,\Delta t, \quad x_{n+1} = x_n + v_n\,\Delta t$<br>$\text{Euler-Cromer: } x_{n+1} = x_n + v_{n+1}\,\Delta t$</div><div class="f-note">Euler adds artificial energy to oscillators; Euler-Cromer conserves energy on average; RK4 (used above) is 4th-order accurate (error ~ dt⁴).</div></div>
-            <div class="f-card"><div class="f-name">Physical Pendulum (Small vs Large Angle)</div><div class="f-eq">$\frac{d^2\theta}{dt^2} = -\frac{mgd}{I}\sin\theta$<br>$T_0 = 2\pi\sqrt{\frac{I}{mgd}}$</div><div class="f-note"><strong>Q4 Ruler Trap:</strong> For a uniform rod pivoted at end, I = ml²/3, d = l/2 ⇒ mgd/I = 3g/(2l). At θ₀ = 45°, small-angle gives 1.64 s (WRONG!), exact nonlinear period is 1.70 s!</div></div>
-            <div class="f-card"><div class="f-name">Damped &amp; Driven Oscillator</div><div class="f-eq">$m x'' + b x' + k x = F_0\sin(\omega_d t)$<br>$A(\omega_d) = \frac{F_0}{\sqrt{(k - m\omega_d^2)^2 + (b\omega_d)^2}}$</div><div class="f-note">Natural freq ω₀ = √(k/m). Underdamped if b &lt; 2√(km), critically damped if b = 2√(km).</div></div>
+            <div class="f-card"><div class="f-name">Physical Pendulum (Small vs Large Angle)</div><div class="f-eq">$\frac{d^2\theta}{dt^2} = -\frac{mgd}{I}\sin\theta$<br>$T_0 = 2\pi\sqrt{\frac{I}{mgd}}$</div><div class="f-note"><strong>Q4 Ruler Trap:</strong> For a uniform rod pivoted at end, $I = \frac{1}{3}ml^2$, $d = \frac{l}{2} \Rightarrow \frac{mgd}{I} = \frac{3g}{2l}$. At $\theta_0 = 45^\circ$, small-angle gives $1.64\text{ s}$ (WRONG!), exact nonlinear period is $1.70\text{ s}$!</div></div>
+            <div class="f-card"><div class="f-name">Damped &amp; Driven Oscillator</div><div class="f-eq">$m x'' + b x' + k x = F_0\sin(\omega_d t)$<br>$A(\omega_d) = \frac{F_0}{\sqrt{(k - m\omega_d^2)^2 + (b\omega_d)^2}}$</div><div class="f-note">Natural freq $\omega_0 = \sqrt{k/m}$. Underdamped if $b \lt 2\sqrt{km}$, critically damped if $b = 2\sqrt{km}$.</div></div>
           </div>
         </div>
       </details>

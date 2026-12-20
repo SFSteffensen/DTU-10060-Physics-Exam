@@ -13,7 +13,7 @@
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">Composite Moment of Inertia &amp; Hole-Subtraction Builder</h2>
-            <span class="card-sub">I = Σ (I_cm + M·d²) — use NEGATIVE mass for drilled holes!</span>
+            <span class="card-sub">$I = \sum (I_{\text{cm}} + Md^2)$ — use NEGATIVE mass for drilled holes!</span>
           </div>
           <div class="form-grid">
             <div class="field"><label>Shape</label>
@@ -50,7 +50,7 @@
           <div class="card">
             <div class="card-head">
               <h2 class="card-title">Rolling Without Slipping Down Incline (Race Solver)</h2>
-              <span class="card-sub">a = g·sinθ / (1 + c), where I_cm = c·MR²</span>
+              <span class="card-sub">$a = \frac{g\sin\theta}{1 + c}$, where $I_{\text{cm}} = cMR^2$</span>
             </div>
             <div class="form-grid">
               <div class="field"><label>Body Shape (c = I/MR²)</label>
@@ -74,7 +74,7 @@
           <div class="card">
             <div class="card-head">
               <h2 class="card-title">Angular Momentum Conservation (I₁ω₁ = I₂ω₂)</h2>
-              <span class="card-sub">Leave ANY ONE of (I₁, ω₁, I₂, ω₂) blank — also solves added I_add = I₂ − I₁ (Summer 2024 Q13 / Training Q12)!</span>
+              <span class="card-sub">Leave ANY ONE of ($I_1, \omega_1, I_2, \omega_2$) blank — also solves added $I_{\text{add}} = I_2 - I_1$ (Summer 2024 Q13 / Training Q12)!</span>
             </div>
             <div class="form-grid">
               <div class="field"><label>I₁ <span class="unit">kg·m²</span></label><input id="angI1" type="number" step="any" value="4" placeholder="blank = solve" /></div>
@@ -116,7 +116,7 @@ D, 1, 1, -1, 0, 1.41421356, 1.41421356, 0</textarea>
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">Flywheel Energy Storage &amp; Stress (Lecture 13 Sustainability)</h2>
-            <span class="card-sub">Rim stress σ = ρR²ω² • Max energy density E/m = K·σ/ρ</span>
+            <span class="card-sub">Rim stress $\sigma = \rho R^2\omega^2$ • Max energy density $E/m = K\frac{\sigma}{\rho}$</span>
           </div>
           <div class="form-grid">
             <div class="field"><label>Material Preset</label>
@@ -185,7 +185,7 @@ D, 1, 1, -1, 0, 1.41421356, 1.41421356, 0</textarea>
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">Whirling Mass on a Rod — Tension, Stress σ = F/A &amp; Min Diameter</h2>
-            <span class="card-sub">Horizontal circle: F = mv²/R — Summer 2024 Q14</span>
+            <span class="card-sub">Horizontal circle: $F = \frac{mv^2}{R}$ — Summer 2024 Q14</span>
           </div>
           <div class="form-grid">
             <div class="field"><label>Mass m <span class="unit">kg</span></label><input id="wsM" type="number" step="any" value="50" /></div>
@@ -267,10 +267,10 @@ D, 1, 1, -1, 0, 1.41421356, 1.41421356, 0</textarea>
         <summary>Complete Notes &amp; Reference Table — Rotational Mechanics &amp; Moments of Inertia</summary>
         <div class="note-body">
           <div class="formula-grid">
-            <div class="f-card"><div class="f-name">Rotational Kinematics &amp; Rolling</div><div class="f-eq">$\omega = \frac{d\theta}{dt} \quad|\quad \alpha = \frac{d\omega}{dt}$<br>$s_{\text{cm}} = R\theta, \quad v_{\text{cm}} = R\omega, \quad a_{\text{cm}} = R\alpha$</div><div class="f-note">Constant α: θ = θ₀ + ω₀t + ½αt², ω² = ω₀² + 2αΔθ.</div></div>
-            <div class="f-card"><div class="f-name">Rotational Energy &amp; Parallel Axis</div><div class="f-eq">$K = \frac{1}{2}M v_{\text{cm}}^2 + \frac{1}{2}I_{\text{cm}}\omega^2$<br>$I = I_{\text{cm}} + Md^2$</div><div class="f-note">For a hole cut from a disk of radius 6R and mass M, hole mass is m_h = M·(R/6R)² = M/36, shifted by d = 5R: subtract I_hole = ½m_h R² + m_h(5R)².</div></div>
-            <div class="f-card"><div class="f-name">Torque, Angular Momentum &amp; Statics</div><div class="f-eq">$\vec{\tau} = \vec{r} \times \vec{F}\; (|\vec{\tau}| = rF\sin\phi) \quad|\quad \sum \vec{\tau} = I\vec{\alpha}$<br>$\vec{L} = \vec{r} \times m\vec{v} = I\vec{\omega} \quad|\quad \frac{d\vec{L}}{dt} = \sum \vec{\tau}$</div><div class="f-note">Static equilibrium: BOTH ΣF = 0 AND Στ = 0 about ANY pivot! Work: W = ∫τ dθ = ΔK_rot; Power: P = τω.</div></div>
-            <div class="f-card"><div class="f-name">Rolling Race Ranking (Fastest → Slowest)</div><div class="f-eq">$\text{Slide }(0) \gt \text{Sphere }(\tfrac{2}{5}) \gt \text{Disk }(\tfrac{1}{2}) \gt \text{Shell }(\tfrac{2}{3}) \gt \text{Hoop }(1)$</div><div class="f-note">Independent of mass M and radius R! Depends ONLY on dimensionless shape factor c = I/(MR²).</div></div>
+            <div class="f-card"><div class="f-name">Rotational Kinematics &amp; Rolling</div><div class="f-eq">$\omega = \frac{d\theta}{dt} \quad|\quad \alpha = \frac{d\omega}{dt}$<br>$s_{\text{cm}} = R\theta, \quad v_{\text{cm}} = R\omega, \quad a_{\text{cm}} = R\alpha$</div><div class="f-note">Constant $\alpha$: $\theta = \theta_0 + \omega_0 t + \frac{1}{2}\alpha t^2$, $\omega^2 = \omega_0^2 + 2\alpha\Delta\theta$.</div></div>
+            <div class="f-card"><div class="f-name">Rotational Energy &amp; Parallel Axis</div><div class="f-eq">$K = \frac{1}{2}M v_{\text{cm}}^2 + \frac{1}{2}I_{\text{cm}}\omega^2$<br>$I = I_{\text{cm}} + Md^2$</div><div class="f-note">For a hole cut from a disk of radius $6R$ and mass $M$, hole mass is $m_h = M\left(\frac{R}{6R}\right)^2 = \frac{M}{36}$, shifted by $d = 5R$: subtract $I_{\text{hole}} = \frac{1}{2}m_h R^2 + m_h(5R)^2$.</div></div>
+            <div class="f-card"><div class="f-name">Torque, Angular Momentum &amp; Statics</div><div class="f-eq">$\vec{\tau} = \vec{r} \times \vec{F}\; (|\vec{\tau}| = rF\sin\phi) \quad|\quad \sum \vec{\tau} = I\vec{\alpha}$<br>$\vec{L} = \vec{r} \times m\vec{v} = I\vec{\omega} \quad|\quad \frac{d\vec{L}}{dt} = \sum \vec{\tau}$</div><div class="f-note">Static equilibrium: BOTH $\sum \vec{F} = 0$ AND $\sum \vec{\tau} = 0$ about ANY pivot! Work: $W = \int \tau\,d\theta = \Delta K_{\text{rot}}$; Power: $P = \tau\omega$.</div></div>
+            <div class="f-card"><div class="f-name">Rolling Race Ranking (Fastest → Slowest)</div><div class="f-eq">$\text{Slide }(0) \gt \text{Sphere }(\tfrac{2}{5}) \gt \text{Disk }(\tfrac{1}{2}) \gt \text{Shell }(\tfrac{2}{3}) \gt \text{Hoop }(1)$</div><div class="f-note">Independent of mass $M$ and radius $R$! Depends ONLY on dimensionless shape factor $c = \frac{I}{MR^2}$.</div></div>
           </div>
         </div>
       </details>

@@ -127,7 +127,7 @@ C: 1.05, 2.2, 0.40, 1.25, 0.60, 0.50, 1.7</textarea>
           <div class="out-box" id="dimCheckOut"></div>
 
           <hr style="border:none; border-top:1px solid var(--border); margin:14px 0" />
-          <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Solve Natural Scale X = Aᵃ · Bᵇ · Cᶜ (e.g., find Time or Length scale from v, g)</div>
+          <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Solve Natural Scale $X = A^a \cdot B^b \cdot C^c$ (e.g., find Time or Length scale from $v, g$)</div>
           <div class="form-grid">
             <div class="field"><label>Target Dimension</label>
               <select id="dimTarget">
@@ -154,10 +154,10 @@ C: 1.05, 2.2, 0.40, 1.25, 0.60, 0.50, 1.7</textarea>
         <summary>Complete Notes &amp; Exam Traps — Uncertainty &amp; Dimensional Analysis</summary>
         <div class="note-body">
           <div class="formula-grid">
-            <div class="f-card"><div class="f-name">DTU 1-2-3 Rounding Rule</div><div class="f-eq">$\text{First sig fig of } \delta x \text{ is 1, 2, or 3} \to \text{keep 2 sig figs}$<br>$\text{First sig fig is 4–9} \to \text{keep 1 sig fig}$</div><div class="f-note">Match decimal places of best estimate x to δx! Example: 0.2652 ± 0.0260 → 0.265 ± 0.026.</div></div>
-            <div class="f-card"><div class="f-name">Independent vs Dependent (CRITICAL!)</div><div class="f-eq">$\text{Indep: } \delta f = \sqrt{\sum \left(\frac{\partial f}{\partial x_i}\,\delta x_i\right)^2}$<br>$\text{Dep (worst-case): } \delta f = \sum \left|\frac{\partial f}{\partial x_i}\right|\delta x_i$</div><div class="f-note"><strong>EXAM TRAP (Q2):</strong> If the SAME measured quantity L appears in two terms (e.g., v₁=L/t₁ and v₂=L/t₂), write f directly in terms of L BEFORE propagating! That automatically treats the shared variable L as correlated!</div></div>
-            <div class="f-card"><div class="f-name">Statistics &amp; Distributions</div><div class="f-eq">$s_x = \sqrt{\frac{\sum (x_i - \bar{x})^2}{N - 1}} \quad|\quad \delta\bar{x} = \frac{s_x}{\sqrt{N}}$<br>$\text{Analog (triangle): } \frac{\text{width}}{\sqrt{24}}$<br>$\text{Digital (uniform): } \frac{\text{width}}{\sqrt{12}}$</div><div class="f-note">Combined random + systematic: δx = √(δx_rand² + δx_sys²). Normal dist: 1σ=68%, 2σ=95%, 3σ=99.7%.</div></div>
-            <div class="f-card"><div class="f-name">Z-Score (Standard Score)</div><div class="f-eq">$z = \frac{|x - y|}{\sqrt{\delta x^2 + \delta y^2}}$</div><div class="f-note">z &lt; 2: Good agreement • 2 &lt; z &lt; 3: Grey zone • z &gt; 3: Reject / significant discrepancy.</div></div>
+            <div class="f-card"><div class="f-name">DTU 1-2-3 Rounding Rule</div><div class="f-eq">$\text{First sig fig of } \delta x \text{ is 1, 2, or 3} \to \text{keep 2 sig figs}$<br>$\text{First sig fig is 4–9} \to \text{keep 1 sig fig}$</div><div class="f-note">Match decimal places of best estimate $x$ to $\delta x$! Example: $0.2652 \pm 0.0260 \to 0.265 \pm 0.026$.</div></div>
+            <div class="f-card"><div class="f-name">Independent vs Dependent (CRITICAL!)</div><div class="f-eq">$\text{Indep: } \delta f = \sqrt{\sum \left(\frac{\partial f}{\partial x_i}\,\delta x_i\right)^2}$<br>$\text{Dep (worst-case): } \delta f = \sum \left|\frac{\partial f}{\partial x_i}\right|\delta x_i$</div><div class="f-note"><strong>EXAM TRAP (Q2):</strong> If the SAME measured quantity L appears in two terms (e.g., $v_1 = L/t_1$ and $v_2 = L/t_2$), write f directly in terms of L BEFORE propagating! That automatically treats the shared variable L as correlated!</div></div>
+            <div class="f-card"><div class="f-name">Statistics &amp; Distributions</div><div class="f-eq">$s_x = \sqrt{\frac{\sum (x_i - \bar{x})^2}{N - 1}} \quad|\quad \delta\bar{x} = \frac{s_x}{\sqrt{N}}$<br>$\text{Analog (triangle): } \frac{\text{width}}{\sqrt{24}}$<br>$\text{Digital (uniform): } \frac{\text{width}}{\sqrt{12}}$</div><div class="f-note">Combined random + systematic: $\delta x = \sqrt{\delta x_{\text{rand}}^2 + \delta x_{\text{sys}}^2}$. Normal dist: $1\sigma=68\%$, $2\sigma=95\%$, $3\sigma=99.7\%$.</div></div>
+            <div class="f-card"><div class="f-name">Z-Score (Standard Score)</div><div class="f-eq">$z = \frac{|x - y|}{\sqrt{\delta x^2 + \delta y^2}}$</div><div class="f-note">$z \lt 2$: Good agreement • $2 \lt z \lt 3$: Grey zone • $z \gt 3$: Reject / significant discrepancy.</div></div>
           </div>
         </div>
       </details>

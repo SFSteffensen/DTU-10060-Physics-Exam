@@ -26,6 +26,7 @@ function renderExam(filter = currentExamCat) {
       <button class="btn btn-sm" onclick="${arrName}[${origIdx}].load()">Open in Calculator →</button>
     </div>`;
   }).join('');
+  renderMath($('examList'));
 }
 
 function switchExamSet(set, btn) {

@@ -12,7 +12,7 @@
       <div class="card" style="margin-bottom:16px">
         <div class="card-head">
           <h2 class="card-title">Curved &amp; Open/Closed pV-Diagram Process Builder (Graph Ideal-Gas Solver!)</h2>
-          <span class="card-sub">Draws exact curves (Isobaric, Isochoric, Isothermal p∝1/V, Adiabatic p∝1/V^γ, Linear) — branching open paths OR closed cycles + exact W, ΔE, Q &amp; ΔS!</span>
+          <span class="card-sub">Draws exact curves (Isobaric, Isochoric, Isothermal $p \propto 1/V$, Adiabatic $p \propto 1/V^{\gamma}$, Linear) — branching open paths OR closed cycles + exact $W$, $\Delta E$, $Q$ &amp; $\Delta S$!</span>
         </div>
         <div class="form-grid">
           <div class="field"><label>Gas Type (d, γ)</label>
@@ -85,7 +85,7 @@ A -> D, adiabatic, V=3.0</textarea>
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">Polygon pV-Cycle Diagram &amp; W / Q / ΔS Sign Analyzer</h2>
-            <span class="card-sub">Now includes System Entropy Change ΔS per leg! Solves 2025 Q15 &amp; 2024 Q14</span>
+            <span class="card-sub">Now includes System Entropy Change $\Delta S$ per leg! Solves 2025 Q15 &amp; 2024 Q14</span>
           </div>
           <div class="form-grid" style="margin-bottom:8px">
             <div class="field"><label>Gas d (for Q, ΔE, ΔS)</label>
@@ -118,7 +118,7 @@ D, 2, 2</textarea>
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">Heat Engines, Refrigerators, Heat Pumps &amp; Carnot</h2>
-            <span class="card-sub">Generic solve-for-any-unknown across (T_C, T_H, |Q_H|, |Q_C|, |W|, e, K_R, K_P) + 2nd-Law check</span>
+            <span class="card-sub">Generic solve-for-any-unknown across ($T_C, T_H, |Q_H|, |Q_C|, |W|, e, K_R, K_P$) + 2nd-Law check</span>
           </div>
           <div class="form-grid">
             <div class="field"><label>T_cold <span class="unit">°C or K</span></label>
@@ -209,11 +209,11 @@ D, 2, 2</textarea>
       <details class="note-block">
         <summary>Complete Notes &amp; Sign Conventions — 1st &amp; 2nd Laws of Thermodynamics</summary>
         <div class="note-body">
-          <div class="callout trap"><strong>DTU Sign Convention (CRITICAL!):</strong> <code>ΔE = Q − W</code> where <strong>Q &gt; 0</strong> is heat ADDED to the gas and <strong>W = ∫p dV &gt; 0</strong> is work DONE BY the gas (expansion: V₂ &gt; V₁). Compression (V₂ &lt; V₁) gives W &lt; 0 (work done ON the gas).</div>
+          <div class="callout trap"><strong>DTU Sign Convention (CRITICAL!):</strong> $\Delta E = Q - W$ where <strong>$Q \gt 0$</strong> is heat ADDED to the gas and <strong>$W = \int p\,dV \gt 0$</strong> is work DONE BY the gas (expansion: $V_2 \gt V_1$). Compression ($V_2 \lt V_1$) gives $W \lt 0$ (work done ON the gas).</div>
           <div class="formula-grid">
-            <div class="f-card"><div class="f-name">4 Key Processes (Ideal Gas)</div><div class="f-eq">$\text{Isobaric: } W = p\Delta V,\; Q = nC_P\Delta T$<br>$\text{Isochoric: } W = 0,\; Q = \Delta E = nC_V\Delta T$<br>$\text{Isothermal: } \Delta E = 0,\; Q = W = nRT\ln\left(\frac{V_2}{V_1}\right)$<br>$\text{Adiabatic: } Q = 0,\; pV^{\gamma} = \text{const},\; TV^{\gamma-1} = \text{const}$</div><div class="f-note">Adiabatic work: W = −ΔE = nC_V(T₁−T₂) = (p₁V₁ − p₂V₂)/(γ − 1).</div></div>
-            <div class="f-card"><div class="f-name">Engines, Refrigerators &amp; Heat Pumps</div><div class="f-eq">$e = \frac{W}{|Q_H|} = 1 - \frac{|Q_C|}{|Q_H|} \le 1 - \frac{T_C}{T_H}$<br>$K_R = \frac{|Q_C|}{|W|} \le \frac{T_C}{T_H - T_C}$<br>$K_P = \frac{|Q_H|}{|W|} = K_R + 1 \le \frac{T_H}{T_H - T_C}$</div><div class="f-note">ALWAYS convert T_C and T_H to Kelvin before computing Carnot efficiency or COP!</div></div>
-            <div class="f-card"><div class="f-name">Entropy &amp; 2nd Law (Exam Q18!)</div><div class="f-eq">$\Delta S = \int \frac{dQ_{\text{rev}}}{T} \quad|\quad \Delta S_{\text{universe}} \ge 0$</div><div class="f-note">Slow isothermal compression of ideal gas in thermal equilibrium with reservoir: ΔS_gas = nR·ln(V₂/V₁) &lt; 0, ΔS_surr = −ΔS_gas &gt; 0, so ΔS_universe = 0 (constant)!</div></div>
+            <div class="f-card"><div class="f-name">4 Key Processes (Ideal Gas)</div><div class="f-eq">$\text{Isobaric: } W = p\Delta V,\; Q = nC_P\Delta T$<br>$\text{Isochoric: } W = 0,\; Q = \Delta E = nC_V\Delta T$<br>$\text{Isothermal: } \Delta E = 0,\; Q = W = nRT\ln\left(\frac{V_2}{V_1}\right)$<br>$\text{Adiabatic: } Q = 0,\; pV^{\gamma} = \text{const},\; TV^{\gamma-1} = \text{const}$</div><div class="f-note">Adiabatic work: $W = -\Delta E = nC_V(T_1 - T_2) = (p_1 V_1 - p_2 V_2)/(\gamma - 1)$.</div></div>
+            <div class="f-card"><div class="f-name">Engines, Refrigerators &amp; Heat Pumps</div><div class="f-eq">$e = \frac{W}{|Q_H|} = 1 - \frac{|Q_C|}{|Q_H|} \le 1 - \frac{T_C}{T_H}$<br>$K_R = \frac{|Q_C|}{|W|} \le \frac{T_C}{T_H - T_C}$<br>$K_P = \frac{|Q_H|}{|W|} = K_R + 1 \le \frac{T_H}{T_H - T_C}$</div><div class="f-note">ALWAYS convert $T_C$ and $T_H$ to Kelvin before computing Carnot efficiency or COP!</div></div>
+            <div class="f-card"><div class="f-name">Entropy &amp; 2nd Law (Exam Q18!)</div><div class="f-eq">$\Delta S = \int \frac{dQ_{\text{rev}}}{T} \quad|\quad \Delta S_{\text{universe}} \ge 0$</div><div class="f-note">Slow isothermal compression of ideal gas in thermal equilibrium with reservoir: $\Delta S_{\text{gas}} = nR\ln(V_2/V_1) \lt 0$, $\Delta S_{\text{surr}} = -\Delta S_{\text{gas}} \gt 0$, so $\Delta S_{\text{universe}} = 0$ (constant)!</div></div>
           </div>
         </div>
       </details>
