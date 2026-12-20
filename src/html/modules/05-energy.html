@@ -16,19 +16,19 @@
             <span class="card-sub">$\frac{1}{2}mv_1^2 + mgy_1 + \frac{1}{2}kx_1^2 + W_{\text{other}} = \frac{1}{2}mv_2^2 + mgy_2 + \frac{1}{2}kx_2^2$ — leave ANY ONE blank!</span>
           </div>
           <div class="form-grid">
-            <div class="field"><label>Mass m <span class="unit">kg</span></label><input id="enM" type="number" step="any" value="2" /></div>
-            <div class="field"><label>Speed Unit (v₁, v₂)</label>
+            <div class="field"><label>Mass $m$ <span class="unit">kg</span></label><input id="enM" type="number" step="any" value="2" /></div>
+            <div class="field"><label>Speed Unit ($v_1, v_2$)</label>
               <select id="enVu"><option value="1" selected>m/s</option><option value="0.2777777778">km/h</option></select>
             </div>
-            <div class="field"><label>Spring k <span class="unit">N/m</span></label><input id="enK" type="number" step="any" value="0" placeholder="blank = solve" /></div>
-            <div class="field"><label>v₁ <span class="unit">initial</span></label><input id="enV1" type="number" step="any" value="0" placeholder="blank = solve" /></div>
-            <div class="field"><label>y₁ <span class="unit">m</span></label><input id="enY1" type="number" step="any" value="5" placeholder="blank = solve" /></div>
-            <div class="field"><label>x₁ (spring) <span class="unit">m</span></label><input id="enX1" type="number" step="any" value="0" placeholder="blank = solve" /></div>
-            <div class="field"><label>v₂ <span class="unit">final</span></label><input id="enV2" type="number" step="any" placeholder="blank = solve" /></div>
-            <div class="field"><label>y₂ <span class="unit">m</span></label><input id="enY2" type="number" step="any" value="0" placeholder="blank = solve" /></div>
-            <div class="field"><label>x₂ (spring) <span class="unit">m</span></label><input id="enX2" type="number" step="any" value="0" placeholder="blank = solve" /></div>
-            <div class="field"><label>W_other (−f_k·d) <span class="unit">J</span></label><input id="enW" type="number" step="any" value="0" placeholder="blank = solve" /></div>
-            <div class="field"><label>Specific heat c <span class="unit">J/(kg·K) opt → ΔT</span></label><input id="enC" type="number" step="any" placeholder="optional" /></div>
+            <div class="field"><label>Spring $k$ <span class="unit">N/m</span></label><input id="enK" type="number" step="any" value="0" placeholder="blank = solve" /></div>
+            <div class="field"><label>$v_1$ <span class="unit">initial</span></label><input id="enV1" type="number" step="any" value="0" placeholder="blank = solve" /></div>
+            <div class="field"><label>$y_1$ <span class="unit">m</span></label><input id="enY1" type="number" step="any" value="5" placeholder="blank = solve" /></div>
+            <div class="field"><label>$x_1$ (spring) <span class="unit">m</span></label><input id="enX1" type="number" step="any" value="0" placeholder="blank = solve" /></div>
+            <div class="field"><label>$v_2$ <span class="unit">final</span></label><input id="enV2" type="number" step="any" placeholder="blank = solve" /></div>
+            <div class="field"><label>$y_2$ <span class="unit">m</span></label><input id="enY2" type="number" step="any" value="0" placeholder="blank = solve" /></div>
+            <div class="field"><label>$x_2$ (spring) <span class="unit">m</span></label><input id="enX2" type="number" step="any" value="0" placeholder="blank = solve" /></div>
+            <div class="field"><label>$W_{\text{other}}$ ($-f_k \cdot d$) <span class="unit">J</span></label><input id="enW" type="number" step="any" value="0" placeholder="blank = solve" /></div>
+            <div class="field"><label>Specific heat $c$ <span class="unit">J/(kg·K) opt → ΔT</span></label><input id="enC" type="number" step="any" placeholder="optional" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="calcEnergy()">Solve Any Unknown</button>
@@ -45,21 +45,21 @@
             <span class="card-sub">Solves Elastic, Completely Inelastic (Exam Q8), and Partial (e)</span>
           </div>
           <div class="form-grid">
-            <div class="field"><label>Mass m₁ <span class="unit">kg</span></label><input id="colM1" type="number" step="any" value="7500" /></div>
-            <div class="field"><label>Initial speed of m₁</label>
+            <div class="field"><label>Mass $m_1$ <span class="unit">kg</span></label><input id="colM1" type="number" step="any" value="7500" /></div>
+            <div class="field"><label>Initial speed of $m_1$</label>
               <div class="input-unit-row"><input id="colV1" type="number" step="any" value="10" /><select id="colV1u"><option value="1" selected>m/s</option><option value="0.2777777778">km/h</option></select></div>
             </div>
-            <div class="field"><label>m₁ is moving</label>
+            <div class="field"><label>$m_1$ is moving</label>
               <select id="colV1d" onchange="calcCollision()"><option value="1" selected>→ Right</option><option value="-1">← Left</option></select>
             </div>
-            <div class="field"><label>Mass m₂ <span class="unit">kg</span></label><input id="colM2" type="number" step="any" value="30000" /></div>
-            <div class="field"><label>Initial speed of m₂ (0 = at rest)</label>
+            <div class="field"><label>Mass $m_2$ <span class="unit">kg</span></label><input id="colM2" type="number" step="any" value="30000" /></div>
+            <div class="field"><label>Initial speed of $m_2$ (0 = at rest)</label>
               <div class="input-unit-row"><input id="colV2" type="number" step="any" value="0" /><select id="colV2u"><option value="1" selected>m/s</option><option value="0.2777777778">km/h</option></select></div>
             </div>
-            <div class="field"><label>m₂ is moving</label>
+            <div class="field"><label>$m_2$ is moving</label>
               <select id="colV2d" onchange="calcCollision()"><option value="1">→ Right</option><option value="-1" selected>← Left</option></select>
             </div>
-            <div class="field"><label>Restitution e (0 = stick, 1 = elastic)</label><input id="colE" type="number" step="any" value="0" /></div>
+            <div class="field"><label>Restitution $e$ (0 = stick, 1 = elastic)</label><input id="colE" type="number" step="any" value="0" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="calcCollision()">Solve Collision</button>
@@ -73,10 +73,10 @@
           <hr style="border:none; border-top:1px solid var(--border); margin:12px 0" />
           <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Double-Block Bullet Penetration (Repetition Slide p.10–11)</div>
           <div class="form-grid">
-            <div class="field"><label>Bullet m <span class="unit">kg</span></label><input id="blkM" type="number" step="any" value="0.01" /></div>
-            <div class="field"><label>v_bullet <span class="unit">m/s</span></label><input id="blkV" type="number" step="any" value="400" /></div>
-            <div class="field"><label>Block M₁ <span class="unit">kg</span></label><input id="blkM1" type="number" step="any" value="1" /></div>
-            <div class="field"><label>Block M₂ <span class="unit">kg</span></label><input id="blkM2" type="number" step="any" value="2" /></div>
+            <div class="field"><label>Bullet $m$ <span class="unit">kg</span></label><input id="blkM" type="number" step="any" value="0.01" /></div>
+            <div class="field"><label>$v_{\text{bullet}}$ <span class="unit">m/s</span></label><input id="blkV" type="number" step="any" value="400" /></div>
+            <div class="field"><label>Block $M_1$ <span class="unit">kg</span></label><input id="blkM1" type="number" step="any" value="1" /></div>
+            <div class="field"><label>Block $M_2$ <span class="unit">kg</span></label><input id="blkM2" type="number" step="any" value="2" /></div>
           </div>
           <div class="btn-row"><button class="btn btn-sm btn-primary" onclick="calcDoubleBlock()">Solve v₁ &amp; v₂</button></div>
           <div class="out-box" id="blkOut"></div>
@@ -90,9 +90,9 @@
           <span class="card-sub">$U(x) = 4U_0\left[\left(\frac{x_0}{x}\right)^{12} - \left(\frac{x_0}{x}\right)^6\right]$ &nbsp;|&nbsp; $F(x) = -\frac{dU}{dx}$</span>
         </div>
         <div class="form-grid">
-          <div class="field"><label>U₀ <span class="unit">J (e.g. 1.7e-21)</span></label><input id="ljU0" type="number" step="any" value="1.7e-21" /></div>
-          <div class="field"><label>x₀ <span class="unit">nm (e.g. 0.34)</span></label><input id="ljX0" type="number" step="any" value="0.34" /></div>
-          <div class="field"><label>Query distance x <span class="unit">nm</span></label><input id="ljX" type="number" step="any" value="0.40" /></div>
+          <div class="field"><label>$U_0$ <span class="unit">J (e.g. 1.7e-21)</span></label><input id="ljU0" type="number" step="any" value="1.7e-21" /></div>
+          <div class="field"><label>$x_0$ <span class="unit">nm (e.g. 0.34)</span></label><input id="ljX0" type="number" step="any" value="0.34" /></div>
+          <div class="field"><label>Query distance $x$ <span class="unit">nm</span></label><input id="ljX" type="number" step="any" value="0.40" /></div>
         </div>
         <div class="btn-row"><button class="btn btn-primary" onclick="calcLJ()">Compute U(x), F(x) &amp; Equilibrium</button></div>
         <div class="out-box" id="ljOut"></div>
@@ -107,10 +107,10 @@
             <span class="card-sub">Speed &amp; string tension at angle θ from the bottom (90° = string horizontal) — June 2025 Q10</span>
           </div>
           <div class="form-grid">
-            <div class="field"><label>Mass m <span class="unit">kg</span></label><input id="plM" type="number" step="any" value="1" /></div>
-            <div class="field"><label>String length R <span class="unit">m</span></label><input id="plR" type="number" step="any" value="1" /></div>
-            <div class="field"><label>Speed at bottom v₀ <span class="unit">m/s</span></label><input id="plV0" type="number" step="any" value="10" /></div>
-            <div class="field"><label>Angle θ from bottom <span class="unit">deg</span></label><input id="plTh" type="number" step="any" value="90" /></div>
+            <div class="field"><label>Mass $m$ <span class="unit">kg</span></label><input id="plM" type="number" step="any" value="1" /></div>
+            <div class="field"><label>String length $R$ <span class="unit">m</span></label><input id="plR" type="number" step="any" value="1" /></div>
+            <div class="field"><label>Speed at bottom $v_0$ <span class="unit">m/s</span></label><input id="plV0" type="number" step="any" value="10" /></div>
+            <div class="field"><label>Angle $\theta$ from bottom <span class="unit">deg</span></label><input id="plTh" type="number" step="any" value="90" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="calcPendLaunch()">Solve</button>
@@ -137,9 +137,9 @@
               </select>
             </div>
             <div class="field"><label>Known speed <span class="unit">m/s</span></label><input id="srV" type="number" step="any" value="1" /></div>
-            <div class="field"><label>Spring energy E <span class="unit">J</span></label><input id="srE" type="number" step="any" placeholder="if E" /></div>
-            <div class="field"><label>Spring k <span class="unit">N/m</span></label><input id="srK" type="number" step="any" placeholder="if k & x" /></div>
-            <div class="field"><label>Compression x <span class="unit">m</span></label><input id="srX" type="number" step="any" placeholder="if k & x" /></div>
+            <div class="field"><label>Spring energy $E$ <span class="unit">J</span></label><input id="srE" type="number" step="any" placeholder="if E" /></div>
+            <div class="field"><label>Spring $k$ <span class="unit">N/m</span></label><input id="srK" type="number" step="any" placeholder="if k & x" /></div>
+            <div class="field"><label>Compression $x$ <span class="unit">m</span></label><input id="srX" type="number" step="any" placeholder="if k & x" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="calcSpringRelease()">Solve</button>
@@ -157,10 +157,10 @@
             <span class="card-sub">Vector impulse, average force, $K = \frac{p^2}{2m}$, plus $W = Fs\cos\phi$ &amp; $P = Fv\cos\phi$</span>
           </div>
           <div class="form-grid">
-            <div class="field"><label>Mass m <span class="unit">kg</span></label><input id="impM" type="number" step="any" value="0.145" /></div>
-            <div class="field"><label>Contact Time Δt <span class="unit">s</span></label><input id="impDt" type="number" step="any" value="0.002" /></div>
-            <div class="field"><label>Initial v₁ (vx, vy) <span class="unit">m/s</span></label><input id="impV1" type="text" value="-40, 0" /></div>
-            <div class="field"><label>Final v₂ (vx, vy) <span class="unit">m/s</span></label><input id="impV2" type="text" value="50, 20" /></div>
+            <div class="field"><label>Mass $m$ <span class="unit">kg</span></label><input id="impM" type="number" step="any" value="0.145" /></div>
+            <div class="field"><label>Contact Time $\Delta t$ <span class="unit">s</span></label><input id="impDt" type="number" step="any" value="0.002" /></div>
+            <div class="field"><label>Initial $v_1$ ($v_x, v_y$) <span class="unit">m/s</span></label><input id="impV1" type="text" value="-40, 0" /></div>
+            <div class="field"><label>Final $v_2$ ($v_x, v_y$) <span class="unit">m/s</span></label><input id="impV2" type="text" value="50, 20" /></div>
           </div>
           <div class="btn-row"><button class="btn btn-sm btn-primary" onclick="calcImpulse2D()">Solve 2D Impulse &amp; F_avg</button></div>
           <div class="out-box" id="impOut"></div>
@@ -168,11 +168,11 @@
           <hr style="border:none; border-top:1px solid var(--border); margin:12px 0" />
           <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Work &amp; Mechanical Power: $W = Fs\cos\phi$, $P_{\text{avg}} = \frac{W}{t}$, $P_{\text{inst}} = Fv\cos\phi$</div>
           <div class="form-grid">
-            <div class="field"><label>Force F <span class="unit">N</span></label><input id="wpF" type="number" step="any" value="250" /></div>
-            <div class="field"><label>Angle φ <span class="unit">deg</span></label><input id="wpAng" type="number" step="any" value="30" /></div>
-            <div class="field"><label>Displacement s <span class="unit">m</span></label><input id="wpS" type="number" step="any" value="20" /></div>
-            <div class="field"><label>Time t <span class="unit">s (for P_avg)</span></label><input id="wpT" type="number" step="any" value="5" /></div>
-            <div class="field"><label>Speed v <span class="unit">m/s (for P_inst)</span></label><input id="wpV" type="number" step="any" value="8" /></div>
+            <div class="field"><label>Force $F$ <span class="unit">N</span></label><input id="wpF" type="number" step="any" value="250" /></div>
+            <div class="field"><label>Angle $\phi$ <span class="unit">deg</span></label><input id="wpAng" type="number" step="any" value="30" /></div>
+            <div class="field"><label>Displacement $s$ <span class="unit">m</span></label><input id="wpS" type="number" step="any" value="20" /></div>
+            <div class="field"><label>Time $t$ <span class="unit">s (for P_avg)</span></label><input id="wpT" type="number" step="any" value="5" /></div>
+            <div class="field"><label>Speed $v$ <span class="unit">m/s (for P_inst)</span></label><input id="wpV" type="number" step="any" value="8" /></div>
           </div>
           <div class="btn-row"><button class="btn btn-sm btn-primary" onclick="calcWorkPower()">Compute Work &amp; Power</button></div>
           <div class="out-box" id="wpOut"></div>
@@ -191,12 +191,12 @@
                 <option value="F">Force F(x) → Work W = ∫F(x)dx &amp; ΔU</option>
               </select>
             </div>
-            <div class="field"><label>Query x_q <span class="unit">m</span></label><input id="pwXq" type="number" step="any" value="1" /></div>
-            <div class="field"><label>x₁ (range start) <span class="unit">m</span></label><input id="pwX1" type="number" step="any" value="-3" /></div>
-            <div class="field"><label>x₂ (range end) <span class="unit">m</span></label><input id="pwX2" type="number" step="any" value="3" /></div>
+            <div class="field"><label>Query $x_q$ <span class="unit">m</span></label><input id="pwXq" type="number" step="any" value="1" /></div>
+            <div class="field"><label>$x_1$ (range start) <span class="unit">m</span></label><input id="pwX1" type="number" step="any" value="-3" /></div>
+            <div class="field"><label>$x_2$ (range end) <span class="unit">m</span></label><input id="pwX2" type="number" step="any" value="3" /></div>
           </div>
           <div class="field" style="margin-top:8px">
-            <label>Expression f(x) &nbsp;<span class="unit">e.g. x^4 - 4*x^2 or 10*x - 2*x^2</span></label>
+            <label>Expression $f(x)$ &nbsp;<span class="unit">e.g. x^4 - 4*x^2 or 10*x - 2*x^2</span></label>
             <input id="pwExpr" type="text" value="x^4 - 4*x^2" />
           </div>
           <div class="btn-row"><button class="btn btn-primary" onclick="calcGenPotWork()">Analyze &amp; Plot</button></div>

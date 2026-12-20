@@ -15,14 +15,14 @@
           <span class="card-sub">Draws exact curves (Isobaric, Isochoric, Isothermal $p \propto 1/V$, Adiabatic $p \propto 1/V^{\gamma}$, Linear) — branching open paths OR closed cycles + exact $W$, $\Delta E$, $Q$ &amp; $\Delta S$!</span>
         </div>
         <div class="form-grid">
-          <div class="field"><label>Gas Type (d, γ)</label>
+          <div class="field"><label>Gas Type ($d$, $\gamma$)</label>
             <select id="pvbD"><option value="3">Monatomic (d=3, γ=5/3)</option><option value="5" selected>Diatomic (d=5, γ=1.4)</option><option value="6">Polyatomic (d=6, γ=4/3)</option></select>
           </div>
-          <div class="field"><label>Moles n <span class="unit">mol (opt, for J/K)</span></label><input id="pvbN" type="number" step="any" value="1" /></div>
+          <div class="field"><label>Moles $n$ <span class="unit">mol (opt, for J/K)</span></label><input id="pvbN" type="number" step="any" value="1" /></div>
           <div class="field"><label>Start State Name</label><input id="pvbName0" type="text" value="A" /></div>
-          <div class="field"><label>Start V₀ <span class="unit">m³</span></label><input id="pvbV0" type="number" step="any" value="1.0" /></div>
-          <div class="field"><label>Start p₀ <span class="unit">Pa (or leave blank if T₀)</span></label><input id="pvbP0" type="number" step="any" value="2.0" /></div>
-          <div class="field"><label>OR Start T₀ <span class="unit">K (opt)</span></label><input id="pvbT0" type="number" step="any" placeholder="auto from p₀,V₀" /></div>
+          <div class="field"><label>Start $V_0$ <span class="unit">m³</span></label><input id="pvbV0" type="number" step="any" value="1.0" /></div>
+          <div class="field"><label>Start $p_0$ <span class="unit">Pa (or leave blank if T₀)</span></label><input id="pvbP0" type="number" step="any" value="2.0" /></div>
+          <div class="field"><label>OR Start $T_0$ <span class="unit">K (opt)</span></label><input id="pvbT0" type="number" step="any" placeholder="auto from p₀,V₀" /></div>
         </div>
         <div class="field" style="margin-top:10px">
           <label>Segments (one per line): <code>From -&gt; To, type, target=value</code> &nbsp;(types: <code>isobaric</code>, <code>isochoric</code>, <code>isothermal</code>, <code>adiabatic</code>, <code>linear</code>; target: <code>V=..</code>, <code>p=..</code>, <code>T=..</code>, or <code>V=.., p=..</code> for linear!)</label>
@@ -59,20 +59,20 @@ A -> D, adiabatic, V=3.0</textarea>
                 <option value="adiabatic">Adiabatic (Q = 0)</option>
               </select>
             </div>
-            <div class="field"><label>Gas Type (d)</label>
+            <div class="field"><label>Gas Type ($d$)</label>
               <select id="tpD">
                 <option value="3">Monatomic (d=3, γ=5/3)</option>
                 <option value="5" selected>Diatomic (d=5, γ=1.4)</option>
                 <option value="6">Polyatomic (d=6, γ=4/3)</option>
               </select>
             </div>
-            <div class="field"><label>Moles n <span class="unit">mol</span></label><input id="tpN" type="number" step="any" value="0.78" /></div>
-            <div class="field"><label>p₁ <span class="unit">Pa (opt)</span></label><input id="tpP1" type="number" step="any" value="1500" /></div>
-            <div class="field"><label>V₁ <span class="unit">m³ (opt)</span></label><input id="tpV1" type="number" step="any" placeholder="auto from p,T" /></div>
-            <div class="field"><label>T₁ <span class="unit">K (74°C=347.15)</span></label><input id="tpT1" type="number" step="any" value="347.15" /></div>
-            <div class="field"><label>p₂ <span class="unit">Pa (opt)</span></label><input id="tpP2" type="number" step="any" placeholder="auto" /></div>
-            <div class="field"><label>V₂ <span class="unit">m³ (opt)</span></label><input id="tpV2" type="number" step="any" value="0.85" /></div>
-            <div class="field"><label>T₂ <span class="unit">K (opt)</span></label><input id="tpT2" type="number" step="any" placeholder="auto" /></div>
+            <div class="field"><label>Moles $n$ <span class="unit">mol</span></label><input id="tpN" type="number" step="any" value="0.78" /></div>
+            <div class="field"><label>$p_1$ <span class="unit">Pa (opt)</span></label><input id="tpP1" type="number" step="any" value="1500" /></div>
+            <div class="field"><label>$V_1$ <span class="unit">m³ (opt)</span></label><input id="tpV1" type="number" step="any" placeholder="auto from p,T" /></div>
+            <div class="field"><label>$T_1$ <span class="unit">K (74°C=347.15)</span></label><input id="tpT1" type="number" step="any" value="347.15" /></div>
+            <div class="field"><label>$p_2$ <span class="unit">Pa (opt)</span></label><input id="tpP2" type="number" step="any" placeholder="auto" /></div>
+            <div class="field"><label>$V_2$ <span class="unit">m³ (opt)</span></label><input id="tpV2" type="number" step="any" value="0.85" /></div>
+            <div class="field"><label>$T_2$ <span class="unit">K (opt)</span></label><input id="tpT2" type="number" step="any" placeholder="auto" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="calcThermoProcess()">Solve Process (W, Q, ΔE, ΔS)</button>
@@ -88,10 +88,10 @@ A -> D, adiabatic, V=3.0</textarea>
             <span class="card-sub">Now includes System Entropy Change $\Delta S$ per leg! Solves 2025 Q15 &amp; 2024 Q14</span>
           </div>
           <div class="form-grid" style="margin-bottom:8px">
-            <div class="field"><label>Gas d (for Q, ΔE, ΔS)</label>
+            <div class="field"><label>Gas $d$ (for $Q$, $\Delta E$, $\Delta S$)</label>
               <select id="cycD"><option value="3">Monatomic (d=3)</option><option value="5" selected>Diatomic (d=5)</option></select>
             </div>
-            <div class="field"><label>Moles n <span class="unit">mol (opt, for ΔS J/K)</span></label><input id="cycN" type="number" step="any" placeholder="optional" /></div>
+            <div class="field"><label>Moles $n$ <span class="unit">mol (opt, for ΔS J/K)</span></label><input id="cycN" type="number" step="any" placeholder="optional" /></div>
             <div class="field"><label>Close Loop?</label>
               <select id="cycClose"><option value="1" selected>Yes (Closed Cycle)</option><option value="0">No (Open Path)</option></select>
             </div>
@@ -121,10 +121,10 @@ D, 2, 2</textarea>
             <span class="card-sub">Generic solve-for-any-unknown across ($T_C, T_H, |Q_H|, |Q_C|, |W|, e, K_R, K_P$) + 2nd-Law check</span>
           </div>
           <div class="form-grid">
-            <div class="field"><label>T_cold <span class="unit">°C or K</span></label>
+            <div class="field"><label>$T_{\text{cold}}$ <span class="unit">°C or K</span></label>
               <div class="input-unit-row"><input id="engTc" type="number" step="any" value="-18" placeholder="blank = solve" /><select id="engTcu"><option value="C" selected>°C</option><option value="K">K</option></select></div>
             </div>
-            <div class="field"><label>T_hot <span class="unit">°C or K</span></label>
+            <div class="field"><label>$T_{\text{hot}}$ <span class="unit">°C or K</span></label>
               <div class="input-unit-row"><input id="engTh" type="number" step="any" value="23" placeholder="blank = solve" /><select id="engThu"><option value="C" selected>°C</option><option value="K">K</option></select></div>
             </div>
             <div class="field"><label>Energy / Power Unit</label>
@@ -137,9 +137,9 @@ D, 2, 2</textarea>
                 <option value="MJ">MJ (energy)</option>
               </select>
             </div>
-            <div class="field"><label>|Q_H| (hot side)</label><input id="engQh" type="number" step="any" placeholder="blank = solve" /></div>
-            <div class="field"><label>|Q_C| (cold side)</label><input id="engQc" type="number" step="any" value="192" placeholder="blank = solve" /></div>
-            <div class="field"><label>|W| (work / power)</label><input id="engW" type="number" step="any" value="60" placeholder="blank = solve" /></div>
+            <div class="field"><label>$|\,Q_H\,|$ (hot side)</label><input id="engQh" type="number" step="any" placeholder="blank = solve" /></div>
+            <div class="field"><label>$|\,Q_C\,|$ (cold side)</label><input id="engQc" type="number" step="any" value="192" placeholder="blank = solve" /></div>
+            <div class="field"><label>$|\,W\,|$ (work / power)</label><input id="engW" type="number" step="any" value="60" placeholder="blank = solve" /></div>
             <div class="field" style="grid-column:span 2"><label>Known Performance Metric <span class="unit">optional</span></label>
               <div class="input-unit-row">
                 <input id="engKp" type="number" step="any" placeholder="e.g. 4.3 (blank = solve)" />
@@ -154,7 +154,7 @@ D, 2, 2</textarea>
           </div>
           <div class="btn-row">
             <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer; margin-right:6px">
-              <input type="checkbox" id="engCarnot" /> Carnot / Reversible (couples T_C, T_H ↔ e, K_R, K_P)
+              <input type="checkbox" id="engCarnot" /> Carnot / Reversible (couples $T_C$, $T_H \leftrightarrow e, K_R, K_P$)
             </label>
           </div>
           <div class="btn-row">
@@ -169,9 +169,9 @@ D, 2, 2</textarea>
           <hr style="border:none; border-top:1px solid var(--border); margin:12px 0" />
           <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Combined / Cascaded Two-Stage Heat Engine (Exam Q16!)</div>
           <div class="form-grid">
-            <div class="field"><label>|Q_h| (input) <span class="unit">J</span></label><input id="casQh" type="number" step="any" value="1000" /></div>
-            <div class="field"><label>|Q_c| (between) <span class="unit">J</span></label><input id="casQc" type="number" step="any" value="500" /></div>
-            <div class="field"><label>|Q_c2| (exhaust) <span class="unit">J</span></label><input id="casQc2" type="number" step="any" value="300" /></div>
+            <div class="field"><label>$|\,Q_h\,|$ (input) <span class="unit">J</span></label><input id="casQh" type="number" step="any" value="1000" /></div>
+            <div class="field"><label>$|\,Q_c\,|$ (between) <span class="unit">J</span></label><input id="casQc" type="number" step="any" value="500" /></div>
+            <div class="field"><label>$|\,Q_{c2}\,|$ (exhaust) <span class="unit">J</span></label><input id="casQc2" type="number" step="any" value="300" /></div>
           </div>
           <div class="btn-row"><button class="btn btn-sm btn-primary" onclick="calcCascaded()">Solve Combined Efficiency</button></div>
           <div class="out-box" id="casOut"></div>
@@ -191,12 +191,12 @@ D, 2, 2</textarea>
                 <option value="heat">Solid/Liquid Heating (m·c·ln(T₂/T₁))</option>
               </select>
             </div>
-            <div class="field"><label>n (mol) / m (kg) / Q (J)</label><input id="entA" type="number" step="any" value="1" /></div>
-            <div class="field"><label>d (3 or 5) / c (J/kgK)</label><input id="entB" type="number" step="any" value="5" /></div>
-            <div class="field"><label>T₁ <span class="unit">K</span></label><input id="entT1" type="number" step="any" value="300" /></div>
-            <div class="field"><label>T₂ <span class="unit">K</span></label><input id="entT2" type="number" step="any" value="300" /></div>
-            <div class="field"><label>V₁ <span class="unit">m³</span></label><input id="entV1" type="number" step="any" value="2" /></div>
-            <div class="field"><label>V₂ <span class="unit">m³</span></label><input id="entV2" type="number" step="any" value="1" /></div>
+            <div class="field"><label>$n$ (mol) / $m$ (kg) / $Q$ (J)</label><input id="entA" type="number" step="any" value="1" /></div>
+            <div class="field"><label>$d$ (3 or 5) / $c$ (J/kgK)</label><input id="entB" type="number" step="any" value="5" /></div>
+            <div class="field"><label>$T_1$ <span class="unit">K</span></label><input id="entT1" type="number" step="any" value="300" /></div>
+            <div class="field"><label>$T_2$ <span class="unit">K</span></label><input id="entT2" type="number" step="any" value="300" /></div>
+            <div class="field"><label>$V_1$ <span class="unit">m³</span></label><input id="entV1" type="number" step="any" value="2" /></div>
+            <div class="field"><label>$V_2$ <span class="unit">m³</span></label><input id="entV2" type="number" step="any" value="1" /></div>
             <div class="field"><label>Process Reversibility</label>
               <select id="entRev"><option value="rev" selected>Reversible (slow, in eq. with reservoir)</option><option value="irrev">Irreversible (spontaneous / free exp.)</option></select>
             </div>

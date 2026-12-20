@@ -14,7 +14,7 @@
           <span class="card-sub">Independent (quadrature) &amp; Dependent (worst-case) + Relative % + Error Components + DTU 1-2-3 Rounding</span>
         </div>
         <div class="field">
-          <label>Formula f(vars) — supports + - * / ^, sin, cos, tan, sqrt, log, ln, exp, pi (angles in rad unless <code>*pi/180</code>)</label>
+          <label>Formula $f(\text{vars})$ — supports + - * / ^, sin, cos, tan, sqrt, log, ln, exp, pi (angles in rad unless <code>*pi/180</code>)</label>
           <input id="errExpr" type="text" value="rho * l / A" />
         </div>
         <div class="field" style="margin-top:10px">
@@ -64,8 +64,8 @@ C: 1.05, 2.2, 0.40, 1.25, 0.60, 0.50, 1.7</textarea>
             <span class="card-sub">Finds scaling exponent p via log-log regression — Solves June 2025 Q3!</span>
           </div>
           <div class="form-grid">
-            <div class="field"><label>x values (comma/space sep)</label><input id="fitX" type="text" value="1, 2, 4, 8, 16" /></div>
-            <div class="field"><label>y values (comma/space sep)</label><input id="fitY" type="text" value="2.0, 2.83, 4.0, 5.66, 8.0" /></div>
+            <div class="field"><label>$x$ values (comma/space sep)</label><input id="fitX" type="text" value="1, 2, 4, 8, 16" /></div>
+            <div class="field"><label>$y$ values (comma/space sep)</label><input id="fitY" type="text" value="2.0, 2.83, 4.0, 5.66, 8.0" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="calcCurveFit()">Fit Linear &amp; Power Law</button>
@@ -85,10 +85,10 @@ C: 1.05, 2.2, 0.40, 1.25, 0.60, 0.50, 1.7</textarea>
             <textarea id="statData" rows="2">1.2, 1.3, 1.4, 1.15, 1.3</textarea>
           </div>
           <div class="form-grid" style="margin-top:8px">
-            <div class="field"><label>Systematic δ_sys <span class="unit">optional</span></label><input id="statSys" type="number" step="any" value="0" /></div>
-            <div class="field"><label>Test new value x_new <span class="unit">Z-score</span></label><input id="statNew" type="number" step="any" placeholder="optional" /></div>
+            <div class="field"><label>Systematic $\delta_{\text{sys}}$ <span class="unit">optional</span></label><input id="statSys" type="number" step="any" value="0" /></div>
+            <div class="field"><label>Test new value $x_{\text{new}}$ <span class="unit">Z-score</span></label><input id="statNew" type="number" step="any" placeholder="optional" /></div>
             <div class="field"><label>Target SDOM <span class="unit">opt → solves N_req</span></label><input id="statTargetSdom" type="number" step="any" placeholder="e.g. 0.01" /></div>
-            <div class="field"><label>Sample rate f <span class="unit">Hz (opt → Δt = N/f)</span></label><input id="statFreq" type="number" step="any" placeholder="optional" /></div>
+            <div class="field"><label>Sample rate $f$ <span class="unit">Hz (opt → Δt = N/f)</span></label><input id="statFreq" type="number" step="any" placeholder="optional" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="calcStats()">Analyze Series</button>
@@ -98,8 +98,8 @@ C: 1.05, 2.2, 0.40, 1.25, 0.60, 0.50, 1.7</textarea>
           <hr style="border:none; border-top:1px solid var(--border); margin:14px 0" />
           <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:8px">Compare Two Measurements (Standard Score) &amp; Analog/Digital Width</div>
           <div class="form-grid">
-            <div class="field"><label>x ± δx</label><input id="cmpX" type="text" value="9.75, 0.08" /></div>
-            <div class="field"><label>y ± δy</label><input id="cmpY" type="text" value="9.82, 0.01" /></div>
+            <div class="field"><label>$x \pm \delta x$</label><input id="cmpX" type="text" value="9.75, 0.08" /></div>
+            <div class="field"><label>$y \pm \delta y$</label><input id="cmpY" type="text" value="9.82, 0.01" /></div>
             <div class="field"><label>Scale Interval Width</label><input id="instW" type="number" step="any" value="0.1" /></div>
           </div>
           <div class="btn-row">

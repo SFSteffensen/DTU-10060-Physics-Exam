@@ -25,10 +25,10 @@
                       <option value="circle">Circular Road (Braking / Speeding)</option>
                     </select>
                   </div>
-                  <div class="field"><label>v₁ Angle <span class="unit">deg (0=→, 90=↑)</span></label><input id="dgDvA1" type="number" value="0" /></div>
-                  <div class="field"><label>v₁ Speed</label><input id="dgDvM1" type="number" step="any" value="1" /></div>
-                  <div class="field"><label>v₂ Angle (or center dir)</label><input id="dgDvA2" type="number" value="-90" /></div>
-                  <div class="field"><label>v₂ Speed (or a_t: −1=brake)</label><input id="dgDvM2" type="number" step="any" value="1" /></div>
+                  <div class="field"><label>$v_1$ Angle <span class="unit">deg (0=→, 90=↑)</span></label><input id="dgDvA1" type="number" value="0" /></div>
+                  <div class="field"><label>$v_1$ Speed</label><input id="dgDvM1" type="number" step="any" value="1" /></div>
+                  <div class="field"><label>$v_2$ Angle (or center dir)</label><input id="dgDvA2" type="number" value="-90" /></div>
+                  <div class="field"><label>$v_2$ Speed (or $a_t$: −1=brake)</label><input id="dgDvM2" type="number" step="any" value="1" /></div>
                 </div>
                 <div class="btn-row">
                   <button class="btn btn-primary btn-sm" onclick="drawDgKin()">Compute &amp; Draw</button>
@@ -52,10 +52,10 @@
               </div>
               <div id="dgKinColBox" style="display:none">
                 <div class="form-grid" style="margin-bottom:8px">
-                  <div class="field"><label>m_A / m_B <span class="unit">kg</span></label><input id="dgColM" type="text" value="1, 1" /></div>
-                  <div class="field"><label>v_A,i (vx, vy)</label><input id="dgColVai" type="text" value="2, 0" /></div>
-                  <div class="field"><label>v_B,i (vx, vy)</label><input id="dgColVbi" type="text" value="0, 2" /></div>
-                  <div class="field"><label>v_A,f (vx, vy)</label><input id="dgColVaf" type="text" value="0.5, 1.5" /></div>
+                  <div class="field"><label>$m_A / m_B$ <span class="unit">kg</span></label><input id="dgColM" type="text" value="1, 1" /></div>
+                  <div class="field"><label>$v_{A,i}$ ($v_x, v_y$)</label><input id="dgColVai" type="text" value="2, 0" /></div>
+                  <div class="field"><label>$v_{B,i}$ ($v_x, v_y$)</label><input id="dgColVbi" type="text" value="0, 2" /></div>
+                  <div class="field"><label>$v_{A,f}$ ($v_x, v_y$)</label><input id="dgColVaf" type="text" value="0.5, 1.5" /></div>
                 </div>
                 <div class="btn-row">
                   <button class="btn btn-primary btn-sm" onclick="drawDgKin()">Solve v_B,f &amp; Draw</button>

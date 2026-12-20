@@ -16,28 +16,28 @@
             <span class="card-sub">Leave unknowns blank — enter any 3 of (Δx, v₀, v, a, t) in any units! Constant force? Enter F<sub>net</sub> &amp; m instead of a.</span>
           </div>
           <div class="form-grid">
-            <div class="field"><label>x₀</label>
+            <div class="field"><label>$x_0$</label>
               <div class="input-unit-row"><input id="suvX0" type="number" step="any" value="0" /><select id="suvX0u"><option value="1" selected>m</option><option value="1e3">km</option><option value="1e-2">cm</option><option value="1e-3">mm</option></select></div>
             </div>
-            <div class="field"><label>x (final)</label>
+            <div class="field"><label>$x$ (final)</label>
               <div class="input-unit-row"><input id="suvX" type="number" step="any" placeholder="blank" /><select id="suvXu"><option value="1" selected>m</option><option value="1e3">km</option><option value="1e-2">cm</option><option value="1e-3">mm</option></select></div>
             </div>
-            <div class="field"><label>v₀</label>
+            <div class="field"><label>$v_0$</label>
               <div class="input-unit-row"><input id="suvV0" type="number" step="any" value="10" /><select id="suvV0u"><option value="1" selected>m/s</option><option value="0.2777777778">km/h</option><option value="0.01">cm/s</option></select></div>
             </div>
-            <div class="field"><label>v (final)</label>
+            <div class="field"><label>$v$ (final)</label>
               <div class="input-unit-row"><input id="suvV" type="number" step="any" value="0" /><select id="suvVu"><option value="1" selected>m/s</option><option value="0.2777777778">km/h</option><option value="0.01">cm/s</option></select></div>
             </div>
-            <div class="field"><label>a</label>
+            <div class="field"><label>$a$</label>
               <div class="input-unit-row"><input id="suvA" type="number" step="any" value="-2" /><select id="suvAu"><option value="1" selected>m/s²</option><option value="g">g</option><option value="0.01">cm/s²</option></select></div>
             </div>
-            <div class="field"><label>t</label>
+            <div class="field"><label>$t$</label>
               <div class="input-unit-row"><input id="suvT" type="number" step="any" placeholder="blank" /><select id="suvTu"><option value="1" selected>s</option><option value="60">min</option><option value="3600">h</option><option value="1e-3">ms</option></select></div>
             </div>
-            <div class="field"><label>F<sub>net</sub> (optional)</label>
+            <div class="field"><label>$F_{\text{net}}$ (optional)</label>
               <div class="input-unit-row"><input id="suvF" type="number" step="any" placeholder="blank" /><select id="suvFu"><option value="1" selected>N</option><option value="1e3">kN</option><option value="1e6">MN</option></select></div>
             </div>
-            <div class="field"><label>m (optional)</label>
+            <div class="field"><label>$m$ (optional)</label>
               <div class="input-unit-row"><input id="suvM" type="number" step="any" placeholder="blank" /><select id="suvMu"><option value="1" selected>kg</option><option value="1e3">t</option><option value="1e-3">g</option></select></div>
             </div>
           </div>
@@ -65,7 +65,7 @@
                 <option value="vt">v(t) Velocity (m/s) → Displacement &amp; Distance x</option>
               </select>
             </div>
-            <div class="field"><label>Initial position x₀ <span class="unit">m</span></label><input id="graphX0" type="number" step="any" value="0" /></div>
+            <div class="field"><label>Initial position $x_0$ <span class="unit">m</span></label><input id="graphX0" type="number" step="any" value="0" /></div>
           </div>
           <div class="field">
             <label>Vertices: one <code>t, y</code> per line (for step jumps, repeat same <code>t</code> on two lines!)</label>
@@ -75,8 +75,8 @@
 2, 0.5</textarea>
           </div>
           <div class="form-grid" style="margin-top:8px">
-            <div class="field"><label>Known initial v₀ (or x₀ in v-t)</label><input id="graphInit" type="number" step="any" value="0" placeholder="blank if final known" /></div>
-            <div class="field"><label>Known final v_f (if v₀ blank)</label><input id="graphFinal" type="number" step="any" placeholder="optional" /></div>
+            <div class="field"><label>Known initial $v_0$ (or $x_0$ in $v$-$t$)</label><input id="graphInit" type="number" step="any" value="0" placeholder="blank if final known" /></div>
+            <div class="field"><label>Known final $v_f$ (if $v_0$ blank)</label><input id="graphFinal" type="number" step="any" placeholder="optional" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="calcGraphIntegral()">Integrate Graph</button>
@@ -95,12 +95,12 @@
           <span class="card-sub">Solves bike vs motorcycle (June 2026 Q2) &amp; two-ball vertical throw/drop (June 2025 Q4)!</span>
         </div>
         <div class="form-grid">
-          <div class="field"><label>Obj 1: x₁₀ <span class="unit">m</span></label><input id="m1X0" type="number" step="any" value="0" /></div>
-          <div class="field"><label>Obj 1: v₁₀ <span class="unit">m/s</span></label><input id="m1V0" type="number" step="any" value="6" /></div>
-          <div class="field"><label>Obj 1: a₁ <span class="unit">m/s²</span></label><input id="m1A" type="number" step="any" value="0" /></div>
-          <div class="field"><label>Obj 2: x₂₀ <span class="unit">m</span></label><input id="m2X0" type="number" step="any" value="0" /></div>
-          <div class="field"><label>Obj 2: v₂₀ <span class="unit">m/s</span></label><input id="m2V0" type="number" step="any" value="0" /></div>
-          <div class="field"><label>Obj 2: a₂ <span class="unit">m/s²</span></label><input id="m2A" type="number" step="any" value="0.5" /></div>
+          <div class="field"><label>Obj 1: $x_{10}$ <span class="unit">m</span></label><input id="m1X0" type="number" step="any" value="0" /></div>
+          <div class="field"><label>Obj 1: $v_{10}$ <span class="unit">m/s</span></label><input id="m1V0" type="number" step="any" value="6" /></div>
+          <div class="field"><label>Obj 1: $a_1$ <span class="unit">m/s²</span></label><input id="m1A" type="number" step="any" value="0" /></div>
+          <div class="field"><label>Obj 2: $x_{20}$ <span class="unit">m</span></label><input id="m2X0" type="number" step="any" value="0" /></div>
+          <div class="field"><label>Obj 2: $v_{20}$ <span class="unit">m/s</span></label><input id="m2V0" type="number" step="any" value="0" /></div>
+          <div class="field"><label>Obj 2: $a_2$ <span class="unit">m/s²</span></label><input id="m2A" type="number" step="any" value="0.5" /></div>
         </div>
         <div class="btn-row">
           <button class="btn btn-primary btn-sm" onclick="calcMeet1D()">Solve Meeting Time &amp; Position</button>
@@ -117,12 +117,12 @@
             <span class="card-sub">No air drag (for drag, use L7 ODE Solver)</span>
           </div>
           <div class="form-grid">
-            <div class="field"><label>v₀ <span class="unit">m/s</span></label><input id="projV0" type="number" step="any" value="25" /></div>
-            <div class="field"><label>Launch angle θ₀ <span class="unit">deg</span></label><input id="projAng" type="number" step="any" value="40" /></div>
-            <div class="field"><label>Initial height y₀ <span class="unit">m</span></label><input id="projY0" type="number" step="any" value="0" /></div>
-            <div class="field"><label>Landing height y_f <span class="unit">m</span></label><input id="projYf" type="number" step="any" value="0" /></div>
-            <div class="field"><label>Query at time t <span class="unit">s (opt)</span></label><input id="projTq" type="number" step="any" placeholder="optional" /></div>
-            <div class="field"><label>Query at x <span class="unit">m (opt)</span></label><input id="projXq" type="number" step="any" placeholder="optional" /></div>
+            <div class="field"><label>$v_0$ <span class="unit">m/s</span></label><input id="projV0" type="number" step="any" value="25" /></div>
+            <div class="field"><label>Launch angle $\theta_0$ <span class="unit">deg</span></label><input id="projAng" type="number" step="any" value="40" /></div>
+            <div class="field"><label>Initial height $y_0$ <span class="unit">m</span></label><input id="projY0" type="number" step="any" value="0" /></div>
+            <div class="field"><label>Landing height $y_f$ <span class="unit">m</span></label><input id="projYf" type="number" step="any" value="0" /></div>
+            <div class="field"><label>Query at time $t$ <span class="unit">s (opt)</span></label><input id="projTq" type="number" step="any" placeholder="optional" /></div>
+            <div class="field"><label>Query at $x$ <span class="unit">m (opt)</span></label><input id="projXq" type="number" step="any" placeholder="optional" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="calcProjectile()">Calculate Trajectory</button>
@@ -138,14 +138,14 @@
             <span class="card-sub">Enter any 2 of r, v, T (or rpm), a_c — e.g. centrifuge radius from rpm &amp; "8500 g"</span>
           </div>
           <div class="form-grid">
-            <div class="field"><label>Radius r <span class="unit">m</span></label><input id="circR" type="number" step="any" value="2" /></div>
-            <div class="field"><label>Speed v <span class="unit">m/s</span></label><input id="circV" type="number" step="any" value="6" /></div>
-            <div class="field"><label>Period T <span class="unit">s</span></label><input id="circT" type="number" step="any" placeholder="blank" /></div>
+            <div class="field"><label>Radius $r$ <span class="unit">m</span></label><input id="circR" type="number" step="any" value="2" /></div>
+            <div class="field"><label>Speed $v$ <span class="unit">m/s</span></label><input id="circV" type="number" step="any" value="6" /></div>
+            <div class="field"><label>Period $T$ <span class="unit">s</span></label><input id="circT" type="number" step="any" placeholder="blank" /></div>
             <div class="field"><label>OR rotation rate <span class="unit">rpm</span></label><input id="circRpm" type="number" step="any" placeholder="blank" /></div>
-            <div class="field"><label>Centripetal a_c</label>
+            <div class="field"><label>Centripetal $a_c$</label>
               <div class="input-unit-row"><input id="circAc" type="number" step="any" placeholder="blank" /><select id="circAcU"><option value="1" selected>m/s²</option><option value="g">× g</option></select></div>
             </div>
-            <div class="field"><label>Tangential a_t <span class="unit">m/s²</span></label><input id="circAt" type="number" step="any" value="0" /></div>
+            <div class="field"><label>Tangential $a_t$ <span class="unit">m/s²</span></label><input id="circAt" type="number" step="any" value="0" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="calcCircular()">Compute Circular</button>
@@ -156,8 +156,8 @@
           <hr style="border:none; border-top:1px solid var(--border); margin:16px 0" />
           <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:8px">Relative Velocity: $\vec{v}_{PS} = \vec{v}_{PS'} + \vec{v}_{S'S}$</div>
           <div class="form-grid">
-            <div class="field"><label>v_PS' (x, y) <span class="unit">m/s</span></label><input id="rel1" type="text" value="10, 0" /></div>
-            <div class="field"><label>v_S'S (x, y) <span class="unit">m/s</span></label><input id="rel2" type="text" value="0, 4" /></div>
+            <div class="field"><label>$v_{PS'}$ ($x, y$) <span class="unit">m/s</span></label><input id="rel1" type="text" value="10, 0" /></div>
+            <div class="field"><label>$v_{S'S}$ ($x, y$) <span class="unit">m/s</span></label><input id="rel2" type="text" value="0, 4" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-sm btn-primary" onclick="calcRelative()">Add Vectors</button>
@@ -181,9 +181,9 @@
                 <option value="xy_v0">From Target (x, y) &amp; Speed v₀ → θ₁, θ₂</option>
               </select>
             </div>
-            <div class="field"><label>Range R or Target x <span class="unit">m</span></label><input id="ipX" type="number" step="any" value="12" /></div>
-            <div class="field"><label>Peak h_max or Target y <span class="unit">m</span></label><input id="ipY" type="number" step="any" value="3.5" /></div>
-            <div class="field"><label>Known θ₀ (°) or v₀ (m/s)</label><input id="ipK" type="number" step="any" value="45" placeholder="used in target modes" /></div>
+            <div class="field"><label>Range $R$ or Target $x$ <span class="unit">m</span></label><input id="ipX" type="number" step="any" value="12" /></div>
+            <div class="field"><label>Peak $h_{\max}$ or Target $y$ <span class="unit">m</span></label><input id="ipY" type="number" step="any" value="3.5" /></div>
+            <div class="field"><label>Known $\theta_0$ (°) or $v_0$ (m/s)</label><input id="ipK" type="number" step="any" value="45" placeholder="used in target modes" /></div>
           </div>
           <div class="btn-row"><button class="btn btn-sm btn-primary" onclick="calcInvProj()">Solve Inverse Projectile</button></div>
           <div class="out-box" id="ipOut"></div>
@@ -197,8 +197,8 @@
                 <option value="heading">2D Crosswind / Cross-Current Heading</option>
               </select>
             </div>
-            <div class="field"><label>Time Ratio k = t_up/t_down <span class="unit">OR v_craft</span></label><input id="rvA" type="number" step="any" value="2" /></div>
-            <div class="field"><label>Current v₀ (opt) <span class="unit">OR v_flow</span></label><input id="rvB" type="number" step="any" placeholder="optional (e.g. 2)" /></div>
+            <div class="field"><label>Time Ratio $k = t_{\text{up}}/t_{\text{down}}$ <span class="unit">OR v_craft</span></label><input id="rvA" type="number" step="any" value="2" /></div>
+            <div class="field"><label>Current $v_0$ (opt) <span class="unit">OR v_flow</span></label><input id="rvB" type="number" step="any" placeholder="optional (e.g. 2)" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-sm btn-primary" onclick="calcRiverRel()">Solve Relative Motion</button>
@@ -214,8 +214,8 @@
             <span class="card-sub">Works for 2D (x, y) or 3D (x, y, z) — torque r×F, angular momentum r×p, Lorentz v×B, work F·d</span>
           </div>
           <div class="form-grid">
-            <div class="field"><label>Vector A (x, y[, z])</label><input id="v3A" type="text" value="2, -1, 3" /></div>
-            <div class="field"><label>Vector B (x, y[, z])</label><input id="v3B" type="text" value="1, 4, -2" /></div>
+            <div class="field"><label>Vector $\vec{A}$ ($x, y[, z]$)</label><input id="v3A" type="text" value="2, -1, 3" /></div>
+            <div class="field"><label>Vector $\vec{B}$ ($x, y[, z]$)</label><input id="v3B" type="text" value="1, 4, -2" /></div>
           </div>
           <div class="btn-row"><button class="btn btn-primary" onclick="calcVec3D()">Compute Dot, Cross &amp; Angle</button></div>
           <div class="out-box" id="v3Out"></div>

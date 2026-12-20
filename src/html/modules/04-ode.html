@@ -21,15 +21,15 @@
             <button class="btn btn-sm" onclick="presetOdeDriven()">Damped &amp; Driven Oscillator</button>
           </div>
           <div class="field">
-            <label>Acceleration expression y'' = f(t, y, v) &nbsp;<span class="unit">vars: t, y, v, g, pi, sin, cos, abs</span></label>
+            <label>Acceleration expression $y'' = f(t, y, v)$ &nbsp;<span class="unit">vars: t, y, v, g, pi, sin, cos, abs</span></label>
             <input id="odeExpr" type="text" value="-(3*g/(2*1.00)) * sin(y)" />
           </div>
           <div class="form-grid" style="margin-top:8px">
-            <div class="field"><label>Initial y₀ <span class="unit">(rad or m)</span></label><input id="odeY0" type="number" step="any" value="0.7853981633974483" /></div>
-            <div class="field"><label>OR y₀ in degrees <span class="unit">auto-converts</span></label><input id="odeDeg" type="number" step="any" value="45" oninput="document.getElementById('odeY0').value=(parseFloat(this.value||0)*Math.PI/180).toFixed(10)" /></div>
-            <div class="field"><label>Initial v₀ = y'(0)</label><input id="odeV0" type="number" step="any" value="0" /></div>
-            <div class="field"><label>t_end <span class="unit">s</span></label><input id="odeTend" type="number" step="any" value="6" /></div>
-            <div class="field"><label>Step dt <span class="unit">s</span></label><input id="odeDt" type="number" step="any" value="0.001" /></div>
+            <div class="field"><label>Initial $y_0$ <span class="unit">(rad or m)</span></label><input id="odeY0" type="number" step="any" value="0.7853981633974483" /></div>
+            <div class="field"><label>OR $y_0$ in degrees <span class="unit">auto-converts</span></label><input id="odeDeg" type="number" step="any" value="45" oninput="document.getElementById('odeY0').value=(parseFloat(this.value||0)*Math.PI/180).toFixed(10)" /></div>
+            <div class="field"><label>Initial $v_0 = y'(0)$</label><input id="odeV0" type="number" step="any" value="0" /></div>
+            <div class="field"><label>$t_{\text{end}}$ <span class="unit">s</span></label><input id="odeTend" type="number" step="any" value="6" /></div>
+            <div class="field"><label>Step $dt$ <span class="unit">s</span></label><input id="odeDt" type="number" step="any" value="0.001" /></div>
             <div class="field"><label>Method</label>
               <select id="odeMethod">
                 <option value="rk4" selected>RK4 (4th-order — high accuracy)</option>
@@ -51,11 +51,11 @@
               <span class="card-sub">Damped/driven SHM ($\omega_{\text{damped}}, Q, \phi$) + Generic Physical Pendulum $T_0 = 2\pi\sqrt{\frac{I}{mgd}}$</span>
             </div>
             <div class="form-grid">
-              <div class="field"><label>Mass m <span class="unit">kg</span></label><input id="oscM" type="number" step="any" value="1" /></div>
-              <div class="field"><label>Spring k <span class="unit">N/m</span></label><input id="oscK" type="number" step="any" value="25" /></div>
-              <div class="field"><label>Damping b <span class="unit">kg/s</span></label><input id="oscB" type="number" step="any" value="0.5" /></div>
-              <div class="field"><label>Driving F₀ <span class="unit">N</span></label><input id="oscF0" type="number" step="any" value="5" /></div>
-              <div class="field"><label>Driving ω_d <span class="unit">rad/s</span></label><input id="oscWd" type="number" step="any" value="4.8" /></div>
+              <div class="field"><label>Mass $m$ <span class="unit">kg</span></label><input id="oscM" type="number" step="any" value="1" /></div>
+              <div class="field"><label>Spring $k$ <span class="unit">N/m</span></label><input id="oscK" type="number" step="any" value="25" /></div>
+              <div class="field"><label>Damping $b$ <span class="unit">kg/s</span></label><input id="oscB" type="number" step="any" value="0.5" /></div>
+              <div class="field"><label>Driving $F_0$ <span class="unit">N</span></label><input id="oscF0" type="number" step="any" value="5" /></div>
+              <div class="field"><label>Driving $\omega_d$ <span class="unit">rad/s</span></label><input id="oscWd" type="number" step="any" value="4.8" /></div>
             </div>
             <div class="btn-row"><button class="btn btn-primary" onclick="calcOscillator()">Compute SHM &amp; Resonance</button></div>
             <div class="out-box" id="oscOut"></div>
@@ -63,11 +63,11 @@
             <hr style="border:none; border-top:1px solid var(--border); margin:12px 0" />
             <div class="card-sub" style="font-weight:700; color:var(--ink); margin-bottom:6px">Physical &amp; Simple Pendulum: $T_0 = 2\pi\sqrt{\frac{I}{mgd}}$ — leave ONE of ($I, m, d, T_0$) blank</div>
             <div class="form-grid">
-              <div class="field"><label>Moment of Inertia I <span class="unit">kg·m²</span></label><input id="ppI" type="number" step="any" value="0.33333333" placeholder="blank = solve" /></div>
-              <div class="field"><label>Mass m <span class="unit">kg</span></label><input id="ppM" type="number" step="any" value="1" placeholder="blank = solve" /></div>
-              <div class="field"><label>Pivot–CM dist d <span class="unit">m</span></label><input id="ppD" type="number" step="any" value="0.5" placeholder="blank = solve" /></div>
-              <div class="field"><label>Small-Angle Period T₀ <span class="unit">s</span></label><input id="ppT" type="number" step="any" placeholder="blank = solve" /></div>
-              <div class="field"><label>Release Angle θ₀ <span class="unit">deg (opt, large-angle)</span></label><input id="ppAng" type="number" step="any" value="45" /></div>
+              <div class="field"><label>Moment of Inertia $I$ <span class="unit">kg·m²</span></label><input id="ppI" type="number" step="any" value="0.33333333" placeholder="blank = solve" /></div>
+              <div class="field"><label>Mass $m$ <span class="unit">kg</span></label><input id="ppM" type="number" step="any" value="1" placeholder="blank = solve" /></div>
+              <div class="field"><label>Pivot–CM dist $d$ <span class="unit">m</span></label><input id="ppD" type="number" step="any" value="0.5" placeholder="blank = solve" /></div>
+              <div class="field"><label>Small-Angle Period $T_0$ <span class="unit">s</span></label><input id="ppT" type="number" step="any" placeholder="blank = solve" /></div>
+              <div class="field"><label>Release Angle $\theta_0$ <span class="unit">deg (opt, large-angle)</span></label><input id="ppAng" type="number" step="any" value="45" /></div>
             </div>
             <div class="btn-row">
               <button class="btn btn-sm btn-primary" onclick="calcPhysPend()">Solve Physical Pendulum</button>
@@ -84,12 +84,12 @@
               <span class="card-sub">$F_{\text{drag}} = -D\,|\vec{v}_{\text{rel}}|\,\vec{v}_{\text{rel}}$ (Lecture 7)</span>
             </div>
             <div class="form-grid">
-              <div class="field"><label>v₀ <span class="unit">m/s</span></label><input id="dpV0" type="number" step="any" value="30" /></div>
-              <div class="field"><label>Angle θ₀ <span class="unit">deg</span></label><input id="dpAng" type="number" step="any" value="45" /></div>
-              <div class="field"><label>y₀ <span class="unit">m</span></label><input id="dpY0" type="number" step="any" value="0" /></div>
-              <div class="field"><label>Mass m <span class="unit">kg</span></label><input id="dpM" type="number" step="any" value="0.145" /></div>
-              <div class="field"><label>Drag D = ½ρC_D A <span class="unit">kg/m</span></label><input id="dpD" type="number" step="any" value="0.0013" /></div>
-              <div class="field"><label>Wind v_wind,x <span class="unit">m/s</span></label><input id="dpWind" type="number" step="any" value="0" /></div>
+              <div class="field"><label>$v_0$ <span class="unit">m/s</span></label><input id="dpV0" type="number" step="any" value="30" /></div>
+              <div class="field"><label>Angle $\theta_0$ <span class="unit">deg</span></label><input id="dpAng" type="number" step="any" value="45" /></div>
+              <div class="field"><label>$y_0$ <span class="unit">m</span></label><input id="dpY0" type="number" step="any" value="0" /></div>
+              <div class="field"><label>Mass $m$ <span class="unit">kg</span></label><input id="dpM" type="number" step="any" value="0.145" /></div>
+              <div class="field"><label>Drag $D = \frac{1}{2}\rho C_D A$ <span class="unit">kg/m</span></label><input id="dpD" type="number" step="any" value="0.0013" /></div>
+              <div class="field"><label>Wind $v_{\text{wind},x}$ <span class="unit">m/s</span></label><input id="dpWind" type="number" step="any" value="0" /></div>
             </div>
             <div class="btn-row"><button class="btn btn-primary" onclick="runDragProj()">Simulate Drag vs Vacuum</button></div>
             <div class="out-box" id="dpOut"></div>

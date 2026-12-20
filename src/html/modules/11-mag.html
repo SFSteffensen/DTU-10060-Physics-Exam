@@ -24,8 +24,8 @@
                 <option value="torque">Mech Torque: τ = r × F</option>
               </select>
             </div>
-            <div class="field"><label>Scalar q or I <span class="unit">(−1 for electron!)</span></label><input id="rhrS" type="number" step="any" value="-1" /></div>
-            <div class="field"><label>Vector A (v, l, μ, r)</label>
+            <div class="field"><label>Scalar $q$ or $I$ <span class="unit">(−1 for electron!)</span></label><input id="rhrS" type="number" step="any" value="-1" /></div>
+            <div class="field"><label>Vector $\vec{A}$ ($v, l, \mu, r$)</label>
               <select id="rhrA">
                 <option value="0,1,0" selected>+y (Up ↑)</option>
                 <option value="0,-1,0">−y (Down ↓)</option>
@@ -35,7 +35,7 @@
                 <option value="0,0,-1">−z (Into screen ⊗)</option>
               </select>
             </div>
-            <div class="field"><label>Vector B (B or F)</label>
+            <div class="field"><label>Vector $\vec{B}$ ($B$ or $F$)</label>
               <select id="rhrB">
                 <option value="0,0,1" selected>+z (Out of screen ⊙)</option>
                 <option value="0,0,-1">−z (Into screen ⊗)</option>
@@ -68,12 +68,12 @@
                 <option value="custom">Custom q, m</option>
               </select>
             </div>
-            <div class="field"><label>|q| <span class="unit">C</span></label><input id="vsQ" type="number" step="any" value="1.602176634e-19" /></div>
-            <div class="field"><label>Mass m <span class="unit">kg</span></label><input id="vsM" type="number" step="any" value="1.67e-27" /></div>
-            <div class="field"><label>Accel. ΔV <span class="unit">V</span></label><input id="vsDV" type="number" step="any" value="200" /></div>
-            <div class="field"><label>Plates ±σ <span class="unit">C/m² (E=σ/ε₀)</span></label><input id="vsSig" type="number" step="any" value="1.00e-6" /></div>
-            <div class="field"><label>OR direct E <span class="unit">V/m (opt)</span></label><input id="vsE" type="number" step="any" placeholder="overrides σ" /></div>
-            <div class="field"><label>B (for cyclotron r, T) <span class="unit">T (opt)</span></label><input id="vsB" type="number" step="any" placeholder="uses B_sel if blank" /></div>
+            <div class="field"><label>$|q|$ <span class="unit">C</span></label><input id="vsQ" type="number" step="any" value="1.602176634e-19" /></div>
+            <div class="field"><label>Mass $m$ <span class="unit">kg</span></label><input id="vsM" type="number" step="any" value="1.67e-27" /></div>
+            <div class="field"><label>Accel. $\Delta V$ <span class="unit">V</span></label><input id="vsDV" type="number" step="any" value="200" /></div>
+            <div class="field"><label>Plates $\pm\sigma$ <span class="unit">C/m² (E=σ/ε₀)</span></label><input id="vsSig" type="number" step="any" value="1.00e-6" /></div>
+            <div class="field"><label>OR direct $E$ <span class="unit">V/m (opt)</span></label><input id="vsE" type="number" step="any" placeholder="overrides σ" /></div>
+            <div class="field"><label>$B$ (for cyclotron $r$, $T$) <span class="unit">T (opt)</span></label><input id="vsB" type="number" step="any" placeholder="uses B_sel if blank" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="calcVelSelector()">Solve Velocity Selector &amp; Cyclotron</button>
@@ -101,12 +101,12 @@
                 <option value="concentric">Concentric Loops Flip 180° (Rep p.42–43)</option>
               </select>
             </div>
-            <div class="field"><label>I or I₁ <span class="unit">A</span></label><input id="bfI1" type="number" step="any" value="2" /></div>
-            <div class="field"><label>I₂ (parallel/concentric) <span class="unit">A</span></label><input id="bfI2" type="number" step="any" value="5" /></div>
-            <div class="field"><label>Radius R or a_in <span class="unit">m</span></label><input id="bfR" type="number" step="any" value="0.01" /></div>
-            <div class="field"><label>Axis y / Length L / b_out <span class="unit">m</span></label><input id="bfY" type="number" step="any" value="2" /></div>
-            <div class="field"><label>Turns N</label><input id="bfN" type="number" step="any" value="1" /></div>
-            <div class="field"><label>Susceptibility χ <span class="unit">0=vacuum</span></label><input id="bfChi" type="number" step="any" value="0" /></div>
+            <div class="field"><label>$I$ or $I_1$ <span class="unit">A</span></label><input id="bfI1" type="number" step="any" value="2" /></div>
+            <div class="field"><label>$I_2$ (parallel/concentric) <span class="unit">A</span></label><input id="bfI2" type="number" step="any" value="5" /></div>
+            <div class="field"><label>Radius $R$ or $a_{\text{in}}$ <span class="unit">m</span></label><input id="bfR" type="number" step="any" value="0.01" /></div>
+            <div class="field"><label>Axis $y$ / Length $L$ / $b_{\text{out}}$ <span class="unit">m</span></label><input id="bfY" type="number" step="any" value="2" /></div>
+            <div class="field"><label>Turns $N$</label><input id="bfN" type="number" step="any" value="1" /></div>
+            <div class="field"><label>Susceptibility $\chi$ <span class="unit">0=vacuum</span></label><input id="bfChi" type="number" step="any" value="0" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="calcBField()">Compute B / F / Work</button>
@@ -121,14 +121,14 @@
             <h2 class="card-title">Interactive Lenz's Law Checker (Q26!), Faraday &amp; Generators</h2>
           </div>
           <div class="form-grid">
-            <div class="field"><label>External B Direction</label>
+            <div class="field"><label>External $\vec{B}$ Direction</label>
               <select id="lenzB">
                 <option value="out" selected>Out of screen (⊙, +z)</option>
                 <option value="in">Into screen (⊗, −z)</option>
                 <option value="zero">B = 0 (crossing zero)</option>
               </select>
             </div>
-            <div class="field"><label>How is B changing (dB/dt)?</label>
+            <div class="field"><label>How is $B$ changing ($dB/dt$)?</label>
               <select id="lenzChg">
                 <option value="pos">dB/dt &gt; 0 (Becoming more Out ⊙ / less In ⊗)</option>
                 <option value="neg" selected>dB/dt &lt; 0 (Becoming less Out ⊙ / more In ⊗)</option>
@@ -152,11 +152,11 @@
                 <option value="hall">Hall Probe: V_H = IBl/(neA)</option>
               </select>
             </div>
-            <div class="field"><label>B or B₀ <span class="unit">T</span></label><input id="farB" type="number" step="any" value="0.21" /></div>
-            <div class="field"><label>Side a / l / r / Area A <span class="unit">m or m²</span></label><input id="farL" type="number" step="any" value="0.10" /></div>
-            <div class="field"><label>ω (s⁻¹) / v / α / I <span class="unit">SI</span></label><input id="farV" type="number" step="any" value="6.0" /></div>
-            <div class="field"><label>Resistance R <span class="unit">Ω (35 mΩ = 0.035)</span></label><input id="farR" type="number" step="any" value="0.035" /></div>
-            <div class="field"><label>N turns / t (exp) / c / A</label><input id="farExtra" type="number" step="any" value="1" /></div>
+            <div class="field"><label>$B$ or $B_0$ <span class="unit">T</span></label><input id="farB" type="number" step="any" value="0.21" /></div>
+            <div class="field"><label>Side $a$ / $l$ / $r$ / Area $A$ <span class="unit">m or m²</span></label><input id="farL" type="number" step="any" value="0.10" /></div>
+            <div class="field"><label>$\omega$ (s⁻¹) / $v$ / $\alpha$ / $I$ <span class="unit">SI</span></label><input id="farV" type="number" step="any" value="6.0" /></div>
+            <div class="field"><label>Resistance $R$ <span class="unit">Ω (35 mΩ = 0.035)</span></label><input id="farR" type="number" step="any" value="0.035" /></div>
+            <div class="field"><label>$N$ turns / $t$ (exp) / $c$ / $A$</label><input id="farExtra" type="number" step="any" value="1" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-sm btn-primary" onclick="calcFaraday()">Compute ε, I, E_ind &amp; Power</button>
@@ -174,9 +174,9 @@
             <span class="card-sub">Equidistant left, right, top &amp; bottom long straight wires → finds Wire #4 for B_center = 0!</span>
           </div>
           <div class="form-grid">
-            <div class="field"><label>Wire #1 (Left): I₁ <span class="unit">A (+Up, −Down)</span></label><input id="sqW1" type="number" step="any" value="7" /></div>
-            <div class="field"><label>Wire #2 (Right): I₂ <span class="unit">A (+Up, −Down)</span></label><input id="sqW2" type="number" step="any" value="13" /></div>
-            <div class="field"><label>Wire #3 (Top): I₃ <span class="unit">A (+Right, −Left)</span></label><input id="sqW3" type="number" step="any" value="5" /></div>
+            <div class="field"><label>Wire #1 (Left): $I_1$ <span class="unit">A (+Up, −Down)</span></label><input id="sqW1" type="number" step="any" value="7" /></div>
+            <div class="field"><label>Wire #2 (Right): $I_2$ <span class="unit">A (+Up, −Down)</span></label><input id="sqW2" type="number" step="any" value="13" /></div>
+            <div class="field"><label>Wire #3 (Top): $I_3$ <span class="unit">A (+Right, −Left)</span></label><input id="sqW3" type="number" step="any" value="5" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary btn-sm" onclick="calcFourWires()">Solve Wire #4 (Bottom) for B = 0</button>
@@ -191,10 +191,10 @@
             <span class="card-sub">Net force $F = \frac{\mu_0 I i a}{2\pi}\left(\frac{1}{h} - \frac{1}{h+a}\right)$</span>
           </div>
           <div class="form-grid">
-            <div class="field"><label>Wire current I <span class="unit">A</span></label><input id="lwI" type="number" step="any" value="7.0" /></div>
-            <div class="field"><label>Loop current i <span class="unit">A</span></label><input id="lwLoopI" type="number" step="any" value="3.0" /></div>
-            <div class="field"><label>Loop side a <span class="unit">m</span></label><input id="lwA" type="number" step="any" value="0.30" /></div>
-            <div class="field"><label>Gap distance h <span class="unit">m</span></label><input id="lwH" type="number" step="any" value="0.10" /></div>
+            <div class="field"><label>Wire current $I$ <span class="unit">A</span></label><input id="lwI" type="number" step="any" value="7.0" /></div>
+            <div class="field"><label>Loop current $i$ <span class="unit">A</span></label><input id="lwLoopI" type="number" step="any" value="3.0" /></div>
+            <div class="field"><label>Loop side $a$ <span class="unit">m</span></label><input id="lwA" type="number" step="any" value="0.30" /></div>
+            <div class="field"><label>Gap distance $h$ <span class="unit">m</span></label><input id="lwH" type="number" step="any" value="0.10" /></div>
           </div>
           <div class="btn-row"><button class="btn btn-primary btn-sm" onclick="calcLoopWire()">Compute Net Force on Loop</button></div>
           <div class="out-box" id="lwOut"></div>
@@ -215,12 +215,12 @@
               <div class="field"><label>Particle</label>
                 <select id="ew3Part"><option value="proton" selected>Proton (+e)</option><option value="electron">Electron (−e)</option></select>
               </div>
-              <div class="field"><label>K (eV) OR E_a (V/m)</label><input id="ew3K" type="number" step="any" value="2e6" /></div>
+              <div class="field"><label>$K$ (eV) OR $E_a$ (V/m)</label><input id="ew3K" type="number" step="any" value="2e6" /></div>
               <div class="field"><label>Mode</label>
                 <select id="ew3Mode"><option value="ev" selected>K in eV (Synchrotron)</option><option value="el">E_a × L (Accel. field)</option></select>
               </div>
-              <div class="field"><label>Accel dist L <span class="unit">m (for E·L)</span></label><input id="ew3L" type="number" step="any" value="0.73" /></div>
-              <div class="field"><label>Radius r <span class="unit">m</span></label><input id="ew3R" type="number" step="any" value="0.50" /></div>
+              <div class="field"><label>Accel dist $L$ <span class="unit">m (for E·L)</span></label><input id="ew3L" type="number" step="any" value="0.73" /></div>
+              <div class="field"><label>Radius $r$ <span class="unit">m</span></label><input id="ew3R" type="number" step="any" value="0.50" /></div>
             </div>
             <div class="btn-row"><button class="btn btn-primary btn-sm" onclick="calcEmW3()">Compute v &amp; B = mv/(qr)</button></div>
             <div class="out-box" id="ew3Out"></div>
@@ -229,12 +229,12 @@
           <div>
             <div style="font-size:12.5px;font-weight:700;margin-bottom:6px">Solenoid Dipole Flip &amp; Hall Strip (W4 Ex 2, W5 Ex 2)</div>
             <div class="form-grid">
-              <div class="field"><label>Solenoid n=N/L <span class="unit">m⁻¹</span></label><input id="ew5N" type="number" step="any" value="500" /></div>
-              <div class="field"><label>Current I <span class="unit">A</span></label><input id="ew5I" type="number" step="any" value="12" /></div>
-              <div class="field"><label>Dipole μ <span class="unit">J/T</span></label><input id="ew5Mu" type="number" step="any" value="1.41e-26" /></div>
-              <div class="field"><label>Hall: B <span class="unit">T</span></label><input id="ew5B" type="number" step="any" value="0.5" /></div>
-              <div class="field"><label>Hall thickness h <span class="unit">cm</span></label><input id="ew5H" type="number" step="any" value="0.5" /></div>
-              <div class="field"><label>Carrier n_c <span class="unit">m⁻³</span></label><input id="ew5Nc" type="number" step="any" value="1e22" /></div>
+              <div class="field"><label>Solenoid $n=N/L$ <span class="unit">m⁻¹</span></label><input id="ew5N" type="number" step="any" value="500" /></div>
+              <div class="field"><label>Current $I$ <span class="unit">A</span></label><input id="ew5I" type="number" step="any" value="12" /></div>
+              <div class="field"><label>Dipole $\mu$ <span class="unit">J/T</span></label><input id="ew5Mu" type="number" step="any" value="1.41e-26" /></div>
+              <div class="field"><label>Hall: $B$ <span class="unit">T</span></label><input id="ew5B" type="number" step="any" value="0.5" /></div>
+              <div class="field"><label>Hall thickness $h$ <span class="unit">cm</span></label><input id="ew5H" type="number" step="any" value="0.5" /></div>
+              <div class="field"><label>Carrier $n_c$ <span class="unit">m⁻³</span></label><input id="ew5Nc" type="number" step="any" value="1e22" /></div>
             </div>
             <div class="btn-row"><button class="btn btn-primary btn-sm" onclick="calcEmW5()">Compute ΔE = 2μB &amp; V_H</button></div>
             <div class="out-box" id="ew5Out"></div>
@@ -243,11 +243,11 @@
           <div>
             <div style="font-size:12.5px;font-weight:700;margin-bottom:6px">Concentric Mutual Induction &amp; Dynamo (W5 Ex 4, W6)</div>
             <div class="form-grid">
-              <div class="field"><label>Outer R <span class="unit">m</span></label><input id="ew6R" type="number" step="any" value="0.5" /></div>
-              <div class="field"><label>Inner r ≪ R <span class="unit">m</span></label><input id="ew6r" type="number" step="any" value="0.02" /></div>
-              <div class="field"><label>Peak I₀ <span class="unit">A</span></label><input id="ew6I0" type="number" step="any" value="5" /></div>
-              <div class="field"><label>Freq ω <span class="unit">rad/s</span></label><input id="ew6W" type="number" step="any" value="314.16" /></div>
-              <div class="field"><label>Inner turns N</label><input id="ew6N" type="number" step="any" value="1" /></div>
+              <div class="field"><label>Outer $R$ <span class="unit">m</span></label><input id="ew6R" type="number" step="any" value="0.5" /></div>
+              <div class="field"><label>Inner $r \ll R$ <span class="unit">m</span></label><input id="ew6r" type="number" step="any" value="0.02" /></div>
+              <div class="field"><label>Peak $I_0$ <span class="unit">A</span></label><input id="ew6I0" type="number" step="any" value="5" /></div>
+              <div class="field"><label>Freq $\omega$ <span class="unit">rad/s</span></label><input id="ew6W" type="number" step="any" value="314.16" /></div>
+              <div class="field"><label>Inner turns $N$</label><input id="ew6N" type="number" step="any" value="1" /></div>
             </div>
             <div class="btn-row"><button class="btn btn-primary btn-sm" onclick="calcEmW6()">Compute M &amp; ε_max</button></div>
             <div class="out-box" id="ew6Out"></div>
@@ -270,12 +270,12 @@
                 <option value="dipole">Dipole: μ = N·I·A, τ = μB sinθ, U = −μB cosθ</option>
               </select>
             </div>
-            <div class="field"><label>Angle θ <span class="unit">deg</span></label><input id="mfTh" type="number" step="any" value="90" /></div>
-            <div class="field"><label id="mfLblF">Magnetic Force F <span class="unit">N</span></label><input id="mfF" type="number" step="any" placeholder="blank = solve" /></div>
-            <div class="field"><label id="mfLblA">Charge |q| <span class="unit">C</span></label><input id="mfA" type="number" step="any" value="1.602176634e-19" placeholder="blank = solve" /></div>
-            <div class="field"><label id="mfLblB">Speed v <span class="unit">m/s</span></label><input id="mfB" type="number" step="any" value="1e6" placeholder="blank = solve" /></div>
-            <div class="field"><label>Magnetic Field B <span class="unit">T</span></label><input id="mfField" type="number" step="any" value="0.5" placeholder="blank = solve" /></div>
-            <div class="field" id="mfExtraField"><label id="mfLblExtra">Particle Mass m <span class="unit">kg (opt, for r &amp; T)</span></label><input id="mfExtra" type="number" step="any" value="1.6726219e-27" placeholder="optional" /></div>
+            <div class="field"><label>Angle $\theta$ <span class="unit">deg</span></label><input id="mfTh" type="number" step="any" value="90" /></div>
+            <div class="field"><label id="mfLblF">Magnetic Force $F$ <span class="unit">N</span></label><input id="mfF" type="number" step="any" placeholder="blank = solve" /></div>
+            <div class="field"><label id="mfLblA">Charge $|q|$ <span class="unit">C</span></label><input id="mfA" type="number" step="any" value="1.602176634e-19" placeholder="blank = solve" /></div>
+            <div class="field"><label id="mfLblB">Speed $v$ <span class="unit">m/s</span></label><input id="mfB" type="number" step="any" value="1e6" placeholder="blank = solve" /></div>
+            <div class="field"><label>Magnetic Field $B$ <span class="unit">T</span></label><input id="mfField" type="number" step="any" value="0.5" placeholder="blank = solve" /></div>
+            <div class="field" id="mfExtraField"><label id="mfLblExtra">Particle Mass $m$ <span class="unit">kg (opt, for r &amp; T)</span></label><input id="mfExtra" type="number" step="any" value="1.6726219e-27" placeholder="optional" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="calcMagForceDipole()">Solve Magnetic Force / Dipole</button>
@@ -298,11 +298,11 @@
                 <option value="mass">Mass Spec: m/q = B_sel·B₀·R / E</option>
               </select>
             </div>
-            <div class="field"><label id="hsLblY">Hall Voltage V_H <span class="unit">V</span></label><input id="hsY" type="number" step="any" placeholder="blank = solve" /></div>
-            <div class="field"><label id="hsLbl1">Current I <span class="unit">A</span></label><input id="hs1" type="number" step="any" value="10" placeholder="blank = solve" /></div>
-            <div class="field"><label id="hsLbl2">Magnetic Field B <span class="unit">T</span></label><input id="hs2" type="number" step="any" value="0.5" placeholder="blank = solve" /></div>
-            <div class="field"><label id="hsLbl3">Carrier Density n <span class="unit">m⁻³</span></label><input id="hs3" type="number" step="any" value="8.5e28" placeholder="blank = solve" /></div>
-            <div class="field"><label id="hsLbl4">Slab Thickness t <span class="unit">m</span></label><input id="hs4" type="number" step="any" value="1e-3" placeholder="blank = solve" /></div>
+            <div class="field"><label id="hsLblY">Hall Voltage $V_H$ <span class="unit">V</span></label><input id="hsY" type="number" step="any" placeholder="blank = solve" /></div>
+            <div class="field"><label id="hsLbl1">Current $I$ <span class="unit">A</span></label><input id="hs1" type="number" step="any" value="10" placeholder="blank = solve" /></div>
+            <div class="field"><label id="hsLbl2">Magnetic Field $B$ <span class="unit">T</span></label><input id="hs2" type="number" step="any" value="0.5" placeholder="blank = solve" /></div>
+            <div class="field"><label id="hsLbl3">Carrier Density $n$ <span class="unit">m⁻³</span></label><input id="hs3" type="number" step="any" value="8.5e28" placeholder="blank = solve" /></div>
+            <div class="field"><label id="hsLbl4">Slab Thickness $t$ <span class="unit">m</span></label><input id="hs4" type="number" step="any" value="1e-3" placeholder="blank = solve" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-sm btn-primary" onclick="calcHallSpec()">Solve Hall / Mass Spec</button>
@@ -318,7 +318,7 @@
 -10, 0.05, 0</textarea>
           </div>
           <div class="form-grid" style="margin-top:6px">
-            <div class="field"><label>Probe Point P (x, y) <span class="unit">m</span></label><input id="mwP" type="text" value="0, 0.05" /></div>
+            <div class="field"><label>Probe Point $P$ $(x, y)$ <span class="unit">m</span></label><input id="mwP" type="text" value="0, 0.05" /></div>
           </div>
           <div class="btn-row"><button class="btn btn-sm btn-primary" onclick="calcMultiWireB()">Compute 2D B_net(P)</button></div>
           <div class="out-box" id="mwOut"></div>

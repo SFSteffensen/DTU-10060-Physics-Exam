@@ -42,9 +42,15 @@ Adding a new module, diagram pane, or exam dataset does **not** require editing 
 3. **Light & Dark Theme Compatibility**
    - Always use the existing CSS custom properties (`--bg`, `--surface`, `--ink`, `--accent`, `--ok`, `--warn`, `--err`, `--canvas-bg`, etc.) and `getCanvasColors()` for `<canvas>` rendering so both `data-theme="light"` and `data-theme="dark"` remain legible.
 4. **Reuse Existing Helpers & Conventions**
-   - Use the shared utilities from `src/js/core/`: `$()`, `num()`, `isNum()`, `fmt()`, `formatDTU()`, `evalMath()`, `resGrid()`, `setOut()`, `clearInputs()`, `drawPlot()`, and `getCanvasColors()`.
+   - Use the shared utilities from `src/js/core/`: `$()`, `num()`, `isNum()`, `fmt()`, `formatDTU()`, `evalMath()`, `resGrid()`, `setOut()`, `clearInputs()`, `drawPlot()`, `getCanvasColors()`, `renderMath()`, and `tex()`.
    - Pre-compute sensible defaults inside `src/js/app/02-init.js` (`DOMContentLoaded`) so every calculator displays valid live output on load.
    - When adding a new module, solver, or formula card, add its sidebar button in `src/html/layout/sidebar.html` and search entry in `src/js/app/01-search-nav-theme.js`.
+5. **Render Math with Bundled Offline KaTeX**
+   - KaTeX (`src/vendor/katex/`) is bundled 100% offline with inlined WOFF2 fonts — **never** load KaTeX/MathJax from a CDN.
+   - **Wherever mathematical formulas, equations, or math symbols are displayed in HTML or JS outputs** (formula cards `.f-eq`, notes `.f-note`, callouts `.callout`, card subtitles `.card-sub`, form `<label>`s, Exam Hub worked solutions, and solver `resGrid` labels/symbolic formulas), format them with KaTeX delimiters (`$...$` inline, `$$...$$` display).
+   - `renderMath(document.body)` runs on `DOMContentLoaded`, `setOut()` automatically calls `renderMath(el)` when output contains math delimiters, and `renderExam()` calls `renderMath($('examList'))`. Any other dynamically injected HTML containing math must call `renderMath(container)`.
+   - Keep numeric result readouts and units (e.g. `${fmt(v)} m/s`) cleanly readable outside `$...$`, and leave `<canvas>` text (`drawPlot` / `ctx.fillText`) and `<input>`/`<option>`/`<code>` syntax hints as plain text.
+   - **Escaping rules:** In HTML, never put raw `<`, `>`, or `&` inside `$...$` (use `\lt`, `\gt`, `\le`, `\ge`). In JS strings/template literals, double every LaTeX backslash (`\\frac`, `\\sqrt`, `\\theta`, `\\Delta`) and never place `$` directly before `${...}`.
 
 ---
 

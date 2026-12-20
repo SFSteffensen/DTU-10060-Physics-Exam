@@ -3,13 +3,13 @@
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">Charged Particle Trajectory in 1- or 2-Region B-Fields</h2>
-            <span class="card-sub">Draws curved/spiral paths and auto-deduces sign of q, B₁/B₂ directions, |B₁| vs |B₂|, dB/dt &amp; rectangular box exit (Dec 2025 Q21–22, Dec 2024 Q21 &amp; Q25, Training Q20)</span>
+            <span class="card-sub">Draws curved/spiral paths and auto-deduces sign of $q$, $B_1/B_2$ directions, $|B_1|$ vs $|B_2|$, $dB/dt$ &amp; rectangular box exit (Dec 2025 Q21–22, Dec 2024 Q21 &amp; Q25, Training Q20)</span>
           </div>
           <div class="diag-split">
             <canvas id="dgBtCanvas" class="diag-canvas" style="height:370px"></canvas>
             <div>
               <div class="form-grid" style="margin-bottom:8px">
-                <div class="field"><label>Entry velocity v</label>
+                <div class="field"><label>Entry velocity $v$</label>
                   <select id="dgBtV" onchange="drawDgBtraj()">
                     <option value="up" selected>Up (↑ +y)</option>
                     <option value="down">Down (↓ −y)</option>
@@ -61,9 +61,9 @@
               <div style="font-size:12px;font-weight:700;margin-bottom:4px">Optional Rectangular B-Box Exit Calculator (Training 2025 Q20 Cl⁻)</div>
               <div class="form-grid">
                 <div class="field"><label>Mass <span class="unit">u (Cl⁻=35.45)</span></label><input id="dgBoxM" type="number" step="any" value="35.45" /></div>
-                <div class="field"><label>Speed v <span class="unit">m/s</span></label><input id="dgBoxV" type="number" step="any" value="2.76e4" /></div>
-                <div class="field"><label>B field <span class="unit">T</span></label><input id="dgBoxB" type="number" step="any" value="1.0" /></div>
-                <div class="field"><label>Box W × H <span class="unit">cm</span></label><input id="dgBoxWH" type="text" value="5, 10" /></div>
+                <div class="field"><label>Speed $v$ <span class="unit">m/s</span></label><input id="dgBoxV" type="number" step="any" value="2.76e4" /></div>
+                <div class="field"><label>$B$ field <span class="unit">T</span></label><input id="dgBoxB" type="number" step="any" value="1.0" /></div>
+                <div class="field"><label>Box $W \times H$ <span class="unit">cm</span></label><input id="dgBoxWH" type="text" value="5, 10" /></div>
               </div>
               <div class="btn-row"><button class="btn btn-sm" onclick="calcBBox()">Check Exit Side &amp; r</button></div>
               <div class="out-box" id="dgBoxOut"></div>
