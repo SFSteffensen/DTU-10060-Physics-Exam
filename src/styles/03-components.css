@@ -65,6 +65,9 @@
     background: var(--surface); border: 1px solid var(--border); border-radius: 5px;
     padding: 5px 8px; margin: 4px 0; overflow-x: auto;
   }
+  .f-eq .katex { font-weight: 400; font-size: 1.04em; color: var(--accent); }
+  .f-eq .katex-display { margin: 0.25em 0; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
   .f-note { font-size: 12px; color: var(--ink-muted); }
 
   table.data-tbl {

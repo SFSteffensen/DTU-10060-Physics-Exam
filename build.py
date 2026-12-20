@@ -27,6 +27,7 @@ SRC = ROOT / "src"
 DEFAULT_OUT = ROOT / "dist" / "DTU_10060_Physics_Exam_Toolkit.html"
 
 JS_STAGE_DIRS = [
+    SRC / "vendor" / "katex",
     SRC / "js" / "core",
     SRC / "js" / "modules",
     SRC / "js" / "exams",
@@ -54,7 +55,9 @@ def join_dir(directory: Path, pattern: str) -> str:
 def build(out_path: Path = DEFAULT_OUT) -> tuple[str, int]:
     template = read_utf8(SRC / "index.template.html")
 
-    styles = join_dir(SRC / "styles", "*.css")
+    vendor_css_dir = SRC / "vendor" / "katex"
+    vendor_styles = join_dir(vendor_css_dir, "*.css") if vendor_css_dir.is_dir() else ""
+    styles = vendor_styles + join_dir(SRC / "styles", "*.css")
     topbar = read_utf8(SRC / "html" / "layout" / "topbar.html")
     sidebar = read_utf8(SRC / "html" / "layout" / "sidebar.html")
     drawer = read_utf8(SRC / "html" / "layout" / "drawer.html")
@@ -66,6 +69,8 @@ def build(out_path: Path = DEFAULT_OUT) -> tuple[str, int]:
 
     scripts_parts: list[str] = []
     file_count = 4  # template + topbar + sidebar + drawer
+    if vendor_css_dir.is_dir():
+        file_count += len(list(vendor_css_dir.glob("*.css")))
     file_count += len(list((SRC / "styles").glob("*.css")))
     file_count += len(list((SRC / "html" / "modules").glob("*.html")))
     file_count += len(list((SRC / "html" / "diagrams").glob("*.html")))

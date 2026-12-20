@@ -75,10 +75,38 @@ function resGrid(items) {
   ).join('') + '</div>';
 }
 
+function renderMath(el) {
+  if (!el || typeof renderMathInElement !== 'function') return;
+  try {
+    renderMathInElement(el, {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '\\[', right: '\\]', display: true },
+        { left: '$', right: '$', display: false },
+        { left: '\\(', right: '\\)', display: false }
+      ],
+      ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'input', 'select', 'option'],
+      throwOnError: false,
+      strict: false
+    });
+  } catch (_) {}
+}
+
+function tex(expr, displayMode = false) {
+  if (typeof katex !== 'undefined' && typeof katex.renderToString === 'function') {
+    try { return katex.renderToString(String(expr), { displayMode, throwOnError: false, strict: false }); }
+    catch (_) {}
+  }
+  return String(expr);
+}
+
 function setOut(id, html, cls = '') {
   const el = $(id);
   el.className = 'out-box' + (cls ? ' ' + cls : '');
   el.innerHTML = html;
+  if (typeof html === 'string' && (html.includes('$') || html.includes('\\(') || html.includes('\\['))) {
+    renderMath(el);
+  }
 }
 
 function clearInputs(ids) { ids.forEach(i => { if ($(i)) $(i).value = ''; }); }

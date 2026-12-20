@@ -68,6 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('globalGCustom').addEventListener('input', calcEFieldMotion);
   calcRHR(); calcVelSelector(); calcBField(); calcLenz(); calcFaraday(); calcFourWires(); calcLoopWire(); calcMagForceDipole(); calcHallSpec(); calcMultiWireB();
   calcEmW1(); calcHvdc(); calcMetalN(); calcEmW3(); calcEmW5(); calcEmW6();
+  renderMath(document.body);
   drawDgElec();
 
   const snap = v => Math.round(v * 4) / 4;
