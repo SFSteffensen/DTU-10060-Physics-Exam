@@ -14,10 +14,10 @@ function calcIncline() {
       const fk = muk * N;
       const Freq = m * targetA + Fg_par - fricSign * fk;
       setOut('incOut', resGrid([
-        ['Required Applied/Drag Force F_up (+ uphill)', `${fmt(Freq, 5)} N`, true],
-        ['Normal Force N / Kinetic Friction f_k', `N = ${fmt(N, 4)} N | f_k = ${fmt(fk, 4)} N`],
-        ['Gravity along slope mg·sinθ', `${fmt(Fg_par, 4)} N`],
-        ['Motion & Target a', `Sliding ${dir}hill at a = ${fmt(targetA, 4)} m/s² (+ uphill)`]
+        ['Required Applied/Drag Force $F_{\\text{up}}$ (+ uphill)', `${fmt(Freq, 5)} N`, true],
+        ['Normal Force $N$ / Kinetic Friction $f_k$', `N = ${fmt(N, 4)} N | f_k = ${fmt(fk, 4)} N`],
+        ['Gravity along slope $mg\\sin\\theta$', `${fmt(Fg_par, 4)} N`],
+        ['Motion & Target $a$', `Sliding ${dir}hill at a = ${fmt(targetA, 4)} m/s² (+ uphill)`]
       ]), 'ok');
       return;
     }
@@ -27,8 +27,8 @@ function calcIncline() {
       const solvedMu = fk / N;
       if (solvedMu < 0) { setOut('incOut', `Solved μ_k = ${fmt(solvedMu, 4)} < 0 — check motion direction or sign of a/F.`, 'err'); return; }
       setOut('incOut', resGrid([
-        ['Required Kinetic Friction μ_k', `${fmt(solvedMu, 5)} (f_k = ${fmt(fk, 4)} N)`, true],
-        ['Normal Force N / mg·sinθ', `N = ${fmt(N, 4)} N | mg·sinθ = ${fmt(Fg_par, 4)} N`]
+        ['Required Kinetic Friction $\\mu_k$', `${fmt(solvedMu, 5)} (f_k = ${fmt(fk, 4)} N)`, true],
+        ['Normal Force $N$ / $mg\\sin\\theta$', `N = ${fmt(N, 4)} N | mg·sinθ = ${fmt(Fg_par, 4)} N`]
       ]), 'ok');
       return;
     }
@@ -51,11 +51,11 @@ function calcIncline() {
     status = `SLIDES DOWNHILL (a = ${fmt(a)} m/s²)`;
   }
   setOut('incOut', resGrid([
-    ['Normal Force N', `${fmt(N)} N`],
-    ['Gravity along slope mg·sinθ', `${fmt(Fg_par)} N`],
-    ['Max Static f_s,max / Kinetic f_k', `${fmt(fsMax)} / ${fmt(fk)} N`],
+    ['Normal Force $N$', `${fmt(N)} N`],
+    ['Gravity along slope $mg\\sin\\theta$', `${fmt(Fg_par)} N`],
+    ['Max Static $f_{s,\\max}$ / Kinetic $f_k$', `${fmt(fsMax)} / ${fmt(fk)} N`],
     ['State & Acceleration (+ uphill)', status, true],
-    ['Critical slip angle atan(μ_s)', `${fmt(Math.atan(mus || 0) * 180 / Math.PI)}°`]
+    ['Critical slip angle $\\arctan(\\mu_s)$', `${fmt(Math.atan(mus || 0) * 180 / Math.PI)}°`]
   ]), 'ok');
 }
 function presetTrain25Q8() {
@@ -74,17 +74,17 @@ function calcPulley() {
     const T_toward = m2 * (g + a_toward); // wait a_toward is negative (toward left pulley = down for m2)
     const T_down = m2 * (g - Math.abs(a_toward));
     setOut('pulOut', resGrid([
-      ['Moving AWAY from pulley (Q5 t<t_stop)', `a = ${fmt(a_away)} m/s² (friction + tension same dir!)`, true],
-      ['Moving TOWARD pulley (Q5 t>t_stop)', m2 * g > fk ? `a = ${fmt(a_toward)} m/s² (smaller |a|!)` : 'Stops (m₂g ≤ μ_k m₁g)', true],
-      ['Tension T (moving toward pulley)', `${fmt(T_down)} N`],
-      ['Frictionless table (μ_k=0)', `a = ${fmt(m2 * g / (m1 + m2))} m/s²`]
+      ['Moving AWAY from pulley ($t \\lt t_{\\text{stop}}$)', `a = ${fmt(a_away)} m/s² (friction + tension same dir!)`, true],
+      ['Moving TOWARD pulley ($t \\gt t_{\\text{stop}}$)', m2 * g > fk ? `a = ${fmt(a_toward)} m/s² (smaller |a|!)` : 'Stops (m₂g ≤ μ_k m₁g)', true],
+      ['Tension $T$ (moving toward pulley)', `${fmt(T_down)} N`],
+      ['Frictionless table ($\\mu_k = 0$)', `a = ${fmt(m2 * g / (m1 + m2))} m/s²`]
     ]), 'ok');
   } else if (type === 'atwood') {
     const a = (m2 - m1) * g / (m1 + m2);
     const T = 2 * m1 * m2 * g / (m1 + m2);
     setOut('pulOut', resGrid([
-      ['Acceleration a (+ toward m₂)', `${fmt(a)} m/s²`, true],
-      ['String Tension T', `${fmt(T)} N`, true]
+      ['Acceleration $a$ (+ toward $m_2$)', `${fmt(a)} m/s²`, true],
+      ['String Tension $T$', `${fmt(T)} N`, true]
     ]), 'ok');
   } else {
     // Sign of a (+ = up) from direction of travel and speeding up / slowing down:
@@ -97,12 +97,12 @@ function calcPulley() {
     const T1 = (m1 + m2) * (g + a), T2 = (m1 + 2 * m2) * (g + a), N = m2 * (g + a);
     const aDir = a > 0 ? 'upward' : a < 0 ? 'downward' : 'zero';
     const rows = [
-      ['Acceleration a (+ up)', `${fmt(a)} m/s² (${aDir}${p3 < 0 ? '; |a| used' : ''})`],
-      ['Cable tension T = (M + m)(g + a)', `${fmt(T1)} N`, true],
-      ['Normal force on person = m(g + a)', `${fmt(N)} N (scale reads ${fmt(N / g, 4)} kg)`],
-      ['Tension w/ 2 people T₂', `${fmt(T2)} N`],
-      ['Difference T₂ − T₁ = m(g + a) (Q6!)', `${fmt(T2 - T1)} N`],
-      ['g used', `${fmt(g, 6)} m/s²`]
+      ['Acceleration $a$ (+ up)', `${fmt(a)} m/s² (${aDir}${p3 < 0 ? '; |a| used' : ''})`],
+      ['Cable tension $T = (M+m)(g+a)$', `${fmt(T1)} N`, true],
+      ['Normal force on person $N = m(g+a)$', `${fmt(N)} N (scale reads ${fmt(N / g, 4)} kg)`],
+      ['Tension w/ 2 people $T_2$', `${fmt(T2)} N`],
+      ['Difference $T_2 - T_1 = m(g+a)$ (Q6!)', `${fmt(T2 - T1)} N`],
+      ['$g$ used', `${fmt(g, 6)} m/s²`]
     ];
     if (g + a < 0) rows.unshift(['⚠ Non-physical', 'Downward a > g: the cable would have to push (slack cable ⇒ free fall).']);
     setOut('pulOut', resGrid(rows), g + a < 0 ? 'err' : 'ok');
@@ -130,10 +130,10 @@ function calcDrag() {
     const vt = Fdrive / ks;
     const tau = m / ks;
     setOut('drgOut', resGrid([
-      ['Stokes Coefficient k = 6πηr', `${fmt(ks, 5)} kg/s`],
-      [`Stokes Drag Force at v=${v} m/s`, `${fmt(Fs, 5)} N`],
-      ['Terminal Speed v_t = mg sinθ / (6πηr)', `${fmt(vt, 5)} m/s (${fmt(vt * 3.6, 4)} km/h)`, true],
-      ['Net Accel at v / Time Const τ = m/k', `${fmt((Fdrive - Fs) / m, 4)} m/s² | τ = ${fmt(tau, 4)} s`]
+      ['Stokes Coefficient $k = 6\\pi\\eta r$', `${fmt(ks, 5)} kg/s`],
+      [`Stokes Drag Force at $v = ${v}$ m/s`, `${fmt(Fs, 5)} N`],
+      ['Terminal Speed $v_t = \\frac{mg\\sin\\theta}{6\\pi\\eta r}$', `${fmt(vt, 5)} m/s (${fmt(vt * 3.6, 4)} km/h)`, true],
+      ['Net Accel at $v$ / Time Const $\\tau = m/k$', `${fmt((Fdrive - Fs) / m, 4)} m/s² | τ = ${fmt(tau, 4)} s`]
     ]), 'ok');
     return;
   }
@@ -143,10 +143,10 @@ function calcDrag() {
   const Fd = D * v * v;
   const vt = Math.sqrt(Fdrive / D);
   setOut('drgOut', resGrid([
-    ['Drag Coefficient D = ½ρC_D A', `${fmt(D)} kg/m`],
-    [`Drag Force at v=${v} m/s`, `${fmt(Fd)} N`],
-    ['Terminal Speed v_t', `${fmt(vt)} m/s (${fmt(vt * 3.6)} km/h)`, true],
-    ['Net Accel at v', `${fmt((Fdrive - Fd) / m)} m/s²`]
+    ['Drag Coefficient $D = \\frac{1}{2}\\rho C_D A$', `${fmt(D)} kg/m`],
+    [`Drag Force at $v = ${v}$ m/s`, `${fmt(Fd)} N`],
+    ['Terminal Speed $v_t$', `${fmt(vt)} m/s (${fmt(vt * 3.6)} km/h)`, true],
+    ['Net Accel at $v$', `${fmt((Fdrive - Fd) / m)} m/s²`]
   ]), 'ok');
 }
 
@@ -163,19 +163,19 @@ function calcBanked() {
   const s = Math.sin(rad), c = Math.cos(rad);
   const vIdeal = Math.sqrt(R * g * Math.tan(rad));
   const items = [
-    ['Bank Angle θ (ideal for v_ideal)', `${fmt(ang, 4)}°`, !isNum(angIn)],
-    ['Ideal (No-Friction) Speed v_ideal', `${fmt(vIdeal, 5)} m/s (${fmt(vIdeal * 3.6, 4)} km/h)`, !isNum(vRaw)]
+    ['Bank Angle $\\theta$ (ideal for $v_{\\text{ideal}}$)', `${fmt(ang, 4)}°`, !isNum(angIn)],
+    ['Ideal (No-Friction) Speed $v_{\\text{ideal}}$', `${fmt(vIdeal, 5)} m/s (${fmt(vIdeal * 3.6, 4)} km/h)`, !isNum(vRaw)]
   ];
   if (mu > 0) {
     const denMax = c - mu * s;
     const vMaxStr = denMax <= 0 ? '∞ (no upper slip limit — μ_s·tanθ ≥ 1)' : `${fmt(Math.sqrt(R * g * (s + mu * c) / denMax), 5)} m/s (${fmt(Math.sqrt(R * g * (s + mu * c) / denMax) * 3.6, 4)} km/h)`;
     const numMin = s - mu * c;
     const vMinStr = numMin <= 0 ? '0 m/s (holds at rest on bank)' : `${fmt(Math.sqrt(R * g * numMin / (c + mu * s)), 5)} m/s (${fmt(Math.sqrt(R * g * numMin / (c + mu * s)) * 3.6, 4)} km/h)`;
-    items.push(['Max Safe Speed v_max (with μ_s)', vMaxStr, true]);
-    items.push(['Min Safe Speed v_min (with μ_s)', vMinStr, true]);
+    items.push(['Max Safe Speed $v_{\\max}$ (with $\\mu_s$)', vMaxStr, true]);
+    items.push(['Min Safe Speed $v_{\\min}$ (with $\\mu_s$)', vMinStr, true]);
   }
   if (isNum(vIn) && vIn >= 0) {
-    items.push(['At Entered v: Ideal Bank Angle', `${fmt(Math.atan((vIn * vIn) / (R * g)) * 180 / Math.PI, 4)}°`]);
+    items.push(['At Entered $v$: Ideal Bank Angle', `${fmt(Math.atan((vIn * vIn) / (R * g)) * 180 / Math.PI, 4)}°`]);
   }
   setOut('bnkOut', resGrid(items), 'ok');
 }
@@ -190,11 +190,11 @@ function calcConical() {
   const period = 2 * Math.PI / omega;
   const vRotorMin = Math.sqrt(g * L / mu);
   setOut('conOut', resGrid([
-    ['Conical Orbit Radius R = L·sinθ', `${fmt(R)} m`],
-    ['String Tension T = mg/cosθ', `${fmt(T)} N`],
-    ['Angular Speed ω / Period', `${fmt(omega)} rad/s | ${fmt(period)} s`, true],
-    ['Tangential Speed v', `${fmt(v)} m/s`],
-    ['Rotor Wall v_min = √(gR/μ_s)', `${fmt(vRotorMin)} m/s`, true]
+    ['Conical Orbit Radius $R = L\\sin\\theta$', `${fmt(R)} m`],
+    ['String Tension $T = mg/\\cos\\theta$', `${fmt(T)} N`],
+    ['Angular Speed $\\omega$ / Period', `${fmt(omega)} rad/s | ${fmt(period)} s`, true],
+    ['Tangential Speed $v$', `${fmt(v)} m/s`],
+    ['Rotor Wall $v_{\\min} = \\sqrt{gR/\\mu_s}$', `${fmt(vRotorMin)} m/s`, true]
   ]), 'ok');
 }
 
@@ -204,10 +204,10 @@ function calcSpring() {
   const kPar = k1 + (isNum(k2) ? k2 : 0);
   const kSer = isNum(k2) && k2 > 0 ? (k1 * k2) / (k1 + k2) : k1;
   setOut('sprOut', resGrid([
-    ['Two-End Stretch Force k₁(Δx_A+Δx_B) (Q7!)', `${fmt(F_twoEnd)} N on BOTH ends`, true],
-    ['Stored Energy ½k₁(Δx_A+Δx_B)²', `${fmt(0.5 * k1 * (x1 + x2) ** 2)} J`],
-    ['Parallel k_eq = k₁ + k₂', `${fmt(kPar)} N/m`],
-    ['Series k_eq = k₁k₂/(k₁+k₂)', `${fmt(kSer)} N/m`]
+    ['Two-End Stretch Force $k_1(\\Delta x_A + \\Delta x_B)$ (Q7!)', `${fmt(F_twoEnd)} N on BOTH ends`, true],
+    ['Stored Energy $\\frac{1}{2}k_1(\\Delta x_A + \\Delta x_B)^2$', `${fmt(0.5 * k1 * (x1 + x2) ** 2)} J`],
+    ['Parallel $k_{\\text{eq}} = k_1 + k_2$', `${fmt(kPar)} N/m`],
+    ['Series $k_{\\text{eq}} = \\frac{k_1 k_2}{k_1 + k_2}$', `${fmt(kSer)} N/m`]
   ]), 'ok');
 }
 
@@ -237,12 +237,12 @@ function calcStacked() {
   const acm = (mt * at + mb * ab) / M;
   setOut('stkOut', resGrid([
     ['Regime', regime, true],
-    ['a of centre of mass', `${fmt(acm)} m/s²`, true],
-    ['a_top / a_bottom', `${fmt(at)} / ${fmt(ab)} m/s²`],
+    ['$a$ of centre of mass', `${fmt(acm)} m/s²`, true],
+    ['$a_{\\text{top}}$ / $a_{\\text{bottom}}$', `${fmt(at)} / ${fmt(ab)} m/s²`],
     ['Friction between blocks', `${fmt(fBetween)} N (max static μ_s·m_top·g = ${fmt(mus * mt * g)} N)`],
-    [`Max F on ${which} block before slipping`, `${fmt(Fslip)} N`],
+    [`Max $F$ on ${which} block before slipping`, `${fmt(Fslip)} N`],
     ['Smooth floor shortcut', muf === 0 ? `a_cm = F/(m_top+m_bottom) = ${fmt(F / M)} m/s² always` : 'n/a (floor has friction)']
-  ].concat(muk > mus ? [['Note', 'μ_k > μ_s is unusual — check the coefficients']] : [])), 'ok');
+  ].concat(muk > mus ? [['Note', '$\\mu_k \\gt \\mu_s$ is unusual — check the coefficients']] : [])), 'ok');
 }
 function presetJune25Q8() {
   $('stkWhich').value = 'top'; $('stkF').value = '20'; $('stkMt').value = '1'; $('stkMb').value = '1';
@@ -271,10 +271,10 @@ function calcMovPulley() {
   // At rest, static friction only supplies what is needed: T = mg/2 (not μMg)
   const T = note ? m * g / 2 : M * (a + mu * g);
   const rows = [
-    [mode === 'a' ? 'Acceleration a (boxes & mass)' : 'Friction coefficient μ', mode === 'a' ? `${fmt(a)} m/s²` : fmt(mu, 4), true],
-    ['Rope tension T', `${fmt(T)} N`],
-    ['Formula', mode === 'a' ? 'a = g(m − 2μM)/(m + 2M)' : 'μ = [mg − (m + 2M)a]/(2Mg); a = 0 ⇒ μ = m/(2M)'],
-    ['Constraint', 'a_box = a_hanging (symmetric movable pulley)']
+    [mode === 'a' ? 'Acceleration $a$ (boxes & mass)' : 'Friction coefficient $\\mu$', mode === 'a' ? `${fmt(a)} m/s²` : fmt(mu, 4), true],
+    ['Rope tension $T$', `${fmt(T)} N`],
+    ['Formula', mode === 'a' ? '$a = \\frac{g(m - 2\\mu M)}{m + 2M}$' : '$\\mu = \\frac{mg - (m + 2M)a}{2Mg}$; $a=0 \\Rightarrow \\mu = \\frac{m}{2M}$'],
+    ['Constraint', '$a_{\\text{box}} = a_{\\text{hanging}}$ (symmetric movable pulley)']
   ];
   if (note) rows.push(['Note', note]);
   setOut('mpOut', resGrid(rows), 'ok');

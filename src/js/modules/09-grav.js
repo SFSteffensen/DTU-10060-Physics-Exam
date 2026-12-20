@@ -17,13 +17,13 @@ function calcGrav() {
   const U = -PHYS.G * M * m / r, K = 0.5 * m * vOrb * vOrb, Etot = K + U;
   const Rs = 2 * PHYS.G * M / (PHYS.c * PHYS.c);
   setOut('grOut', resGrid([
-    ['Surface g / Orbit g(r)', `${fmt(gSurf, 4)} / ${fmt(gAlt, 4)} m/s²`],
-    ['Escape Speed v_esc (from R)', `${fmt(vEsc, 5)} m/s (${fmt(vEsc / 1e3, 4)} km/s)`, true],
-    ['Circular Orbit Speed v_orb', `${fmt(vOrb, 5)} m/s (${fmt(vOrb / 1e3, 4)} km/s)`, true],
-    ['Orbital Period T', `${fmt(T, 5)} s (${fmt(T / 60, 4)} min = ${fmt(T / 3600, 4)} h)`, true],
-    ['Gravity Force F_G', `${fmt(Fg, 4)} N`],
-    ['K / U / E_tot', `${fmt(K, 3)} / ${fmt(U, 3)} / ${fmt(Etot, 3)} J`],
-    ['Schwarzschild Radius R_S', `${fmt(Rs, 4)} m`]
+    ['Surface $g$ / Orbit $g(r)$', `${fmt(gSurf, 4)} / ${fmt(gAlt, 4)} m/s²`],
+    ['Escape Speed $v_{\\text{esc}}$ (from $R$)', `${fmt(vEsc, 5)} m/s (${fmt(vEsc / 1e3, 4)} km/s)`, true],
+    ['Circular Orbit Speed $v_{\\text{orb}}$', `${fmt(vOrb, 5)} m/s (${fmt(vOrb / 1e3, 4)} km/s)`, true],
+    ['Orbital Period $T$', `${fmt(T, 5)} s (${fmt(T / 60, 4)} min = ${fmt(T / 3600, 4)} h)`, true],
+    ['Gravity Force $F_G$', `${fmt(Fg, 4)} N`],
+    ['$K$ / $U$ / $E_{\\text{tot}}$', `${fmt(K, 3)} / ${fmt(U, 3)} / ${fmt(Etot, 3)} J`],
+    ['Schwarzschild Radius $R_S$', `${fmt(Rs, 4)} m`]
   ]), 'ok');
 }
 
@@ -43,12 +43,12 @@ function calcElliptical() {
   const Tell = 2 * Math.PI * Math.pow(a, 1.5) / Math.sqrt(PHYS.G * M);
   const rFromT = (isNum(Ttarget) && Ttarget > 0) ? Math.cbrt(PHYS.G * M * Ttarget * Ttarget / (4 * Math.PI * Math.PI)) : NaN;
   setOut('ellOut', resGrid([
-    ['Semi-major a / Eccentricity e', `${fmt(a, 4)} m | e = ${fmt(ecc, 4)}`],
-    ['Perigee Speed v_p (FASTEST!)', `${fmt(vp, 5)} m/s`, true],
-    ['Apogee Speed v_a (SLOWEST)', `${fmt(va, 5)} m/s`],
-    ['Speed Ratio v_p / v_a = r_a / r_p', `${fmt(vp / va, 4)}`],
-    ['Elliptical Period T', `${fmt(Tell / 3600, 4)} h (${fmt(Tell, 4)} s)`],
-    ['Radius for Target T (Kepler 3)', isNum(rFromT) ? `${fmt(rFromT, 5)} m (${fmt(rFromT / 1e3, 4)} km, alt ${fmt((rFromT - num('grR')) / 1e3, 4)} km)` : '—', true]
+    ['Semi-major $a$ / Eccentricity $e$', `${fmt(a, 4)} m | e = ${fmt(ecc, 4)}`],
+    ['Perigee Speed $v_p$ (FASTEST!)', `${fmt(vp, 5)} m/s`, true],
+    ['Apogee Speed $v_a$ (SLOWEST)', `${fmt(va, 5)} m/s`],
+    ['Speed Ratio $v_p / v_a = r_a / r_p$', `${fmt(vp / va, 4)}`],
+    ['Elliptical Period $T$', `${fmt(Tell / 3600, 4)} h (${fmt(Tell, 4)} s)`],
+    ['Radius for Target $T$ (Kepler 3)', isNum(rFromT) ? `${fmt(rFromT, 5)} m (${fmt(rFromT / 1e3, 4)} km, alt ${fmt((rFromT - num('grR')) / 1e3, 4)} km)` : '—', true]
   ]), 'ok');
 
   const b = a * Math.sqrt(1 - ecc * ecc);
@@ -112,12 +112,12 @@ function calcOrbInv() {
 
   const vEsc = Math.SQRT2 * v;
   setOut('oiOut', resGrid([
-    ['Central Mass M', `${fmt(M, 5)} kg`, !isNum(mRaw)],
-    ['Orbital Radius r', `${fmt(r / 1e3, 5)} km (${fmt(r, 4)} m = ${fmt(r / AU, 4)} AU)`, !isNum(rRaw)],
-    ['Orbital Speed v_orb', `${fmt(v, 5)} m/s (${fmt(v / 1e3, 4)} km/s)`, !isNum(vRaw)],
-    ['Orbital Period T', `${fmt(T, 5)} s (${fmt(T / 3600, 4)} h = ${fmt(T / 86400, 4)} d = ${fmt(T / 31557600, 4)} yr)`, !isNum(tRaw)],
-    ['Gravity g(r) = GM/r²', `${fmt(g, 5)} m/s²`, !isNum(gRaw)],
-    ['Escape Speed at r (√2·v_orb)', `${fmt(vEsc, 5)} m/s (${fmt(vEsc / 1e3, 4)} km/s)`]
+    ['Central Mass $M$', `${fmt(M, 5)} kg`, !isNum(mRaw)],
+    ['Orbital Radius $r$', `${fmt(r / 1e3, 5)} km (${fmt(r, 4)} m = ${fmt(r / AU, 4)} AU)`, !isNum(rRaw)],
+    ['Orbital Speed $v_{\\text{orb}}$', `${fmt(v, 5)} m/s (${fmt(v / 1e3, 4)} km/s)`, !isNum(vRaw)],
+    ['Orbital Period $T$', `${fmt(T, 5)} s (${fmt(T / 3600, 4)} h = ${fmt(T / 86400, 4)} d = ${fmt(T / 31557600, 4)} yr)`, !isNum(tRaw)],
+    ['Gravity $g(r) = GM/r^2$', `${fmt(g, 5)} m/s²`, !isNum(gRaw)],
+    ['Escape Speed at $r$ ($\\sqrt{2}\\,v_{\\text{orb}}$)', `${fmt(vEsc, 5)} m/s (${fmt(vEsc / 1e3, 4)} km/s)`]
   ]), 'ok');
 }
 function clearOrbInv() {
@@ -175,12 +175,12 @@ function calcGravEnergy() {
       return;
     }
     v2 = Math.sqrt(v2sq);
-    solvedName = 'Final Speed v₂'; solvedDisp = `${fmt(v2, 5)} m/s (${fmt(v2 / 1e3, 4)} km/s)`;
+    solvedName = 'Final Speed $v_2$'; solvedDisp = `${fmt(v2, 5)} m/s (${fmt(v2 / 1e3, 4)} km/s)`;
   } else if (!isNum(v1)) {
     const v1sq = v2 * v2 + 2 * mu * (1 / r1 - 1 / r2);
     if (v1sq < 0) { setOut('geOut', 'No real v₁ exists (target energy is lower than gravitational potential at r₁).', 'err'); return; }
     v1 = Math.sqrt(v1sq);
-    solvedName = 'Required Launch Speed v₁'; solvedDisp = `${fmt(v1, 5)} m/s (${fmt(v1 / 1e3, 4)} km/s)`;
+    solvedName = 'Required Launch Speed $v_1$'; solvedDisp = `${fmt(v1, 5)} m/s (${fmt(v1 / 1e3, 4)} km/s)`;
   } else if (!isNum(r2)) {
     const invR2 = 1 / r1 + (v2 * v2 - v1 * v1) / (2 * mu);
     if (invR2 <= 0) {
@@ -190,13 +190,13 @@ function calcGravEnergy() {
     }
     r2 = 1 / invR2;
     const altTxt = (isNum(R) && R > 0) ? ` (${fmt(r2 / R, 4)} R_body, alt ${fmt((r2 - R) / 1e3, 4)} km)` : '';
-    solvedName = 'Final Radius r₂'; solvedDisp = `${fmt(r2 / 1e3, 5)} km${altTxt}`;
+    solvedName = 'Final Radius $r_2$'; solvedDisp = `${fmt(r2 / 1e3, 5)} km${altTxt}`;
   } else if (!isNum(r1)) {
     const invR1 = 1 / r2 + (v1 * v1 - v2 * v2) / (2 * mu);
     if (invR1 <= 0) { setOut('geOut', 'No finite r₁ exists for the given (v₁, r₂, v₂).', 'err'); return; }
     r1 = 1 / invR1;
     const altTxt = (isNum(R) && R > 0) ? ` (${fmt(r1 / R, 4)} R_body, alt ${fmt((r1 - R) / 1e3, 4)} km)` : '';
-    solvedName = 'Initial Radius r₁'; solvedDisp = `${fmt(r1 / 1e3, 5)} km${altTxt}`;
+    solvedName = 'Initial Radius $r_1$'; solvedDisp = `${fmt(r1 / 1e3, 5)} km${altTxt}`;
   }
 
   const dU_per_kg = -mu * (1 / r2 - 1 / r1);
@@ -204,14 +204,14 @@ function calcGravEnergy() {
   const hasM = isNum(m) && m > 0;
   const items = [
     [solvedName, solvedDisp, true],
-    ['Exact ΔU = −GMm(1/r₂ − 1/r₁)', hasM ? `${fmt(m * dU_per_kg, 5)} J (${fmt(m * dU_per_kg / 1e6, 4)} MJ)` : `${fmt(dU_per_kg, 5)} J/kg`],
-    ['Escape Speed at r₁ / r₂', `${fmt(Math.sqrt(2 * mu / r1) / 1e3, 4)} / ${fmt(Math.sqrt(2 * mu / r2) / 1e3, 4)} km/s`],
-    ['Circular Orbit Transfer ΔE_orb', hasM ? `${fmt(m * dEorb_per_kg, 5)} J (${fmt(m * dEorb_per_kg / 1e6, 4)} MJ)` : `${fmt(dEorb_per_kg, 5)} J/kg`]
+    ['Exact $\\Delta U = -GMm(\\frac{1}{r_2} - \\frac{1}{r_1})$', hasM ? `${fmt(m * dU_per_kg, 5)} J (${fmt(m * dU_per_kg / 1e6, 4)} MJ)` : `${fmt(dU_per_kg, 5)} J/kg`],
+    ['Escape Speed at $r_1$ / $r_2$', `${fmt(Math.sqrt(2 * mu / r1) / 1e3, 4)} / ${fmt(Math.sqrt(2 * mu / r2) / 1e3, 4)} km/s`],
+    ['Circular Orbit Transfer $\\Delta E_{\\text{orb}}$', hasM ? `${fmt(m * dEorb_per_kg, 5)} J (${fmt(m * dEorb_per_kg / 1e6, 4)} MJ)` : `${fmt(dEorb_per_kg, 5)} J/kg`]
   ];
   if (isNum(R) && R > 0) {
     const g0 = mu / (R * R);
     const flatApprox = g0 * (r2 - r1);
-    items.push(['Flat-Earth mgΔr vs Exact ΔU', hasM ? `${fmt(m * flatApprox / 1e6, 4)} MJ vs ${fmt(m * dU_per_kg / 1e6, 4)} MJ` : `${fmt(flatApprox / 1e6, 4)} vs ${fmt(dU_per_kg / 1e6, 4)} MJ/kg`]);
+    items.push(['Flat-Earth $mg\\Delta r$ vs Exact $\\Delta U$', hasM ? `${fmt(m * flatApprox / 1e6, 4)} MJ vs ${fmt(m * dU_per_kg / 1e6, 4)} MJ` : `${fmt(flatApprox / 1e6, 4)} vs ${fmt(dU_per_kg / 1e6, 4)} MJ/kg`]);
   }
   setOut('geOut', resGrid(items), 'ok');
 }

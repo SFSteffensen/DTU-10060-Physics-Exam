@@ -60,11 +60,11 @@ function runOde1D() {
   else if (peaks.length === 1 && num('odeV0') === 0) T_est = peaks[0];
 
   const items = [
-    ['Exact Simulated Period T', isNum(T_est) ? `${fmt(T_est, 5)} s` : 'No full cycle in t_end', true],
-    ['Frequency f = 1/T', isNum(T_est) ? `${fmt(1 / T_est, 4)} Hz` : '—'],
-    ['y_min / y_max', `${fmt(yMin, 4)} / ${fmt(yMax, 4)}`],
-    ['Max |v|', fmt(vMax, 4)],
-    ['Final y(t_end)', fmt(y, 5)]
+    ['Exact Simulated Period $T$', isNum(T_est) ? `${fmt(T_est, 5)} s` : 'No full cycle in $t_{\\text{end}}$', true],
+    ['Frequency $f = 1/T$', isNum(T_est) ? `${fmt(1 / T_est, 4)} Hz` : '—'],
+    ['$y_{\\min}$ / $y_{\\max}$', `${fmt(yMin, 4)} / ${fmt(yMax, 4)}`],
+    ['Max $|v|$', fmt(vMax, 4)],
+    ['Final $y(t_{\\text{end}})$', fmt(y, 5)]
   ];
   setOut('odeOut', resGrid(items), 'ok');
   drawPlot('odeCanvas', [{ name: 'y(t)', pts }], { xlabel: 'Time t (s)', ylabel: 'y(t) [rad or m]' });
@@ -106,19 +106,19 @@ function calcOscillator() {
   const amp = denom > 0 ? F0 / denom : Infinity;
   const phiDeg = Math.atan2(b * wd, k - m * wd * wd) * 180 / Math.PI;
   const items = [
-    ['Natural ω₀ / f₀ / T₀', `${fmt(w0, 4)} rad/s | ${fmt(w0 / (2 * Math.PI), 4)} Hz | ${fmt(T0, 4)} s`, true],
-    ['Damping Ratio ζ (Regime)', `${fmt(zeta, 4)} (${regime})`],
-    ['Critical Damping b_c / Q-Factor', `${fmt(bCrit, 4)} kg/s | Q = ${b > 0 ? fmt(Math.sqrt(k * m) / b, 4) : '∞'}`]
+    ['Natural $\\omega_0$ / $f_0$ / $T_0$', `${fmt(w0, 4)} rad/s | ${fmt(w0 / (2 * Math.PI), 4)} Hz | ${fmt(T0, 4)} s`, true],
+    ['Damping Ratio $\\zeta$ (Regime)', `${fmt(zeta, 4)} (${regime})`],
+    ['Critical Damping $b_c$ / $Q$-Factor', `${fmt(bCrit, 4)} kg/s | Q = ${b > 0 ? fmt(Math.sqrt(k * m) / b, 4) : '∞'}`]
   ];
   if (zeta > 0 && zeta < 1) {
     const wDamp = w0 * Math.sqrt(1 - zeta * zeta);
-    items.push(['Damped ω_damped / T_damped', `${fmt(wDamp, 4)} rad/s | ${fmt(2 * Math.PI / wDamp, 4)} s`]);
+    items.push(['Damped $\\omega_{\\text{damped}}$ / $T_{\\text{damped}}$', `${fmt(wDamp, 4)} rad/s | ${fmt(2 * Math.PI / wDamp, 4)} s`]);
   }
   if (zeta < Math.SQRT1_2) {
     const wRes = w0 * Math.sqrt(1 - 2 * zeta * zeta);
-    items.push(['Amplitude Resonance ω_res', `${fmt(wRes, 4)} rad/s`]);
+    items.push(['Amplitude Resonance $\\omega_{\\text{res}}$', `${fmt(wRes, 4)} rad/s`]);
   }
-  items.push(['Steady-State Amp A(ω_d) & Phase φ', `${fmt(amp, 4)} m | φ = ${fmt(phiDeg, 3)}°`, true]);
+  items.push(['Steady-State Amp $A(\\omega_d)$ & Phase $\\phi$', `${fmt(amp, 4)} m | φ = ${fmt(phiDeg, 3)}°`, true]);
   setOut('oscOut', resGrid(items), 'ok');
 }
 
@@ -145,10 +145,10 @@ function calcPhysPend() {
   const Leff = I / (m * d);
   const w0 = 2 * Math.PI / T0;
   const items = [
-    ['Small-Angle Period T₀ (uses g=' + fmt(g, 4) + ')', `${fmt(T0, 5)} s (ω₀ = ${fmt(w0, 4)} rad/s)`, solvedT],
-    ['Moment of Inertia I', `${fmt(I, 5)} kg·m²`, solvedI],
-    ['Mass m / Pivot–CM dist d', `${fmt(m, 5)} kg | d = ${fmt(d, 5)} m`, solvedM || solvedD],
-    ['Equivalent Simple Length L_eff = I/(md)', `${fmt(Leff, 5)} m`]
+    ['Small-Angle Period $T_0$ (uses $g$=' + fmt(g, 4) + ')', `${fmt(T0, 5)} s (ω₀ = ${fmt(w0, 4)} rad/s)`, solvedT],
+    ['Moment of Inertia $I$', `${fmt(I, 5)} kg·m²`, solvedI],
+    ['Mass $m$ / Pivot–CM dist $d$', `${fmt(m, 5)} kg | d = ${fmt(d, 5)} m`, solvedM || solvedD],
+    ['Equivalent Simple Length $L_{\\text{eff}} = I/(md)$', `${fmt(Leff, 5)} m`]
   ];
   if (isNum(angDeg) && Math.abs(angDeg) > 0 && Math.abs(angDeg) < 180) {
     const th = Math.abs(angDeg) * Math.PI / 180;
@@ -157,7 +157,7 @@ function calcPhysPend() {
     for (let k = 0; k < 12; k++) { const na = 0.5 * (a + b), nb = Math.sqrt(a * b); a = na; b = nb; }
     const Texact = T0 / a;
     const pct = (Texact / T0 - 1) * 100;
-    items.push([`Exact Large-Angle T(θ₀=${fmt(angDeg, 3)}°)`, `${fmt(Texact, 5)} s (+${fmt(pct, 3)}% vs small-angle)`, true]);
+    items.push([`Exact Large-Angle $T(\\theta_0 = ${fmt(angDeg, 3)}^\\circ)$`, `${fmt(Texact, 5)} s (+${fmt(pct, 3)}% vs small-angle)`, true]);
   }
   setOut('ppOut', resGrid(items), 'ok');
 }

@@ -56,13 +56,13 @@ function calcErrorProp() {
   }
 
   html += resGrid(hasUnknownNominal ? [
-    ['Relative δf / |f| (Independent)', `${fmt(relInd, 4)}%`, true],
-    ['Relative δf / |f| (Dependent)', `${fmt(relDep, 4)}%`, true]
+    ['Relative $\\delta f / |f|$ (Independent)', `${fmt(relInd, 4)}%`, true],
+    ['Relative $\\delta f / |f|$ (Dependent)', `${fmt(relDep, 4)}%`, true]
   ] : [
-    ['Nominal Value f', fmt(f0, 7)],
-    ['Independent δf (Quadrature)', `${fmt(dInd, 5)} (${fmt(relInd, 3)}%)`, true],
+    ['Nominal Value $f$', fmt(f0, 7)],
+    ['Independent $\\delta f$ (Quadrature)', `${fmt(dInd, 5)} (${fmt(relInd, 3)}%)`, true],
     ['DTU 1-2-3 Rounded (Indep)', formatDTU(f0, dInd), true],
-    ['Dependent δf (Worst-case Σ|·|)', `${fmt(dDep, 5)} (${fmt(relDep, 3)}%)`],
+    ['Dependent $\\delta f$ (Worst-case $\\sum|\\cdot|$)', `${fmt(dDep, 5)} (${fmt(relDep, 3)}%)`],
     ['DTU 1-2-3 Rounded (Dep)', formatDTU(f0, dDep)]
   ]);
 
@@ -178,11 +178,11 @@ function calcCurveFit() {
   const linSlopeStr = isNum(lin.dm) ? formatDTU(lin.m, lin.dm) : fmt(lin.m, 4);
   const linIntStr = isNum(lin.db) ? formatDTU(lin.b, lin.db) : fmt(lin.b, 4);
   const items = [
-    ['Linear Slope m (± δm)', `${linSlopeStr}  (R² = ${fmt(lin.r2, 5)})`],
-    ['Linear Intercept b (± δb)', linIntStr]
+    ['Linear Slope $m \\pm \\delta m$', `${linSlopeStr}  (R² = ${fmt(lin.r2, 5)})`],
+    ['Linear Intercept $b \\pm \\delta b$', linIntStr]
   ];
   if (isNum(lin.dy)) {
-    items.push(['Linear Residual Std δy & RSS', `δy = ${fmt(lin.dy, 4)} (ddof=2) | RSS = ${fmt(lin.rss, 4)}`]);
+    items.push(['Linear Residual Std $\\delta y$ & RSS', `δy = ${fmt(lin.dy, 4)} (ddof=2) | RSS = ${fmt(lin.rss, 4)}`]);
   }
   if (xs.every(v => v > 0) && ys.every(v => v > 0)) {
     const pwr = linReg(xs.map(Math.log), ys.map(Math.log));
@@ -190,7 +190,7 @@ function calcCurveFit() {
     const dA = isNum(pwr.db) ? A * pwr.db : NaN;
     const pStr = isNum(pwr.dm) ? formatDTU(pwr.m, pwr.dm) : fmt(pwr.m, 4);
     const aStr = isNum(dA) ? formatDTU(A, dA) : fmt(A, 4);
-    items.unshift(['Power Law y = A · xᵖ', `A = ${aStr},  p = ${pStr}  (R² = ${fmt(pwr.r2, 5)})`, true]);
+    items.unshift(['Power Law $y = A x^p$', `A = ${aStr},  p = ${pStr}  (R² = ${fmt(pwr.r2, 5)})`, true]);
   }
   setOut('fitOut', resGrid(items), 'ok');
 }
@@ -205,11 +205,11 @@ function calcStats() {
   const sys = num('statSys') || 0;
   const tot = Math.hypot(sdom, sys);
   const items = [
-    ['Count N', `${N}`],
-    ['Mean x̄', fmt(mean, 6), true],
-    ['Sample Std Dev s_x (ddof=1)', fmt(s, 5)],
-    ['SDOM δx̄ = s_x/√N', fmt(sdom, 5), true],
-    ['Mean ± Total δ (DTU 1-2-3)', formatDTU(mean, tot), true]
+    ['Count $N$', `${N}`],
+    ['Mean $\\bar{x}$', fmt(mean, 6), true],
+    ['Sample Std Dev $s_x$ (ddof=1)', fmt(s, 5)],
+    ['SDOM $\\delta\\bar{x} = s_x / \\sqrt{N}$', fmt(sdom, 5), true],
+    ['Mean $\\pm$ Total $\\delta$ (DTU 1-2-3)', formatDTU(mean, tot), true]
   ];
   const xnew = num('statNew');
   if (isNum(xnew) && s > 0) {
@@ -222,7 +222,7 @@ function calcStats() {
   if (isNum(targetSdom) && targetSdom > 0 && s > 0) {
     const nReq = Math.ceil((s / targetSdom) ** 2);
     const dtTxt = (isNum(freq) && freq > 0) ? ` (Δt = ${fmt(nReq / freq, 4)} s at ${freq} Hz)` : '';
-    items.push(['Required Samples N_req = ⌈(s/SDOM)²⌉', `N ≥ ${nReq}${dtTxt}`, true]);
+    items.push(['Required Samples $N_{\\text{req}} = \\lceil(s/\\text{SDOM})^2\\rceil$', `N ≥ ${nReq}${dtTxt}`, true]);
   }
   setOut('statOut', resGrid(items), 'ok');
 }
@@ -237,15 +237,15 @@ function calcCompare() {
     if (dz > 0) {
       const z = Math.abs(a[0] - b[0]) / dz;
       const verdict = z < 2 ? 'GOOD (consistent, z < 2)' : z < 3 ? 'GREY ZONE (2 < z < 3)' : 'REJECT (inconsistent, z > 3)';
-      items.push(['Difference |x − y|', `${fmt(Math.abs(a[0] - b[0]))} ± ${fmt(dz)}`]);
-      items.push(['Standard Score z', `${fmt(z, 3)} → ${verdict}`, true]);
+      items.push(['Difference $|x - y|$', `${fmt(Math.abs(a[0] - b[0]))} ± ${fmt(dz)}`]);
+      items.push(['Standard Score $z$', `${fmt(z, 3)} → ${verdict}`, true]);
     }
   }
   if (isNum(w) && w > 0) {
     const dTri = w / Math.sqrt(24);
     const dRect = w / Math.sqrt(12);
-    items.push(['Analog (Triangular) δ = w/√24', `${fmt(dTri, 4)} (65% at 1δ | 95% at ±${fmt(1.90 * dTri, 4)} | 100% at ±${fmt(0.5 * w, 4)})`]);
-    items.push(['Digital (Uniform) δ = w/√12', `${fmt(dRect, 4)} (58% at 1δ | 95% at ±${fmt(1.65 * dRect, 4)} | 100% at ±${fmt(0.5 * w, 4)})`]);
+    items.push(['Analog (Triangular) $\\delta = w/\\sqrt{24}$', `${fmt(dTri, 4)} (65% at 1δ | 95% at ±${fmt(1.90 * dTri, 4)} | 100% at ±${fmt(0.5 * w, 4)})`]);
+    items.push(['Digital (Uniform) $\\delta = w/\\sqrt{12}$', `${fmt(dRect, 4)} (58% at 1δ | 95% at ±${fmt(1.65 * dRect, 4)} | 100% at ±${fmt(0.5 * w, 4)})`]);
   }
   if (!items.length) { setOut('cmpOut', 'Enter valid x ± δx, y ± δy (with nonzero δ) or positive width w.', 'err'); return; }
   setOut('cmpOut', resGrid(items), 'ok');

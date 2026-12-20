@@ -72,19 +72,19 @@ function calcSuvat() {
   }
 
   const rows = [
-    ['Displacement Δx', `${fmt(dx)} m (${fmt(dx / 1e3, 4)} km)`, true],
-    ['Final x', `${fmt(x)} m`],
-    ['v₀', `${fmt(v0)} m/s (${fmt(v0 * 3.6, 4)} km/h)`],
-    ['v (final)', `${fmt(v)} m/s (${fmt(v * 3.6, 4)} km/h)`, true],
-    [aFromForce ? 'Acceleration a = F/m' : 'Acceleration a', `${fmt(a)} m/s² (${fmt(a / PHYS.g, 3)} g)`],
-    ['Time t', `${fmt(t)} s (${fmt(t / 60, 3)} min)`, true]
+    ['Displacement $\\Delta x$', `${fmt(dx)} m (${fmt(dx / 1e3, 4)} km)`, true],
+    ['Final $x$', `${fmt(x)} m`],
+    ['$v_0$', `${fmt(v0)} m/s (${fmt(v0 * 3.6, 4)} km/h)`],
+    ['$v$ (final)', `${fmt(v)} m/s (${fmt(v * 3.6, 4)} km/h)`, true],
+    [aFromForce ? 'Acceleration $a = F/m$' : 'Acceleration $a$', `${fmt(a)} m/s² (${fmt(a / PHYS.g, 3)} g)`],
+    ['Time $t$', `${fmt(t)} s (${fmt(t / 60, 3)} min)`, true]
   ];
   if (isNum(F) && isNum(m)) {
-    rows.push(['Net force F = ma', `${fmt(F)} N (${fmt(F / 1e3, 4)} kN)`]);
-    rows.push(['Mass m', `${fmt(m)} kg`]);
-    rows.push(['Work W = F·Δx = ΔK', `${fmt(F * dx)} J`]);
+    rows.push(['Net force $F = ma$', `${fmt(F)} N (${fmt(F / 1e3, 4)} kN)`]);
+    rows.push(['Mass $m$', `${fmt(m)} kg`]);
+    rows.push(['Work $W = F\\cdot\\Delta x = \\Delta K$', `${fmt(F * dx)} J`]);
   }
-  if (aFromForce && isNum(num('suvA'))) rows.push(['Note', 'a field ignored — used a = F/m']);
+  if (aFromForce && isNum(num('suvA'))) rows.push(['Note', '$a$ field ignored — used $a = F/m$']);
   setOut('suvOut', resGrid(rows), 'ok');
 
   const ptsX = [], ptsV = [];
@@ -172,11 +172,11 @@ function calcGraphIntegral() {
     }
     const baseX0 = isNum(initIn) ? initIn : x0;
     const items = [
-      ['Displacement Δx (Signed Area)', `${fmt(signedArea, 5)} m`, true],
-      ['Total Distance Traveled ∫|v|dt', `${fmt(dist, 5)} m`, true],
-      ['Final Position x_f = x₀ + Δx', `${fmt(baseX0 + signedArea, 5)} m`]
+      ['Displacement $\\Delta x$ (Signed Area)', `${fmt(signedArea, 5)} m`, true],
+      ['Total Distance Traveled $\\int |v|\\,dt$', `${fmt(dist, 5)} m`, true],
+      ['Final Position $x_f = x_0 + \\Delta x$', `${fmt(baseX0 + signedArea, 5)} m`]
     ];
-    if (isNum(finIn)) items.push(['Initial x₀ (from x_f − Δx)', `${fmt(finIn - signedArea, 5)} m`]);
+    if (isNum(finIn)) items.push(['Initial $x_0$ (from $x_f - \\Delta x$)', `${fmt(finIn - signedArea, 5)} m`]);
     setOut('graphOut', resGrid(items), 'ok');
     drawPlot('graphCanvas', [{ name: 'v(t) [m/s]', pts, fillZero: true }], { xlabel: 't (s)', ylabel: 'v(t) [m/s]' });
     return;
@@ -211,11 +211,11 @@ function calcGraphIntegral() {
   }
 
   const items = [
-    ['Velocity Change Δv (Area)', `${fmt(signedArea, 5)} m/s`, true],
-    ['Initial v₀ / Final v_f', `${fmt(v0, 5)} → ${fmt(vFinal, 5)} m/s`, true],
-    ['Displacement Δx (∫v dt)', `${fmt(dxTot, 5)} m`, true],
-    ['Total Distance Traveled (∫|v| dt)', `${fmt(distTot, 5)} m`, true],
-    ['Final Position x_f = x₀ + Δx', `${fmt(x0 + dxTot, 5)} m`]
+    ['Velocity Change $\\Delta v$ (Area)', `${fmt(signedArea, 5)} m/s`, true],
+    ['Initial $v_0$ / Final $v_f$', `${fmt(v0, 5)} → ${fmt(vFinal, 5)} m/s`, true],
+    ['Displacement $\\Delta x = \\int v\\,dt$', `${fmt(dxTot, 5)} m`, true],
+    ['Total Distance Traveled $\\int |v|\\,dt$', `${fmt(distTot, 5)} m`, true],
+    ['Final Position $x_f = x_0 + \\Delta x$', `${fmt(x0 + dxTot, 5)} m`]
   ];
   setOut('graphOut', resGrid(items), 'ok');
   drawPlot('graphCanvas', [
@@ -259,9 +259,9 @@ function calcMeet1D() {
   const xm = x1 + v1 * t + 0.5 * a1 * t * t;
   const v1f = v1 + a1 * t, v2f = v2 + a2 * t;
   setOut('meetOut', resGrid([
-    ['Meeting Time t', `${fmt(t, 5)} s`, true],
-    ['Meeting Position x', `${fmt(xm, 5)} m`, true],
-    ['Velocities at meeting (v₁, v₂)', `${fmt(v1f, 4)} / ${fmt(v2f, 4)} m/s`]
+    ['Meeting Time $t$', `${fmt(t, 5)} s`, true],
+    ['Meeting Position $x$', `${fmt(xm, 5)} m`, true],
+    ['Velocities at meeting $(v_1, v_2)$', `${fmt(v1f, 4)} / ${fmt(v2f, 4)} m/s`]
   ]), 'ok');
 }
 function presetMeet2025() {
@@ -286,12 +286,12 @@ function calcProjectile() {
   const angEnd = Math.atan2(vyEnd, vx) * 180 / Math.PI;
 
   const items = [
-    ['Time of Flight T', `${fmt(tFlight)} s`, true],
-    ['Horizontal Range R', `${fmt(range)} m`, true],
-    ['Max Height y_max', `${fmt(yMax)} m`],
-    ['Impact Speed |v_f|', `${fmt(vEnd)} m/s`],
+    ['Time of Flight $T$', `${fmt(tFlight)} s`, true],
+    ['Horizontal Range $R$', `${fmt(range)} m`, true],
+    ['Max Height $y_{\\max}$', `${fmt(yMax)} m`],
+    ['Impact Speed $|v_f|$', `${fmt(vEnd)} m/s`],
     ['Impact Angle', `${fmt(angEnd)}°`],
-    ['v₀x / v₀y', `${fmt(vx)} / ${fmt(vy0)} m/s`]
+    ['$v_{0x}$ / $v_{0y}$', `${fmt(vx)} / ${fmt(vy0)} m/s`]
   ];
   const tq = num('projTq');
   if (isNum(tq)) {
@@ -334,13 +334,13 @@ function calcCircular() {
   else { r = acIn / (w * w); v = w * r; }
   const ac = v * v / r, T = 2 * Math.PI / w, f = 1 / T, atot = Math.hypot(ac, at);
   const rows = [
-    ['Radius r', `${fmt(r)} m (${fmt(r * 100, 4)} cm)`, true],
-    ['Speed v', `${fmt(v)} m/s`],
-    ['Period T / Freq f', `${fmt(T)} s / ${fmt(f)} Hz`],
+    ['Radius $r$', `${fmt(r)} m (${fmt(r * 100, 4)} cm)`, true],
+    ['Speed $v$', `${fmt(v)} m/s`],
+    ['Period $T$ / Freq $f$', `${fmt(T)} s / ${fmt(f)} Hz`],
     ['Rotation rate', `${fmt(f * 60)} rpm`],
-    ['Angular speed ω', `${fmt(w)} rad/s`],
-    ['Centripetal a_c', `${fmt(ac)} m/s² (${fmt(ac / PHYS.g, 4)} g)`, true],
-    ['Total |a|', `${fmt(atot)} m/s²`]
+    ['Angular speed $\\omega$', `${fmt(w)} rad/s`],
+    ['Centripetal $a_c$', `${fmt(ac)} m/s² (${fmt(ac / PHYS.g, 4)} g)`, true],
+    ['Total $|a|$', `${fmt(atot)} m/s²`]
   ];
   if (pos(T0) && pos(rpm0) && Math.abs(60 / T0 - rpm0) / rpm0 > 1e-3) rows.push(['Note', 'Both T and rpm given — used T']);
   if (pos(acIn) && Math.abs(ac - acIn) / acIn > 1e-3) rows.push(['Note', 'Over-determined — a_c input ignored']);
@@ -359,9 +359,9 @@ function calcRelative() {
   if (a.length < 2 || b.length < 2) { setOut('relOut', 'Enter "vx, vy" for both vectors.', 'err'); return; }
   const vx = a[0] + b[0], vy = a[1] + b[1], mag = Math.hypot(vx, vy), ang = Math.atan2(vy, vx) * 180 / Math.PI;
   setOut('relOut', resGrid([
-    ['v_PS = (vx, vy)', `(${fmt(vx)}, ${fmt(vy)}) m/s`, true],
-    ['Magnitude |v_PS|', `${fmt(mag)} m/s`],
-    ['Angle from +x', `${fmt(ang)}°`]
+    ['$\\vec{v}_{PS} = (v_x, v_y)$', `(${fmt(vx)}, ${fmt(vy)}) m/s`, true],
+    ['Magnitude $|\\vec{v}_{PS}|$', `${fmt(mag)} m/s`],
+    ['Angle from $+x$', `${fmt(ang)}°`]
   ]), 'ok');
 }
 
@@ -376,10 +376,10 @@ function calcInvProj() {
     const v0 = Math.sqrt(2 * g * y) / Math.sin(rad);
     const T = 2 * v0 * Math.sin(rad) / g;
     setOut('ipOut', resGrid([
-      ['Launch Speed v₀', `${fmt(v0, 5)} m/s`, true],
-      ['Launch Angle θ₀ = atan(4h/R)', `${fmt(deg, 4)}°`, true],
-      ['Time of Flight T', `${fmt(T, 5)} s`],
-      ['Components (v₀x, v₀y)', `(${fmt(v0 * Math.cos(rad), 4)}, ${fmt(v0 * Math.sin(rad), 4)}) m/s`]
+      ['Launch Speed $v_0$', `${fmt(v0, 5)} m/s`, true],
+      ['Launch Angle $\\theta_0 = \\arctan(4h/R)$', `${fmt(deg, 4)}°`, true],
+      ['Time of Flight $T$', `${fmt(T, 5)} s`],
+      ['Components $(v_{0x}, v_{0y})$', `(${fmt(v0 * Math.cos(rad), 4)}, ${fmt(v0 * Math.sin(rad), 4)}) m/s`]
     ]), 'ok');
   } else if (mode === 'xy_ang') {
     if (!isNum(k) || k <= -89.9 || k >= 89.9) { setOut('ipOut', 'Enter launch angle θ₀ between −89° and 89°.', 'err'); return; }
@@ -389,9 +389,9 @@ function calcInvProj() {
     const v0 = (x / Math.cos(rad)) * Math.sqrt(g / (2 * drop));
     const t = x / (v0 * Math.cos(rad));
     setOut('ipOut', resGrid([
-      ['Required Launch Speed v₀', `${fmt(v0, 5)} m/s`, true],
-      ['Time to Target (x, y)', `${fmt(t, 5)} s`, true],
-      ['v₀x / v₀y', `${fmt(v0 * Math.cos(rad), 4)} / ${fmt(v0 * Math.sin(rad), 4)} m/s`]
+      ['Required Launch Speed $v_0$', `${fmt(v0, 5)} m/s`, true],
+      ['Time to Target $(x, y)$', `${fmt(t, 5)} s`, true],
+      ['$v_{0x}$ / $v_{0y}$', `${fmt(v0 * Math.cos(rad), 4)} / ${fmt(v0 * Math.sin(rad), 4)} m/s`]
     ]), 'ok');
   } else {
     if (!isNum(k) || k <= 0) { setOut('ipOut', 'Enter positive launch speed v₀.', 'err'); return; }
@@ -405,8 +405,8 @@ function calcInvProj() {
     const t1 = x / (k * Math.cos(Math.atan(u1)));
     const t2 = x / (k * Math.cos(Math.atan(u2)));
     setOut('ipOut', resGrid([
-      ['Low-Arc Angle θ₁ (faster)', `${fmt(th1, 4)}°  (t = ${fmt(t1, 4)} s)`, true],
-      ['High-Arc Angle θ₂ (lob)', `${fmt(th2, 4)}°  (t = ${fmt(t2, 4)} s)`, true]
+      ['Low-Arc Angle $\\theta_1$ (faster)', `${fmt(th1, 4)}°  (t = ${fmt(t1, 4)} s)`, true],
+      ['High-Arc Angle $\\theta_2$ (lob)', `${fmt(th2, 4)}°  (t = ${fmt(t2, 4)} s)`, true]
     ]), 'ok');
   }
 }
@@ -418,10 +418,10 @@ function calcRiverRel() {
     if (!isNum(a) || a <= 1) { setOut('rvOut', 'Time ratio k = t_up / t_down must be > 1.', 'err'); return; }
     const ratio = (a + 1) / (a - 1);
     const items = [
-      ['Speed Ratio v_boat / v_current', `${fmt(ratio, 5)}  (exact: (${a}+1)/(${a}−1))`, true],
+      ['Speed Ratio $v_{\\text{boat}} / v_{\\text{current}}$', `${fmt(ratio, 5)}  (exact: (${a}+1)/(${a}−1))`, true],
       ['Upstream / Downstream Speeds', `v_up = ${fmt(ratio - 1, 4)}·v₀ | v_down = ${fmt(ratio + 1, 4)}·v₀`]
     ];
-    if (isNum(b) && b > 0) items.push([`For v₀ = ${b} m/s → v_boat`, `${fmt(ratio * b, 5)} m/s`, true]);
+    if (isNum(b) && b > 0) items.push([`For $v_0 = ${b}$ m/s → $v_{\\text{boat}}$`, `${fmt(ratio * b, 5)} m/s`, true]);
     setOut('rvOut', resGrid(items), 'ok');
   } else {
     if (!isNum(a) || !isNum(b) || a <= 0 || b < 0) { setOut('rvOut', 'Enter positive craft speed and non-negative cross-flow speed.', 'err'); return; }
@@ -429,8 +429,8 @@ function calcRiverRel() {
     const beta = Math.asin(b / a) * 180 / Math.PI;
     const vNet = Math.sqrt(a * a - b * b);
     setOut('rvOut', resGrid([
-      ['Upstream Compensation Angle β', `${fmt(beta, 4)}° into the current/wind`, true],
-      ['Net Straight-Across Speed v_net', `${fmt(vNet, 5)} m/s`, true]
+      ['Upstream Compensation Angle $\\beta$', `${fmt(beta, 4)}° into the current/wind`, true],
+      ['Net Straight-Across Speed $v_{\\text{net}}$', `${fmt(vNet, 5)} m/s`, true]
     ]), 'ok');
   }
 }
@@ -454,12 +454,12 @@ function calcVec3D() {
   const cosT = (magA > 0 && magB > 0) ? Math.max(-1, Math.min(1, dot / (magA * magB))) : NaN;
   const ang = isNum(cosT) ? Math.acos(cosT) * 180 / Math.PI : NaN;
   setOut('v3Out', resGrid([
-    ['Magnitudes |A| / |B|', `|A| = ${fmt(magA, 5)} | |B| = ${fmt(magB, 5)}`],
-    ['Dot Product A · B', `${fmt(dot, 5)}  (angle θ = ${isNum(ang) ? fmt(ang, 4) + '°' : '—'})`, true],
-    ['Cross Product A × B', `(${fmt(cx, 5)}, ${fmt(cy, 5)}, ${fmt(cz, 5)})`, true],
-    ['|A × B| (Parallelogram Area)', fmt(magC, 5), true],
-    ['A + B / A − B', `(${fmt(A[0] + B[0], 4)}, ${fmt(A[1] + B[1], 4)}, ${fmt(A[2] + B[2], 4)}) | (${fmt(A[0] - B[0], 4)}, ${fmt(A[1] - B[1], 4)}, ${fmt(A[2] - B[2], 4)})`],
-    ['Scalar Proj of A onto B', magB > 0 ? fmt(dot / magB, 5) : '—']
+    ['Magnitudes $|\\vec{A}|$ / $|\\vec{B}|$', `|A| = ${fmt(magA, 5)} | |B| = ${fmt(magB, 5)}`],
+    ['Dot Product $\\vec{A}\\cdot\\vec{B}$', `${fmt(dot, 5)}  (angle θ = ${isNum(ang) ? fmt(ang, 4) + '°' : '—'})`, true],
+    ['Cross Product $\\vec{A}\\times\\vec{B}$', `(${fmt(cx, 5)}, ${fmt(cy, 5)}, ${fmt(cz, 5)})`, true],
+    ['$|\\vec{A}\\times\\vec{B}|$ (Parallelogram Area)', fmt(magC, 5), true],
+    ['$\\vec{A}+\\vec{B}$ / $\\vec{A}-\\vec{B}$', `(${fmt(A[0] + B[0], 4)}, ${fmt(A[1] + B[1], 4)}, ${fmt(A[2] + B[2], 4)}) | (${fmt(A[0] - B[0], 4)}, ${fmt(A[1] - B[1], 4)}, ${fmt(A[2] - B[2], 4)})`],
+    ['Scalar Proj of $\\vec{A}$ onto $\\vec{B}$', magB > 0 ? fmt(dot / magB, 5) : '—']
   ]), 'ok');
 }
 

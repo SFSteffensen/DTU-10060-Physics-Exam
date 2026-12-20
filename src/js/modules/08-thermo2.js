@@ -181,17 +181,17 @@ function calcPvBuilder() {
     const eff = Qin > 0 ? (Wtot / Qin) * 100 : 0;
     const copR = Wtot < 0 ? Math.abs(Qin / Wtot) : NaN;
     summaryItems.push(['Topology', `CLOSED CYCLE (${Wtot >= 0 ? 'CW = Heat Engine' : 'CCW = Refrigerator / Heat Pump'})`, true]);
-    summaryItems.push(['Net Work W_net = Q_net', `${fmt(Wtot, 5)} J (Q_in = ${fmt(Qin, 5)} J)`, true]);
-    summaryItems.push([Wtot >= 0 ? 'Thermal Efficiency e = W_net/Q_in' : 'Fridge COP K_R = Q_in/|W_net|', Wtot >= 0 ? `${fmt(eff, 4)}%` : fmt(copR, 4), true]);
-    summaryItems.push(['Cycle Checks (ΔE_cyc, ΔS_cyc)', `ΔE = ${fmt(dEtot, 3)} J | ΔS = ${fmt(dStot, 3)} J/K`]);
+    summaryItems.push(['Net Work $W_{\\text{net}} = Q_{\\text{net}}$', `${fmt(Wtot, 5)} J (Q_in = ${fmt(Qin, 5)} J)`, true]);
+    summaryItems.push([Wtot >= 0 ? 'Thermal Efficiency $e = W_{\\text{net}}/Q_{\\text{in}}$' : 'Fridge COP $K_R = Q_{\\text{in}}/|W_{\\text{net}}|$', Wtot >= 0 ? `${fmt(eff, 4)}%` : fmt(copR, 4), true]);
+    summaryItems.push(['Cycle Checks ($\\Delta E_{\\text{cyc}}, \\Delta S_{\\text{cyc}}$)', `ΔE = ${fmt(dEtot, 3)} J | ΔS = ${fmt(dStot, 3)} J/K`]);
   } else {
     summaryItems.push(['Topology', isChained ? 'OPEN CHAIN (non-looping path)' : 'BRANCHING / COMPARISON PATHS (e.g. Dec 2025 Q13!)', true]);
     summaryItems.push(['Start State ' + name0, `V=${fmt(V0, 4)} m³, p=${fmt(p0, 4)} Pa, T=${fmt(T0, 4)} K`]);
     if (isChained) {
       summaryItems.push(['Total Path Work / Heat', `W = ${fmt(Wtot, 5)} J | Q = ${fmt(Qin + Qout, 5)} J`, true]);
-      summaryItems.push(['Total Path ΔE / ΔS', `ΔE = ${fmt(dEtot, 5)} J | ΔS = ${fmt(dStot, 4)} J/K`]);
+      summaryItems.push(['Total Path $\\Delta E$ / $\\Delta S$', `ΔE = ${fmt(dEtot, 5)} J | ΔS = ${fmt(dStot, 4)} J/K`]);
     } else {
-      summaryItems.push(['Adiabatic γ & Gas d', `d = ${d}, γ = ${fmt(gamma, 4)} (steepest curve = Adiabatic!)`]);
+      summaryItems.push(['Adiabatic $\\gamma$ & Gas $d$', `d = ${d}, γ = ${fmt(gamma, 4)} (steepest curve = Adiabatic!)`]);
     }
   }
 
@@ -280,12 +280,12 @@ function calcThermoProcess() {
   const dS = n * CV * Math.log(T2 / T1) + n * PHYS.R * Math.log(V2 / V1);
 
   setOut('tpOut', resGrid([
-    ['Heat Added Q', `${fmt(Q, 5)} J (${fmt(Q / 1e3, 4)} kJ)`, true],
-    ['Work BY Gas W', `${fmt(W, 5)} J (${fmt(W / 1e3, 4)} kJ)`, true],
-    ['Internal Energy ΔE', `${fmt(dE, 5)} J (${fmt(dE / 1e3, 4)} kJ)`],
-    ['Entropy Change ΔS', `${fmt(dS, 4)} J/K`],
-    ['State 1 (p₁, V₁, T₁)', `${fmt(p1, 3)} Pa, ${fmt(V1, 3)} m³, ${fmt(T1, 4)} K`],
-    ['State 2 (p₂, V₂, T₂)', `${fmt(p2, 3)} Pa, ${fmt(V2, 3)} m³, ${fmt(T2, 4)} K`]
+    ['Heat Added $Q$', `${fmt(Q, 5)} J (${fmt(Q / 1e3, 4)} kJ)`, true],
+    ['Work BY Gas $W$', `${fmt(W, 5)} J (${fmt(W / 1e3, 4)} kJ)`, true],
+    ['Internal Energy $\\Delta E$', `${fmt(dE, 5)} J (${fmt(dE / 1e3, 4)} kJ)`],
+    ['Entropy Change $\\Delta S$', `${fmt(dS, 4)} J/K`],
+    ['State 1 ($p_1, V_1, T_1$)', `${fmt(p1, 3)} Pa, ${fmt(V1, 3)} m³, ${fmt(T1, 4)} K`],
+    ['State 2 ($p_2, V_2, T_2$)', `${fmt(p2, 3)} Pa, ${fmt(V2, 3)} m³, ${fmt(T2, 4)} K`]
   ]), 'ok');
 }
 function presetQ15() {
@@ -332,14 +332,14 @@ function calcPvCycle() {
   const eff = Qin > 0 ? (Wnet / Qin) * 100 : 0;
   const dSnetDisp = hasN ? `${fmt(nOpt * PHYS.R * dSnet_nR, 4)} J/K` : `${fmt(dSnet_nR, 4)} nR`;
   const summary = closeLoop ? [
-    ['Net Work W_net = Q_net', `${fmt(Wnet, 5)} J (${Wnet > 0 ? 'CW = Engine' : 'CCW = Fridge'})`, true],
-    ['Heat Absorbed Q_in', `${fmt(Qin, 5)} J`],
+    ['Net Work $W_{\\text{net}} = Q_{\\text{net}}$', `${fmt(Wnet, 5)} J (${Wnet > 0 ? 'CW = Engine' : 'CCW = Fridge'})`, true],
+    ['Heat Absorbed $Q_{\\text{in}}$', `${fmt(Qin, 5)} J`],
     ['Cycle Efficiency / Type', Wnet >= 0 ? `e = ${fmt(eff, 4)}%` : `CCW Fridge (K_R = ${fmt(Math.abs(Qin / Wnet), 3)})`, true],
-    ['Net Cycle ΔE & ΔS_sys', `ΔE = ${fmt(dEnet, 3)} J | ΔS_sys = ${dSnetDisp} (0 = state fn!)`]
+    ['Net Cycle $\\Delta E$ & $\\Delta S_{\\text{sys}}$', `ΔE = ${fmt(dEnet, 3)} J | ΔS_sys = ${dSnetDisp} (0 = state fn!)`]
   ] : [
-    ['Open Path Total Work W', `${fmt(Wnet, 5)} J`, true],
-    ['Total ΔE / Total Q', `ΔE = ${fmt(dEnet, 5)} J | Q = ${fmt(Qin + Qout, 5)} J`],
-    ['Net System Entropy ΔS_sys', `${dSnetDisp} (${Math.abs(dSnet_nR) < 1e-12 ? '0' : dSnet_nR > 0 ? 'INCREASES > 0' : 'DECREASES < 0'})`, true]
+    ['Open Path Total Work $W$', `${fmt(Wnet, 5)} J`, true],
+    ['Total $\\Delta E$ / Total $Q$', `ΔE = ${fmt(dEnet, 5)} J | Q = ${fmt(Qin + Qout, 5)} J`],
+    ['Net System Entropy $\\Delta S_{\\text{sys}}$', `${dSnetDisp} (${Math.abs(dSnet_nR) < 1e-12 ? '0' : dSnet_nR > 0 ? 'INCREASES > 0' : 'DECREASES < 0'})`, true]
   ];
   let html = resGrid(summary);
   html += `<div class="tbl-wrap" style="margin-top:8px"><table class="data-tbl"><thead><tr><th>Leg</th><th>W (J)</th><th>ΔE (J)</th><th>Q (J)</th><th>ΔS_sys</th><th>Signs (2024 Q14 &amp; 2025 Q15!)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -456,13 +456,13 @@ function calcEngines() {
     return;
   }
 
-  if (solvedTc) items.push(['Solved T_cold (Carnot)', `${fmt(Tc, 4)} K (${fmt(Tc - 273.15, 3)} °C)`, true]);
-  if (solvedTh) items.push(['Solved T_hot (Carnot)', `${fmt(Th, 4)} K (${fmt(Th - 273.15, 3)} °C)`, true]);
+  if (solvedTc) items.push(['Solved $T_{\\text{cold}}$ (Carnot)', `${fmt(Tc, 4)} K (${fmt(Tc - 273.15, 3)} °C)`, true]);
+  if (solvedTh) items.push(['Solved $T_{\\text{hot}}$ (Carnot)', `${fmt(Th, 4)} K (${fmt(Th - 273.15, 3)} °C)`, true]);
 
   if (hasEnergy) {
-    items.push(['Hot Side |Q_H|', `${fmt(Qh, 5)} ${u}`, true]);
-    items.push(['Cold Side |Q_C|', `${fmt(Qc, 5)} ${u}`, true]);
-    items.push(['Work / Power |W|', `${fmt(W, 5)} ${u}`, true]);
+    items.push(['Hot Side $|Q_H|$', `${fmt(Qh, 5)} ${u}`, true]);
+    items.push(['Cold Side $|Q_C|$', `${fmt(Qc, 5)} ${u}`, true]);
+    items.push(['Work / Power $|W|$', `${fmt(W, 5)} ${u}`, true]);
   }
 
   let eC = NaN, krC = NaN, kpC = NaN;
@@ -470,9 +470,9 @@ function calcEngines() {
     eC = 1 - Tc / Th;
     krC = Tc / (Th - Tc);
     kpC = Th / (Th - Tc);
-    items.push(['Carnot Engine e_carnot', `${fmt(eC * 100, 4)}% (${fmt(eC, 4)})`]);
-    items.push(['Carnot Fridge K_R,carnot', fmt(krC, 4)]);
-    items.push(['Carnot Heat Pump K_P,carnot', fmt(kpC, 4)]);
+    items.push(['Carnot Engine $e_{\\text{Carnot}}$', `${fmt(eC * 100, 4)}% (${fmt(eC, 4)})`]);
+    items.push(['Carnot Fridge $K_{R,\\text{Carnot}}$', fmt(krC, 4)]);
+    items.push(['Carnot Heat Pump $K_{P,\\text{Carnot}}$', fmt(kpC, 4)]);
   }
 
   let secondLawMsg = '';
@@ -485,22 +485,22 @@ function calcEngines() {
     const pctKr = hasTemps ? ` (${fmt(krReal / krC * 100, 3)}% of Carnot)` : '';
     const pctKp = hasTemps ? ` (${fmt(kpReal / kpC * 100, 3)}% of Carnot)` : '';
 
-    items.push(['Engine Efficiency e = |W|/|Q_H|', `${fmt(eReal * 100, 4)}% (${fmt(eReal, 4)})${pctE}`, !isCarnot]);
-    items.push(['Fridge COP K_R = |Q_C|/|W|', `${fmt(krReal, 4)}${pctKr}`, true]);
-    items.push(['Heat Pump COP K_P = |Q_H|/|W| = K_R + 1', `${fmt(kpReal, 4)}${pctKp}`, true]);
-    items.push(['Heat Ratio |Q_C| / |Q_H|', fmt(rActual, 5)]);
+    items.push(['Engine Efficiency $e = |W|/|Q_H|$', `${fmt(eReal * 100, 4)}% (${fmt(eReal, 4)})${pctE}`, !isCarnot]);
+    items.push(['Fridge COP $K_R = |Q_C|/|W|$', `${fmt(krReal, 4)}${pctKr}`, true]);
+    items.push(['Heat Pump COP $K_P = |Q_H|/|W| = K_R + 1$', `${fmt(kpReal, 4)}${pctKp}`, true]);
+    items.push(['Heat Ratio $|Q_C| / |Q_H|$', fmt(rActual, 5)]);
 
     if (hasTemps) {
       if (Math.abs(rActual - rCarnot) <= 1e-6) {
-        items.push(['2nd Law Check', 'At Carnot (reversible) limit (ΔS_univ = 0)']);
+        items.push(['2nd Law Check', 'At Carnot (reversible) limit ($\\Delta S_{\\text{univ}} = 0$)']);
       } else if (rActual < rCarnot) {
-        items.push(['2nd Law Check', 'Valid Fridge / Heat Pump (K ≤ K_Carnot); impossible as Heat Engine (e > e_Carnot)']);
+        items.push(['2nd Law Check', 'Valid Fridge / Heat Pump ($K \\le K_{\\text{Carnot}}$); impossible as Heat Engine ($e \\gt e_{\\text{Carnot}}$)']);
         if (isNum(metricVal) && (metricType === 'e' || metricType === 'epct')) {
           secondLawViolation = true;
           secondLawMsg = `Entered Heat Engine efficiency e = ${fmt(eReal * 100, 3)}% exceeds Carnot limit e_C = ${fmt(eC * 100, 3)}% for T_C = ${fmt(Tc, 2)} K, T_H = ${fmt(Th, 2)} K.`;
         }
       } else {
-        items.push(['2nd Law Check', 'Valid Heat Engine (e ≤ e_Carnot); impossible as Fridge / Heat Pump (K > K_Carnot)']);
+        items.push(['2nd Law Check', 'Valid Heat Engine ($e \\le e_{\\text{Carnot}}$); impossible as Fridge / Heat Pump ($K \\gt K_{\\text{Carnot}}$)']);
         if (isNum(metricVal) && (metricType === 'kr' || metricType === 'kp')) {
           secondLawViolation = true;
           secondLawMsg = `Entered COP (K_R = ${fmt(krReal, 3)}, K_P = ${fmt(kpReal, 3)}) exceeds Carnot limit (K_R,C = ${fmt(krC, 3)}, K_P,C = ${fmt(kpC, 3)}) for T_C = ${fmt(Tc, 2)} K, T_H = ${fmt(Th, 2)} K.`;
@@ -554,9 +554,9 @@ function calcCascaded() {
   }
   const W1 = Qh - Qc, W2 = Qc - Qc2, Wtot = W1 + W2, e = Wtot / Qh;
   setOut('casOut', resGrid([
-    ['Stage 1 Work W₁ = Q_h − Q_c', `${fmt(W1)} J (e₁ = ${fmt(W1 / Qh * 100, 3)}%)`],
-    ['Stage 2 Work W₂ = Q_c − Q_c2', `${fmt(W2)} J (e₂ = ${fmt(W2 / Qc * 100, 3)}%)`],
-    ['Combined Efficiency e = (Q_h−Q_c2)/Q_h', `${fmt(e, 5)} = ${fmt(e * 100, 3)}%`, true]
+    ['Stage 1 Work $W_1 = Q_h - Q_c$', `${fmt(W1)} J (e₁ = ${fmt(W1 / Qh * 100, 3)}%)`],
+    ['Stage 2 Work $W_2 = Q_c - Q_{c2}$', `${fmt(W2)} J (e₂ = ${fmt(W2 / Qc * 100, 3)}%)`],
+    ['Combined Efficiency $e = (Q_h - Q_{c2})/Q_h$', `${fmt(e, 5)} = ${fmt(e * 100, 3)}%`, true]
   ]), 'ok');
 }
 
@@ -574,9 +574,9 @@ function calcEntropy() {
   const sysTrend = Math.abs(dS_sys) < 1e-12 ? 'Constant (0)' : dS_sys > 0 ? 'INCREASES (> 0)' : 'DECREASES (< 0)';
   const univTxt = rev === 'rev' ? '0 (CONSTANT — reversible process in eq. with reservoir!)' : '> 0 (INCREASES — irreversible process!)';
   setOut('entOut', resGrid([
-    ['ΔS_system', `${fmt(dS_sys, 5)} J/K → ${sysTrend}`, true],
-    ['ΔS_surroundings (if rev)', `${fmt(-dS_sys, 5)} J/K`],
-    ['ΔS_universe (2nd Law)', univTxt, true]
+    ['$\\Delta S_{\\text{system}}$', `${fmt(dS_sys, 5)} J/K → ${sysTrend}`, true],
+    ['$\\Delta S_{\\text{surroundings}}$ (if rev)', `${fmt(-dS_sys, 5)} J/K`],
+    ['$\\Delta S_{\\text{universe}}$ (2nd Law)', univTxt, true]
   ]), 'ok');
 }
 
