@@ -23,7 +23,7 @@
                     <option value="bottom">Bottom side</option>
                   </select>
                 </div>
-                <div class="field"><label>Eccentricity $e$ <span class="unit">0.2–0.75</span></label><input id="dgOrbE" type="number" step="0.05" min="0.1" max="0.75" value="0.55" onchange="drawDgOrbit()" /></div>
+                <div class="field"><label>Eccentricity $e$ <span class="unit">0 ≤ e &lt; 1</span></label><input id="dgOrbE" type="number" step="0.05" min="0" max="0.99" value="0.55" onchange="drawDgOrbit()" /></div>
                 <div class="field"><label>Orbit Sense</label>
                   <select id="dgOrbDir" onchange="drawDgOrbit()"><option value="ccw" selected>Counter-clockwise (↺)</option><option value="cw">Clockwise (↻)</option></select>
                 </div>

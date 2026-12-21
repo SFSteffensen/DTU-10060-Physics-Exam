@@ -13,6 +13,7 @@ function calcGrav() {
   // A given period fixes the orbit radius (Kepler 3): r = (GMT²/4π²)^(1/3), h = r − R
   const h = isNum(Tin) ? Math.cbrt(PHYS.G * M * Tin * Tin / (4 * Math.PI * Math.PI)) - R : (num('grH') || 0);
   if (isNum(Tin) && h < 0) { setOut('grOut', `A period of ${fmt(Tin, 4)} s needs r = ${fmt(h + R, 4)} m, inside the body (R = ${fmt(R, 4)} m).`, 'err'); return; }
+  if (h < 0) { setOut('grOut', 'Altitude h must be ≥ 0: these formulas hold outside the body only (inside a uniform body g = GMr/R³).', 'err'); return; }
   const r = R + h;
   const gSurf = PHYS.G * M / (R * R);
   const gAlt = PHYS.G * M / (r * r);
@@ -161,10 +162,14 @@ function calcGravEnergy() {
   const G = PHYS.G;
   const M = num('geM'), R = num('geR'), m = num('geSatM');
   if (!isNum(M) || M <= 0) { setOut('geOut', 'Central mass M must be > 0.', 'err'); return; }
+  if (!(isNum(R) && R > 0) && [['geR1', 'geR1u'], ['geR2', 'geR2u']].some(([id, uid]) => isNum(num(id)) && $(uid).value === 'R')) {
+    setOut('geOut', 'A radius is given in units of R_body: enter the body radius R > 0 (or change that unit to km or m).', 'err');
+    return;
+  }
   const parseR = (id, uid) => {
     const raw = num(id); if (!isNum(raw)) return NaN;
     const u = $(uid).value;
-    if (u === 'R') return (isNum(R) && R > 0) ? raw * R : NaN;
+    if (u === 'R') return raw * R;
     return raw * parseFloat(u);
   };
   let r1 = parseR('geR1', 'geR1u');
@@ -183,7 +188,7 @@ function calcGravEnergy() {
   if ((isNum(v1) && v1 < 0) || (isNum(v2) && v2 < 0)) { setOut('geOut', 'Speeds v₁, v₂ must be ≥ 0.', 'err'); return; }
 
   const mu = G * M;
-  let solvedName = '', solvedDisp = '';
+  let solvedName = '', solvedDisp = '', solvedR = NaN;
   if (!isNum(v2)) {
     const v2sq = v1 * v1 + 2 * mu * (1 / r2 - 1 / r1);
     if (v2sq < 0) {
@@ -206,13 +211,13 @@ function calcGravEnergy() {
       setOut('geOut', `Object escapes to infinity (v₁ ≥ v_esc(r₁) = ${fmt(Math.sqrt(2 * mu / r1) / 1e3, 4)} km/s)! Residual speed at ∞: v_∞ = ${fmt(vInf / 1e3, 4)} km/s.`, 'warn');
       return;
     }
-    r2 = 1 / invR2;
+    r2 = solvedR = 1 / invR2;
     const altTxt = (isNum(R) && R > 0) ? ` (${fmt(r2 / R, 4)} R_body, alt ${fmt((r2 - R) / 1e3, 4)} km)` : '';
     solvedName = 'Final Radius $r_2$'; solvedDisp = `${fmt(r2 / 1e3, 5)} km${altTxt}`;
   } else if (!isNum(r1)) {
     const invR1 = 1 / r2 + (v1 * v1 - v2 * v2) / (2 * mu);
     if (invR1 <= 0) { setOut('geOut', 'No finite r₁ exists for the given (v₁, r₂, v₂).', 'err'); return; }
-    r1 = 1 / invR1;
+    r1 = solvedR = 1 / invR1;
     const altTxt = (isNum(R) && R > 0) ? ` (${fmt(r1 / R, 4)} R_body, alt ${fmt((r1 - R) / 1e3, 4)} km)` : '';
     solvedName = 'Initial Radius $r_1$'; solvedDisp = `${fmt(r1 / 1e3, 5)} km${altTxt}`;
   }
@@ -231,7 +236,9 @@ function calcGravEnergy() {
     const flatApprox = g0 * (r2 - r1);
     items.push(['Flat-Earth $mg\\Delta r$ vs Exact $\\Delta U$', hasM ? `${fmt(m * flatApprox / 1e6, 4)} MJ vs ${fmt(m * dU_per_kg / 1e6, 4)} MJ` : `${fmt(flatApprox / 1e6, 4)} vs ${fmt(dU_per_kg / 1e6, 4)} MJ/kg`]);
   }
-  setOut('geOut', resGrid(items), 'ok');
+  const buried = isNum(R) && R > 0 && solvedR < R * (1 - 1e-6);
+  if (buried) items.splice(1, 0, ['⚠ Below the surface', `The solved radius is inside the body (r = ${fmt(solvedR / R, 4)} R_body): not physical, since U = −GMm/r holds only outside. Check the inputs.`, true]);
+  setOut('geOut', resGrid(items), buried ? 'warn' : 'ok');
 }
 function presetGeMaxH() {
   $('geM').value = '5.9722e24'; $('geR').value = '6.371e6'; $('geSatM').value = '1000';
