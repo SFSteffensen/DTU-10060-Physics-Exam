@@ -318,7 +318,7 @@ D, 2, 2</textarea>
             <div class="field"><label>$v_{rms,1}$ <span class="unit">m/s (gives $T_1$)</span></label><input id="flVrms" type="number" step="any" placeholder="opt" /></div>
           </div>
           <div class="form-grid">
-            <div class="field"><label>Process</label><select id="flProc" onchange="calcFirstLaw()"><option value="isobaric" selected>Isobaric (constant p)</option><option value="isochoric">Isochoric (constant V)</option><option value="isothermal">Isothermal (constant T)</option><option value="adiabatic">Adiabatic (Q = 0)</option><option value="general">General: two of Q, W, ΔU</option><option value="cycle">Full cycle (ΔU = 0)</option></select></div>
+            <div class="field"><label>Process</label><select id="flProc" onchange="calcFirstLaw()"><option value="isobaric" selected>Isobaric (p const.)</option><option value="isochoric">Isochoric (V const.)</option><option value="isothermal">Isothermal (T const.)</option><option value="adiabatic">Adiabatic (Q = 0)</option><option value="general">General: two of Q, W, ΔU</option><option value="cycle">Full cycle (ΔU = 0)</option></select></div>
             <div class="field"><label>Unit of $Q,W,\Delta U$</label><select id="flEu" onchange="calcFirstLaw()"><option value="1" selected>J</option><option value="1000">kJ</option></select></div>
             <div class="field"><label>Heat into gas $Q$</label><input id="flQ" type="number" step="any" value="500" placeholder="blank" /></div>
             <div class="field"><label>Work by gas $W$</label><input id="flW" type="number" step="any" placeholder="blank" /></div>
