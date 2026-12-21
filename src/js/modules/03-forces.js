@@ -2,6 +2,9 @@
 function calcIncline() {
   const m = num('incM'), ang = num('incAng'), mus = num('incMus'), muk = num('incMuk'), FappIn = num('incF'), targetA = num('incTargetA'), g = PHYS.g;
   const fMode = $('incFMode')?.value || 'parallel';
+  const speed = num('incV');
+  const powerRows = Fpar => isNum(speed) && speed >= 0
+    ? [['Power of $F$ at speed $v$: $P = |F\\cos\\phi|\\,v$', `${fmt(Math.abs(Fpar) * speed, 4)} W`, true]] : [];
   if ($('incPhiField')) $('incPhiField').style.display = fMode === 'custom' ? '' : 'none';
   if (!isNum(m) || m <= 0 || !isNum(ang) || ang <= -90 || ang >= 90) { setOut('incOut', 'Enter positive mass m and angle θ ∈ (−90°, 90°).', 'err'); return; }
   if ((isNum(mus) && mus < 0) || (isNum(muk) && muk < 0)) { setOut('incOut', 'Friction coefficients μ_s, μ_k must be ≥ 0.', 'err'); return; }
@@ -37,7 +40,7 @@ function calcIncline() {
         ['Normal Force $N$ / Kinetic Friction $f_k$', `N = ${fmt(N, 4)} N | f_k = ${fmt(fk, 4)} N`],
         ['Gravity along slope $mg\\sin\\theta$', `${fmt(Fg_par, 4)} N`],
         ['Motion & Target $a$', `Sliding ${dir}hill at a = ${fmt(targetA, 4)} m/s² (+ uphill)`]
-      ]), 'ok');
+      ].concat(powerRows(Freq * cosP))), 'ok');
       return;
     }
     if (!isNum(muk) && isNum(FappIn)) {
@@ -50,7 +53,7 @@ function calcIncline() {
         ['Required Kinetic Friction $\\mu_k$', `${fmt(solvedMu, 5)} (f_k = ${fmt(fk, 4)} N)`, true],
         ['Normal Force $N$ / $mg\\sin\\theta$', `N = ${fmt(N, 4)} N | mg·sinθ = ${fmt(Fg_par, 4)} N`],
         ['Force Components ($\\phi$)', `F_∥ = ${fmt(FappIn * cosP, 4)} N | F_⊥ = ${fmt(FappIn * sinP, 4)} N (${phiNote})`]
-      ]), 'ok');
+      ].concat(powerRows(FappIn * cosP))), 'ok');
       return;
     }
     setOut('incOut', 'In inverse mode (Target a set), leave EITHER F OR μ_k blank to solve for it.', 'err');
@@ -81,6 +84,15 @@ function calcIncline() {
     a = (FnetNoFric + fk) / m;
     status = `SLIDES DOWNHILL (a = ${fmt(a)} m/s²)`;
   }
+  // Largest mass the same F can still move uphill / forward: F(cosφ + μ sinφ) = Mg(sinθ + μ cosθ)
+  const maxRows = [];
+  const Mmax = mu => Fapp * (cosP + mu * sinP) / (g * (Math.sin(rad) + mu * Math.cos(rad)));
+  const both = mu => `M ≤ ${fmt(Mmax(mu), 4)} kg → ${Math.max(0, Math.floor(Mmax(mu) / m + 1e-9))} boxes of ${fmt(m, 4)} kg`;
+  const usable = mu => isNum(mu) && mu > 0 && Math.sin(rad) + mu * Math.cos(rad) > 0 && Mmax(mu) > 0;
+  if (Fapp > 0) {
+    if (usable(muk)) maxRows.push(['Largest load $F$ keeps moving (up / forward, $\\mu_k$)', both(muk), true]);
+    if (usable(mus) && mus !== muk) maxRows.push(['Largest load $F$ can start from rest ($\\mu_s$)', both(mus)]);
+  }
   setOut('incOut', resGrid([
     ['Normal Force $N = mg\\cos\\theta - F\\sin\\phi$', `${fmt(N)} N (${phiNote})`],
     ['Gravity along slope $mg\\sin\\theta$', `${fmt(Fg_par)} N`],
@@ -88,11 +100,11 @@ function calcIncline() {
     ['Max Static $f_{s,\\max}$ / Kinetic $f_k$', `${fmt(fsMax)} / ${fmt(fk)} N`],
     ['State & Acceleration (+ uphill)', status, true],
     ['Critical slip angle $\\arctan(\\mu_s)$', `${fmt(Math.atan(mus || 0) * 180 / Math.PI)}°`]
-  ]), 'ok');
+  ].concat(powerRows(Fpar), maxRows)), 'ok');
 }
 function presetTrain25Q8() {
   $('incM').value = '100'; $('incAng').value = '21.3'; $('incMus').value = '0.100'; $('incMuk').value = '0.100';
-  $('incF').value = ''; $('incFMode').value = 'parallel'; $('incTargetA').value = '0'; $('incDir').value = 'down';
+  $('incF').value = ''; $('incV').value = ''; $('incFMode').value = 'parallel'; $('incTargetA').value = '0'; $('incDir').value = 'down';
   calcIncline();
 }
 
@@ -147,22 +159,28 @@ function calcPulley() {
     const dir = $('pulElevDir').value, sense = $('pulElevSense').value;
     const aMag = Math.abs(p3);
     const vSign = dir === 'up' ? 1 : -1;
-    const a = sense === 'const' ? 0 : (sense === 'speed' ? vSign : -vSign) * aMag;
+    const scale = num('pulScale');
+    const fromScale = isNum(scale);
+    if (fromScale && !(scale >= 0 && m2 > 0)) { setOut('pulOut', 'A scale reading N ≥ 0 needs a person mass m > 0.', 'err'); return; }
+    const a = fromScale ? scale / m2 - g : sense === 'const' ? 0 : (sense === 'speed' ? vSign : -vSign) * aMag;
     if (!isNum(m1) || !isNum(m2) || m1 < 0 || m2 < 0) { setOut('pulOut', 'Enter non-negative masses M_cab and m_person.', 'err'); return; }
     const T1 = (m1 + m2) * (g + a), T2 = (m1 + 2 * m2) * (g + a), N = m2 * (g + a);
     const aDir = a > 0 ? 'upward' : a < 0 ? 'downward' : 'zero';
     // Symbolic answers (|a| = a): exam questions often give only letters M, m, a
-    const ga = sense === 'const' ? 'g' : (a >= 0 ? '(g+a)' : '(g-a)');
+    const ga = !fromScale && sense === 'const' ? 'g' : (a >= 0 ? '(g+a)' : '(g-a)');
     const rows = [
-      ['Symbolic ($a = |a|$, ' + (sense === 'const' ? 'constant speed' : `${dir === 'up' ? 'up' : 'down'} & ${sense === 'speed' ? 'speeding up' : 'slowing down'}`) + ')',
+      ['Symbolic ($a = |a|$, ' + (fromScale ? 'from scale reading' : sense === 'const' ? 'constant speed' : `${dir === 'up' ? 'up' : 'down'} & ${sense === 'speed' ? 'speeding up' : 'slowing down'}`) + ')',
         `$T_1 = (M+m)${ga}$<br>$T_2 = (M+2m)${ga}$<br>$T_2 - T_1 = m${ga}$<br>$N = m${ga}$`, true],
-      ['Acceleration $a$ (+ up)', `${fmt(a)} m/s² (${aDir}${p3 < 0 ? '; |a| used' : ''})`],
+      ['Acceleration $a$ (+ up)', `${fmt(a)} m/s² (${aDir}${!fromScale && p3 < 0 ? '; |a| used' : ''})`],
       ['Cable tension $T = (M+m)(g+a)$', `${fmt(T1)} N`, true],
       ['Normal force on person $N = m(g+a)$', `${fmt(N)} N (scale reads ${fmt(N / g, 4)} kg)`],
       ['Tension w/ 2 people $T_2$', `${fmt(T2)} N`],
       ['Difference $T_2 - T_1 = m(g+a)$ (Q6!)', `${fmt(T2 - T1)} N`],
       ['$g$ used', `${fmt(g, 6)} m/s²`]
     ];
+    if (fromScale) rows.splice(1, 0, ['From scale: $a = N/m - g$', Math.abs(a) < 0.005 * g
+      ? `${fmt(a, 3)} m/s² ≈ 0: at rest or constant velocity`
+      : `${a > 0 ? '+' : ''}${fmt(a, 3)} m/s²: ${a > 0 ? 'speeding up going up, or slowing down going down' : 'slowing down going up, or speeding up going down'}`, true]);
     if (g + a < 0) rows.unshift(['⚠ Non-physical', 'Downward a > g: the cable would have to push (slack cable ⇒ free fall).']);
     setOut('pulOut', resGrid(rows), g + a < 0 ? 'err' : 'ok');
   }
@@ -171,7 +189,7 @@ function presetElevatorSlowUp() {
   // 400 kg cab + 100 kg person, moving up but slowing at 2 m/s², g = 10 m/s²
   $('globalG').value = 'custom'; $('globalGCustom').value = '10';
   $('pulType').value = 'elevator';
-  $('pulM1').value = '400'; $('pulM2').value = '100'; $('pulMu').value = '2';
+  $('pulM1').value = '400'; $('pulM2').value = '100'; $('pulMu').value = '2'; $('pulScale').value = '';
   $('pulElevDir').value = 'up'; $('pulElevSense').value = 'slow';
   updateGravity();   // refreshes badge + all g-dependent solvers (incl. calcPulley)
 }
@@ -201,12 +219,15 @@ function calcDrag() {
   if (!isNum(D) || D <= 0 || Fdrive < 0) { setOut('drgOut', 'Enter positive ρ, C_D, A and θ ∈ [0°, 180°].', 'err'); return; }
   const Fd = D * v * v;
   const vt = Math.sqrt(Fdrive / D);
+  const m2 = num('drgM2'), vt1 = isNum(num('drgVt1')) ? num('drgVt1') : vt;
+  const scaled = m2 > 0 && vt1 > 0
+    ? [['Same $\\rho C_D A$, new mass $m_2$: $v_{t2} = v_{t1}\\sqrt{m_2/m}$', `${fmt(vt1 * Math.sqrt(m2 / m))} m/s (from ${fmt(vt1)} m/s at ${fmt(m)} kg)`, true]] : [];
   setOut('drgOut', resGrid([
     ['Drag Coefficient $D = \\frac{1}{2}\\rho C_D A$', `${fmt(D)} kg/m`],
     [`Drag Force at $v = ${v}$ m/s`, `${fmt(Fd)} N`],
     ['Terminal Speed $v_t$', `${fmt(vt)} m/s (${fmt(vt * 3.6)} km/h)`, true],
     ['Net Accel at $v$', `${fmt((Fdrive - Fd) / m)} m/s²`]
-  ]), 'ok');
+  ].concat(scaled)), 'ok');
 }
 
 function calcBanked() {
@@ -240,8 +261,23 @@ function calcBanked() {
 }
 
 function calcConical() {
-  const L = num('conL'), ang = num('conAng'), m = num('conM'), mu = num('conMu'), g = PHYS.g;
-  if (![L, ang, m].every(isNum) || L <= 0 || m <= 0) { setOut('conOut', 'Enter positive length/radius L and mass m.', 'err'); return; }
+  let ang = num('conAng');
+  const L = num('conL'), m = num('conM'), mu = num('conMu'), g = PHYS.g;
+  if (![L, m].every(isNum) || L <= 0 || m <= 0) { setOut('conOut', 'Enter positive length/radius L and mass m.', 'err'); return; }
+  const Tin = num('conT'), vIn = num('conV');
+  let solved = '';
+  if (!isNum(ang)) {
+    if (isNum(Tin)) {
+      if (Tin <= m * g) { setOut('conOut', `Tension must exceed mg = ${fmt(m * g)} N.`, 'err'); return; }
+      ang = Math.acos(m * g / Tin) * 180 / Math.PI;
+      solved = '$\\cos\\theta = mg/T$';
+    } else if (vIn > 0) {
+      // v² = gL sin²θ / cosθ, a quadratic in cosθ
+      const v2 = vIn * vIn;
+      ang = Math.acos((Math.sqrt(v2 * v2 + 4 * g * g * L * L) - v2) / (2 * g * L)) * 180 / Math.PI;
+      solved = '$v^2 = gL\\sin^2\\theta/\\cos\\theta$';
+    } else { setOut('conOut', 'Enter θ, or leave it blank and give T or v.', 'err'); return; }
+  }
   if (ang <= 0 || ang >= 90) { setOut('conOut', 'Conical angle θ must be strictly between 0° and 90° (cosθ ≠ 0, R > 0).', 'err'); return; }
   if (!isNum(mu) || mu < 0) { setOut('conOut', 'Static friction μ_s must be ≥ 0.', 'err'); return; }
   const rad = ang * Math.PI / 180;
@@ -252,13 +288,17 @@ function calcConical() {
   const v = omega * R;
   const period = 2 * Math.PI / omega;
   const rotorStr = mu > 0 ? `${fmt(Math.sqrt(g * L / mu))} m/s` : '∞ (cannot hold without friction, μ_s = 0)';
-  setOut('conOut', resGrid([
+  const extra = [];
+  if (solved) extra.push(['Solved angle $\\theta$ from ' + solved, `${fmt(ang, 4)}°`, true]);
+  if (solved && isNum(Tin) && vIn > 0 && Math.abs(v - vIn) / vIn > 0.02) extra.push(['Note', `T gives v = ${fmt(v, 3)} m/s, not the entered ${fmt(vIn, 3)} m/s (T was used)`]);
+  if (!solved && (isNum(Tin) || isNum(vIn))) extra.push(['Note', '$\\theta$ is filled in, so the entered $T$ / $v$ are ignored (blank $\\theta$ to solve it)']);
+  setOut('conOut', resGrid(extra.concat([
     ['Conical Orbit Radius $R = L\\sin\\theta$', `${fmt(R)} m`],
     ['String Tension $T = mg/\\cos\\theta$', `${fmt(T)} N`],
     ['Angular Speed $\\omega$ / Period', `${fmt(omega)} rad/s | ${fmt(period)} s`, true],
     ['Tangential Speed $v$', `${fmt(v)} m/s`],
     ['Rotor Wall $v_{\\min} = \\sqrt{gR/\\mu_s}$', rotorStr, true]
-  ]), 'ok');
+  ])), 'ok');
 }
 
 function calcSpring() {
@@ -315,13 +355,28 @@ function calcStacked() {
   if ($('stkMus2Field')) $('stkMus2Field').style.display = is3 ? '' : 'none';
   if ($('stkMuk2Field')) $('stkMuk2Field').style.display = is3 ? '' : 'none';
   if ($('stkOptMid')) $('stkOptMid').style.display = is3 ? '' : 'none';
-  if (!is3 && $('stkWhich').value === 'middle') $('stkWhich').value = 'top';
+  if ($('stkOptTied')) $('stkOptTied').style.display = is3 ? 'none' : '';
+  if ($('stkWhich').value === (is3 ? 'tied' : 'middle')) $('stkWhich').value = 'top';
 
   const which = $('stkWhich').value, F = num('stkF'), mt = num('stkMt'), mb = num('stkMb');
   const mus = num('stkMus'), muk = num('stkMuk'), muf = num('stkMuf') || 0, g = PHYS.g;
   if (![F, mt, mb, mus, muk].every(isNum)) { setOut('stkOut', 'Enter F, all masses, and friction coefficients.', 'err'); return; }
   if (mt <= 0 || mb <= 0) { setOut('stkOut', 'Masses must be > 0.', 'err'); return; }
   if (F < 0 || mus < 0 || muk < 0 || muf < 0) { setOut('stkOut', 'F and μ values must be ≥ 0 (F is the magnitude, pulling to the right).', 'err'); return; }
+
+  if (which === 'tied') {
+    // Bottom block pulled, top block held by a rope to the wall: both its faces rub against the pull
+    const M = mt + mb, Fstart = (mus * mt + muf * M) * g, Fkeep = (muk * mt + muf * M) * g;
+    const moving = F > Fstart;
+    setOut('stkOut', resGrid([
+      ['Regime', moving ? 'Bottom block slides, top block held by the rope' : 'Bottom block at rest', true],
+      ['Force to start the bottom block $F = \\mu_{13} m_1 g + \\mu_{\\text{floor}} (m_1+m_3) g$', `${fmt(Fstart)} N`, true],
+      ['Force to pull it at constant speed ($\\mu_k$ on top face)', `${fmt(Fkeep)} N`],
+      ['Bottom block acceleration $a_3$', `${fmt(moving ? Math.max(0, (F - Fkeep) / mb) : 0)} m/s²`],
+      ['Rope tension on top block', moving ? `${fmt(muk * mt * g)} N (= kinetic friction from the bottom block)` : `at most ${fmt(mus * mt * g)} N (static, not determined at rest)`]
+    ]), 'ok');
+    return;
+  }
 
   if (!is3) {
     const M = mt + mb, ffMax = muf * M * g;
