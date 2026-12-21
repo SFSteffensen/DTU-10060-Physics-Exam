@@ -3201,5 +3201,31 @@
     "angConsOut"
    ]
   }
+ ],
+ "gap_cards": [
+{"set": "gap", "id": "gap:saOut:1", "text": "A copper wire with resistivity 1.7e-8 ohm m and diameter 0.50 mm must have a resistance of 2.0 ohm. How long must the wire be?", "targets": ["saOut"]},
+{"set": "gap", "id": "gap:saOut:2", "text": "Crossed electric and magnetic fields with E = 3.0e4 V/m and B = 20 mT. Which speed does a charged particle need to pass through undeflected?", "targets": ["saOut"]},
+{"set": "gap", "id": "gap:saOut:3", "text": "Hvor stor en strøm skal der gå i en toroide med 800 vindinger for at magnetfeltet i afstanden 12 cm fra aksen bliver 4.0 mT?", "targets": ["saOut"]},
+{"set": "gap", "id": "gap:flOut:1", "text": "1200 J of heat is added to 2.0 mol of a monatomic ideal gas held at constant volume. What is the change in temperature and the work done by the gas?", "targets": ["flOut"]},
+{"set": "gap", "id": "gap:flOut:2", "text": "A gas absorbs 850 J of heat while it does 320 J of work on the surroundings. What is the change in its internal energy?", "targets": ["flOut"]},
+{"set": "gap", "id": "gap:flOut:3", "text": "En diatomar idealgas tilføres 900 J varme ved konstant tryk. Hvor stort et arbejde udfører gassen, og hvor meget stiger den indre energi?", "targets": ["flOut"]},
+{"set": "gap", "id": "gap:flxOut:1", "text": "A circular coil with 200 turns and radius 5.0 cm is flipped 180 degrees in a 0.30 T field in 0.10 s. What is the average induced emf?", "targets": ["flxOut"]},
+{"set": "gap", "id": "gap:flxOut:2", "text": "A square loop of side 8 cm with resistance 2 ohm is pulled completely out of a uniform 0.5 T magnetic field. How much charge flows through the wire?", "targets": ["flxOut"]},
+{"set": "gap", "id": "gap:flxOut:3", "text": "En spole med 50 vindinger drejes 90 grader i et homogent magnetfelt på 40 mT i løbet af 0.20 s. Hvad er den gennemsnitlige inducerede elektromotoriske kraft?", "targets": ["flxOut"]},
+{"set": "gap", "id": "gap:dfOut:1", "text": "The angle of a wheel is given by theta(t) = 2.0 t^3 - 5.0 t, with theta in radians. Find the angular velocity and angular acceleration at t = 3.0 s.", "targets": ["dfOut"]},
+{"set": "gap", "id": "gap:dfOut:2", "text": "A particle moves along the x axis with x(t) = 3 t^2 - 0.5 t^4. What is its acceleration at t = 2 s, and when is the velocity zero?", "targets": ["dfOut"]},
+{"set": "gap", "id": "gap:dfOut:3", "text": "Et legemes position er givet ved x(t) = 5 t^3 - 2 t. Bestem hastigheden og accelerationen til tiden t = 1.5 s.", "targets": ["dfOut"]},
+{"set": "gap", "id": "gap:abOut:1", "text": "A train starts from rest, accelerates at 0.5 m/s^2 and then immediately brakes at 1.0 m/s^2 until it stops. The whole trip takes 90 s. How far does it travel?", "targets": ["abOut"]},
+{"set": "gap", "id": "gap:abOut:2", "text": "An elevator starts from rest, speeds up with constant acceleration a and then slows with 3a to rest after a total distance d. What is its maximum speed?", "targets": ["abOut"]},
+{"set": "gap", "id": "gap:abOut:3", "text": "En bil starter fra hvile, accelererer med a og bremser derefter med 2a til stilstand. Den samlede tid er T. Hvor langt har bilen kørt?", "targets": ["abOut"]},
+{"set": "gap", "id": "gap:swgOut:1", "text": "A child on a swing is released with the centre of mass 0.40 m above its lowest position. The moment of inertia about the axis is given. What is the force on the bearing when the swing passes the lowest point?", "targets": ["swgOut"]},
+{"set": "gap", "id": "gap:swgOut:2", "text": "A thin rod hinged at one end falls from the vertical upright position. Which expression gives its angular acceleration as a function of the angle, and what is the force from the hinge?", "targets": ["swgOut"]},
+{"set": "gap", "id": "gap:swgOut:3", "text": "Et fysisk pendul slippes fra vandret. Hvor stor er kraften fra omdrejningsaksen på legemet i det laveste punkt?", "targets": ["swgOut"]},
+{"set": "gap", "id": "gap:rodOut:1", "text": "A thin beam of length 3 m and mass 10 kg rests on a support one quarter of its length from one end. That end is pushed down with 200 N. What is the angular acceleration just after the force starts acting?", "targets": ["rodOut"]},
+{"set": "gap", "id": "gap:rodOut:2", "text": "A uniform rod is pivoted 0.2 m from its end and a force pushes perpendicular on the short end. Find the angular acceleration and the force from the pivot.", "targets": ["rodOut"]},
+{"set": "gap", "id": "gap:rodOut:3", "text": "En tynd stang hviler på en trekant, som ikke sidder midt på stangen, og der trykkes lodret ned i den ene ende. Hvad er vinkelaccelerationen?", "targets": ["rodOut"]},
+{"set": "gap", "id": "gap:tcbOut:1", "text": "A 12 kg lamp hangs from two cables that make angles of 30 degrees and 50 degrees with the horizontal. What is the tension in each cable?", "targets": ["tcbOut"]},
+{"set": "gap", "id": "gap:tcbOut:2", "text": "A thin stick on a frictionless hinge is held at an angle to the vertical by a finger pushing horizontally on its tip. How large is the force from the finger?", "targets": ["tcbOut"]},
+{"set": "gap", "id": "gap:tcbOut:3", "text": "En pose på 20 kg hænger midt på et reb, hvor hver halvdel danner 15 grader med vandret. Hvor stor er snorkraften?", "targets": ["tcbOut"]}
  ]
 }
