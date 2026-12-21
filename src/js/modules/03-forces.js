@@ -71,12 +71,25 @@ function calcIncline() {
     ]), 'err');
     return;
   }
-  const fsMax = (mus || 0) * N, fk = (muk || 0) * N;
+  // μ_k > μ_s is impossible. If one of the two is still the example value (only the other was entered,
+  // e.g. by the question search), drop the example and say so; if both were entered, it is an error.
+  let muS = mus, muK = muk, dropped = '';
+  if (isNum(mus) && isNum(muk) && muk > mus * 1.01) {
+    const isExample = id => $(id).value === $(id).defaultValue;
+    if (isExample('incMus') && !isExample('incMuk')) { muS = NaN; dropped = `μ_s = ${fmt(mus)} is the example value and is below your μ_k: it is not used. Enter your own μ_s if the problem gives one.`; }
+    else if (isExample('incMuk') && !isExample('incMus')) { muK = NaN; dropped = `μ_k = ${fmt(muk)} is the example value and is above your μ_s: it is not used. Enter your own μ_k if the problem gives one.`; }
+    else { setOut('incOut', `μ_k = ${fmt(muk)} exceeds μ_s = ${fmt(mus)}: kinetic friction cannot exceed static friction. Correct or clear one of μ_s, μ_k.`, 'err'); return; }
+  }
+  // At rest friction is at least μ_k, also when μ_s is left blank
+  const musEff = Math.max(muS || 0, muK || 0);
+  const fsMax = musEff * N, fk = (muK || 0) * N;
   const FnetNoFric = Fpar - Fg_par; // positive = uphill
   let status, a;
   if (Math.abs(FnetNoFric) <= fsMax) {
     status = `STAYS AT REST (static f_s = ${fmt(-FnetNoFric)} N ≤ ${fmt(fsMax)} N)`;
     a = 0;
+  } else if (!isNum(muK) && musEff > 0) {
+    setOut('incOut', `The block slides (|F_∥ − mg sinθ| = ${fmt(Math.abs(FnetNoFric))} N > μ_s N = ${fmt(fsMax)} N): enter μ_k to get the acceleration.`, 'err'); return;
   } else if (FnetNoFric > 0) {
     a = (FnetNoFric - fk) / m;
     status = `SLIDES UPHILL (a = +${fmt(a)} m/s²)`;
@@ -90,8 +103,8 @@ function calcIncline() {
   const both = mu => `M ≤ ${fmt(Mmax(mu), 4)} kg → ${Math.max(0, Math.floor(Mmax(mu) / m + 1e-9))} boxes of ${fmt(m, 4)} kg`;
   const usable = mu => isNum(mu) && mu > 0 && Math.sin(rad) + mu * Math.cos(rad) > 0 && Mmax(mu) > 0;
   if (Fapp > 0) {
-    if (usable(muk)) maxRows.push(['Largest load $F$ keeps moving (up / forward, $\\mu_k$)', both(muk), true]);
-    if (usable(mus) && mus !== muk) maxRows.push(['Largest load $F$ can start from rest ($\\mu_s$)', both(mus)]);
+    if (usable(muK)) maxRows.push(['Largest load $F$ keeps moving (up / forward, $\\mu_k$)', both(muK), true]);
+    if (usable(muS) && muS !== muK) maxRows.push(['Largest load $F$ can start from rest ($\\mu_s$)', both(muS)]);
   }
   setOut('incOut', resGrid([
     ['Normal Force $N = mg\\cos\\theta - F\\sin\\phi$', `${fmt(N)} N (${phiNote})`],
@@ -99,8 +112,8 @@ function calcIncline() {
     ['Applied $F_\\parallel$ / $F_\\perp$', `${fmt(Fpar)} N / ${fmt(Fperp)} N`],
     ['Max Static $f_{s,\\max}$ / Kinetic $f_k$', `${fmt(fsMax)} / ${fmt(fk)} N`],
     ['State & Acceleration (+ uphill)', status, true],
-    ['Critical slip angle $\\arctan(\\mu_s)$', `${fmt(Math.atan(mus || 0) * 180 / Math.PI)}°`]
-  ].concat(powerRows(Fpar), maxRows)), 'ok');
+    ['Critical slip angle $\\arctan(\\mu_s)$', `${fmt(Math.atan(musEff) * 180 / Math.PI)}°`]
+  ].concat(powerRows(Fpar), maxRows, dropped ? [['⚠ Note', dropped, true]] : !isNum(mus) && muk > 0 ? [['Note', '$\\mu_s$ is blank: it is taken as $\\mu_k$ (at least) for the rest test']] : [])), dropped ? 'warn' : 'ok');
 }
 function presetTrain25Q8() {
   $('incM').value = '100'; $('incAng').value = '21.3'; $('incMus').value = '0.100'; $('incMuk').value = '0.100';
@@ -118,19 +131,20 @@ function calcPulley() {
     const musIn = num('pulMus');
     const mus = isNum(musIn) ? musIn : p3;
     if (mus < 0) { setOut('pulOut', 'Static friction μ_s must be ≥ 0.', 'err'); return; }
+    if (p3 > mus * 1.01) { setOut('pulOut', `μ_k = ${fmt(p3)} exceeds μ_s = ${fmt(mus)}: kinetic friction cannot exceed static friction. Correct or clear μ_s.`, 'err'); return; }
     const v0 = num('pulV0');
     const fsMax = mus * m1 * g, fk = p3 * m1 * g;
-    const holds = m2 * g <= fsMax;
+    const holds = m2 * g <= Math.max(fsMax, fk);
     const a_away = -(m2 * g + fk) / (m1 + m2);
     const a_toward = -(m2 * g - fk) / (m1 + m2);
     const T_away = m2 * (g + a_away); // same as m1*|a_away| - fk
-    const T_down = m2 * (g - Math.abs(a_toward));
+    const T_toward = m2 * (g + a_toward);
     const rows = [
       ['Static Hold Check (from rest)', holds ? `HOLDS AT REST (m₂g = ${fmt(m2 * g)} ≤ μ_s m₁g = ${fmt(fsMax)} N, T = ${fmt(m2 * g)} N)` : `SLIDES TOWARD PULLEY (m₂g = ${fmt(m2 * g)} > μ_s m₁g = ${fmt(fsMax)} N)`, true],
-      ['Moving AWAY from pulley ($t \\lt t_{\\text{stop}}$)', `a = ${fmt(a_away)} m/s² (friction + tension same dir!)`, true],
+      [holds ? 'Only if set moving AWAY from pulley (initial velocity)' : 'Moving AWAY from pulley ($t \\lt t_{\\text{stop}}$)', `a = ${fmt(a_away)} m/s² (friction + tension same dir!)`, !holds],
       ['Tension $T$ (moving AWAY)', T_away >= 0 ? `${fmt(T_away)} N` : `${fmt(T_away)} N ⚠ slack string (μ_k > 1!)`],
-      ['Moving TOWARD pulley ($t \\gt t_{\\text{stop}}$)', m2 * g > fk ? `a = ${fmt(a_toward)} m/s² (smaller |a|!)` : 'Decelerates / stays stopped (m₂g ≤ μ_k m₁g)', true],
-      ['Tension $T$ (moving TOWARD)', m2 * g > fk ? `${fmt(T_down)} N` : `${fmt(m2 * g)} N (static hold)`],
+      [holds ? 'Only if set moving TOWARD the pulley (initial velocity)' : 'Moving TOWARD pulley ($t \\gt t_{\\text{stop}}$)', m2 * g > fk ? `a = ${fmt(a_toward)} m/s² (smaller |a|!)` : m2 * g < fk ? `a = +${fmt(a_toward)} m/s² (slows to a stop, m₂g < μ_k m₁g)` : 'a = 0 (constant speed, m₂g = μ_k m₁g)', !holds],
+      ['Tension $T$ (moving TOWARD)', `${fmt(T_toward)} N`],
       ['Frictionless table ($\\mu_k = 0$)', `a = ${fmt(m2 * g / (m1 + m2))} m/s²`]
     ];
     if (isNum(v0) && v0 > 0) {
@@ -203,6 +217,7 @@ function calcDrag() {
   if (mode === 'stokes') {
     const eta = num('drgEta'), r = num('drgRad');
     if (!isNum(eta) || !isNum(r) || eta <= 0 || r <= 0) { setOut('drgOut', 'Enter positive viscosity η and sphere radius r.', 'err'); return; }
+    if (Fdrive < 0) { setOut('drgOut', 'Enter θ ∈ [0°, 180°].', 'err'); return; }
     const ks = 6 * Math.PI * eta * r;
     const Fs = ks * v;
     const vt = Fdrive / ks;
@@ -310,7 +325,16 @@ function calcSpring() {
   const sF = num('sprF'), sK = num('sprK'), sDx = num('sprDx'), sM = num('sprM');
   const sVals = [sF, sK, sDx];
   const sBlanks = sVals.filter(v => !isNum(v)).length;
-  if (sBlanks === 1) {
+  const hanging = sBlanks === 2 && isNum(sK) && sK > 0 && sM > 0;
+  let unsolved = false;
+  if (hanging) {
+    const F = sM * PHYS.g, dx = F / sK;
+    items.push(['Hanging Spring $\\Delta x = mg/k$', `${fmt(dx)} m (${fmt(dx * 100, 4)} cm)`, true]);
+    items.push(['Spring Force $F = mg$', `${fmt(F)} N`]);
+    items.push(['Elastic Energy $U_s = \\frac{1}{2}k(\\Delta x)^2$', `${fmt(0.5 * sK * dx * dx)} J`]);
+  } else if (sBlanks === 0 && Math.abs(sF - sK * sDx) > 0.01 * Math.max(Math.abs(sF), Math.abs(sK * sDx))) {
+    setOut('sprOut', `F = ${fmt(sF)} N contradicts k·Δx = ${fmt(sK * sDx)} N. Clear one of F, k, Δx.`, 'err'); return;
+  } else if (sBlanks === 1) {
     let F = sF, k = sK, dx = sDx;
     if (!isNum(F)) {
       if (k < 0) { setOut('sprOut', 'Spring constant k must be ≥ 0.', 'err'); return; }
@@ -334,18 +358,21 @@ function calcSpring() {
   } else if (sBlanks === 0 && isNum(sM) && sM > 0 && sK > 0) {
     const yEq = sM * PHYS.g / sK;
     items.push(['Vertical Eq. $y_{\\text{eq}} = mg/k$', `${fmt(yEq)} m (U_s = ${fmt(0.5 * sK * yEq * yEq)} J)`, true]);
+  } else if (sBlanks >= 2 && [sF, sK, sDx, sM].some(isNum)) {
+    unsolved = true;
+    items.push(['Single spring not solved', 'Give two of F, k, Δx, or k &gt; 0 and m &gt; 0 with F and Δx blank', true]);
   }
   if (isNum(k1) && k1 >= 0) {
     const F_twoEnd = k1 * (x1 + x2);
     const kPar = k1 + (isNum(k2) && k2 >= 0 ? k2 : 0);
     const kSer = isNum(k2) && k2 > 0 ? (k1 * k2) / (k1 + k2) : k1;
-    items.push(['Two-End Stretch Force $k_1(\\Delta x_A + \\Delta x_B)$ (Q7!)', `${fmt(F_twoEnd)} N on BOTH ends`, sBlanks !== 1]);
+    items.push(['Two-End Stretch Force $k_1(\\Delta x_A + \\Delta x_B)$ (Q7!)', `${fmt(F_twoEnd)} N on BOTH ends`, sBlanks !== 1 && !hanging]);
     items.push(['Stored Energy $\\frac{1}{2}k_1(\\Delta x_A + \\Delta x_B)^2$', `${fmt(0.5 * k1 * (x1 + x2) ** 2)} J`]);
     items.push(['Parallel $k_{\\text{eq}} = k_1 + k_2$', `${fmt(kPar)} N/m`]);
     items.push(['Series $k_{\\text{eq}} = \\frac{k_1 k_2}{k_1 + k_2}$', `${fmt(kSer)} N/m`]);
   }
   if (!items.length) { setOut('sprOut', 'Leave 1 of (F, k, Δx) blank or enter k₁ ≥ 0.', 'err'); return; }
-  setOut('sprOut', resGrid(items), 'ok');
+  setOut('sprOut', resGrid(items), unsolved ? 'warn' : 'ok');
 }
 
 
@@ -428,113 +455,67 @@ function calcStacked() {
     setOut('stkOut', 'Enter positive m₂ and non-negative μ_s(2–3), μ_k(2–3).', 'err'); return;
   }
   const m1 = mt, m2 = mm, m3 = mb, M = m1 + m2 + m3;
-  const F1 = which === 'top' ? F : 0, F2 = which === 'middle' ? F : 0, F3 = which === 'bottom' ? F : 0;
+  if (muk > mus || muk2 > mus2) {
+    setOut('stkOut', 'For 3 blocks μ_k must not exceed μ_s on either interface: correct μ_s or μ_k.', 'err'); return;
+  }
   const f12s = mus * m1 * g, f12k = muk * m1 * g;
   const f23s = mus2 * (m1 + m2) * g, f23k = muk2 * (m1 + m2) * g;
-  const ffs = muf * M * g, ffk = muf * M * g;
-  const tol = 1e-9;
+  const ffs = muf * M * g;
 
-  // Test exact candidate regimes (stick/slip at interfaces 12, 23, and floor)
-  let sol = null;
-  // 1. All at rest
-  {
-    const f12 = -F1, f23 = f12 - F2, ff = f23 - F3;
-    if (Math.abs(f12) <= f12s + tol && Math.abs(f23) <= f23s + tol && Math.abs(ff) <= ffs + tol) {
-      sol = { regime: 'All 3 blocks at rest (floor holds)', a1: 0, a2: 0, a3: 0, f12, f23, ff };
+  // Accelerations for a force P with friction limits L12, L23 (static until that interface has broken away, then kinetic).
+  // f12 = force on 1 from 2, f23 = on 2 from 3, ff = on 3 from the floor. s = direction of slip, 0 = stuck.
+  const solve = (P, L12, L23) => {
+    const F1 = which === 'top' ? P : 0, F2 = which === 'middle' ? P : 0, F3 = which === 'bottom' ? P : 0;
+    const tol = 1e-9;
+    for (const s12 of [0, 1, -1]) for (const s23 of [0, 1, -1]) for (const s3 of [0, 1, -1]) {
+      const e1 = F1 - s12 * L12, e2 = F2 + s12 * L12 - s23 * L23, e3 = F3 + s23 * L23 - s3 * ffs;
+      // Blocks joined by a stuck interface move as one; a stuck floor holds block 3's group
+      let a1, a2, a3;
+      if (!s12 && !s23) a1 = a2 = a3 = s3 ? (e1 + e2 + e3) / M : 0;
+      else if (!s12) { a1 = a2 = (e1 + e2) / (m1 + m2); a3 = s3 ? e3 / m3 : 0; }
+      else if (!s23) { a1 = e1 / m1; a2 = a3 = s3 ? (e2 + e3) / (m2 + m3) : 0; }
+      else { a1 = e1 / m1; a2 = e2 / m2; a3 = s3 ? e3 / m3 : 0; }
+      const f12 = s12 ? -s12 * L12 : m1 * a1 - F1;
+      const f23 = s23 ? -s23 * L23 : m2 * a2 - F2 + f12;
+      const ff = s3 ? -s3 * ffs : m3 * a3 - F3 + f23;
+      if (s12 ? s12 * (a1 - a2) < -tol : Math.abs(f12) > L12 + tol) continue;
+      if (s23 ? s23 * (a2 - a3) < -tol : Math.abs(f23) > L23 + tol) continue;
+      if (s3 ? s3 * a3 < -tol : Math.abs(ff) > ffs + tol) continue;
+      return { a1, a2, a3, f12, f23, ff };
     }
-  }
-  // 2. All move together
-  if (!sol && F > ffs) {
-    const a = (F - ffk) / M;
-    const f12 = m1 * a - F1, f23 = (m1 + m2) * a - (F1 + F2);
-    if (a > 0 && Math.abs(f12) <= f12s + tol && Math.abs(f23) <= f23s + tol) {
-      sol = { regime: 'All 3 move together (static friction holds both)', a1: a, a2: a, a3: a, f12, f23, ff: -ffk };
-    }
-  }
-  // 3. Interface 1-2 slips, 2-3 sticks
-  if (!sol) {
-    for (const s12 of [1, -1]) {
-      const f12 = -s12 * f12k; // force on 1 from 2
-      const a1 = (F1 + f12) / m1;
-      // Check (2+3) at rest
-      const ff0 = -f12 - F2 - F3; // force on 3 from floor to keep 2+3 at rest
-      const f230 = -f12 - F2;
-      if (Math.abs(ff0) <= ffs + tol && Math.abs(f230) <= f23s + tol && s12 * (a1 - 0) > tol) {
-        sol = { regime: `Block 1 slips on (2+3); (2+3) at rest`, a1, a2: 0, a3: 0, f12, f23: f230, ff: ff0 }; break;
-      }
-      // Check (2+3) moving right
-      const a23 = (F2 + F3 - f12 - ffk) / (m2 + m3);
-      const f23m = m2 * a23 + f12 - F2;
-      if (a23 > tol && Math.abs(f23m) <= f23s + tol && s12 * (a1 - a23) > tol) {
-        sol = { regime: `Block 1 slips on (2+3); (2+3) move together`, a1, a2: a23, a3: a23, f12, f23: f23m, ff: -ffk }; break;
-      }
-    }
-  }
-  // 4. Interface 1-2 sticks, 2-3 slips
-  if (!sol) {
-    for (const s23 of [1, -1]) {
-      const f23 = -s23 * f23k; // force on 2 from 3
-      const a12 = (F1 + F2 + f23) / (m1 + m2);
-      const f12 = m1 * a12 - F1;
-      if (Math.abs(f12) > f12s + tol) continue;
-      // Check 3 at rest
-      const ff0 = f23 - F3;
-      if (Math.abs(ff0) <= ffs + tol && s23 * (a12 - 0) > tol) {
-        sol = { regime: `(1+2) slip on block 3; block 3 at rest`, a1: a12, a2: a12, a3: 0, f12, f23, ff: ff0 }; break;
-      }
-      // Check 3 moving right
-      const a3 = (F3 - f23 - ffk) / m3;
-      if (a3 > tol && s23 * (a12 - a3) > tol) {
-        sol = { regime: `(1+2) slip on block 3; all moving`, a1: a12, a2: a12, a3, f12, f23, ff: -ffk }; break;
-      }
-    }
-  }
-  // 5. Both interfaces slip
-  if (!sol) {
-    for (const s12 of [1, -1]) {
-      for (const s23 of [1, -1]) {
-        const f12 = -s12 * f12k, f23 = -s23 * f23k;
-        const a1 = (F1 + f12) / m1;
-        const a2 = (F2 - f12 + f23) / m2;
-        if (s12 * (a1 - a2) <= tol) continue;
-        // 3 at rest
-        const ff0 = f23 - F3;
-        if (Math.abs(ff0) <= ffs + tol && s23 * (a2 - 0) > tol) {
-          sol = { regime: 'Both interfaces SLIP (block 3 at rest)', a1, a2, a3: 0, f12, f23, ff: ff0 }; break;
-        }
-        // 3 moving right
-        const a3 = (F3 - f23 - ffk) / m3;
-        if (a3 > tol && s23 * (a2 - a3) > tol) {
-          sol = { regime: 'All 3 blocks SLIP relative to each other', a1, a2, a3, f12, f23, ff: -ffk }; break;
-        }
-      }
-      if (sol) break;
-    }
-  }
-  if (!sol) {
-    setOut('stkOut', 'Could not classify stick/slip state (check if μ_k > μ_s causes unstable transition).', 'err'); return;
-  }
-
-  // Compute first slip thresholds starting from moving together (or rest if floor holds)
-  const FslipIf = (alpha, fMax, fRest) => {
-    // |alpha*F + beta| <= fMax where moving together: a = (F - ffs)/M
-    // f12(F) = (m1/M)*(F - ffs) - F1*F_unit ;  f23(F) = ((m1+m2)/M)*(F - ffs) - (F1+F2)_unit*F
-    const u1 = which === 'top' ? 1 : 0, u2 = (which === 'top' || which === 'middle') ? 1 : 0;
-    const slope = alpha - (fRest === 12 ? u1 : u2);
-    const intercept = -alpha * ffs;
-    // Upper bound while moving together (F >= ffs): |slope*F + intercept| <= fMax
-    let limMove = Infinity;
-    if (Math.abs(slope) > 1e-12) {
-      const c1 = (fMax - intercept) / slope, c2 = (-fMax - intercept) / slope;
-      const cands = [c1, c2].filter(v => v >= ffs - tol);
-      if (cands.length) limMove = Math.min(...cands);
-    }
-    const u = fRest === 12 ? u1 : u2;
-    const limRest = u > 0 ? fMax : Infinity;
-    return Math.min(limMove >= ffs ? limMove : Infinity, limRest < ffs ? limRest : Infinity);
+    return null;
   };
-  const Fslip12 = FslipIf(m1 / M, f12s, 12);
-  const Fslip23 = FslipIf((m1 + m2) / M, f23s, 23);
+  const slip = (x, y) => Math.abs(x - y) > 1e-8;
+
+  // Raise the force slowly from 0: the interface with the lower threshold breaks first and drops to kinetic
+  // friction, then the other threshold is found with that kinetic value. Infinity = it never slips.
+  const lim = [f12s, f23s], Fslip = [Infinity, Infinity];
+  let from = 0;
+  for (let n = 0; n < 2; n++) {
+    const breaking = P => {
+      const r = solve(P, lim[0], lim[1]);
+      return r ? [Fslip[0] === Infinity && slip(r.a1, r.a2), Fslip[1] === Infinity && slip(r.a2, r.a3)] : [false, false];
+    };
+    const any = P => breaking(P).some(Boolean);
+    let lo = from, hi = Math.max(from, 1);
+    while (!any(hi) && hi < 1e12) hi *= 2;
+    if (!any(hi)) break;
+    if (any(lo)) hi = lo;
+    else for (let i = 0; i < 100; i++) { const mid = (lo + hi) / 2; if (any(mid)) hi = mid; else lo = mid; }
+    breaking(hi * (1 + 1e-7) + 1e-7).forEach((broke, i) => {
+      if (broke) { Fslip[i] = hi; lim[i] = i ? f23k : f12k; }
+    });
+    from = hi;
+  }
+  const [Fslip12, Fslip23] = Fslip;
+  const sol = solve(F, F > Fslip12 * (1 + 1e-7) ? f12k : f12s, F > Fslip23 * (1 + 1e-7) ? f23k : f23s);
+  if (!sol) { setOut('stkOut', 'Could not classify the stick/slip state for these values.', 'err'); return; }
+  for (const key of ['a1', 'a2', 'a3', 'f12', 'f23', 'ff']) if (Math.abs(sol[key]) < 1e-8) sol[key] = 0;
+  const s12 = slip(sol.a1, sol.a2), s23 = slip(sol.a2, sol.a3);
+  sol.regime = s12 && s23 ? (sol.a3 === 0 ? 'Both interfaces SLIP (block 3 at rest)' : 'All 3 blocks SLIP relative to each other')
+    : s12 ? `Block 1 slips on (2+3); (2+3) ${sol.a3 === 0 ? 'at rest' : 'move together'}`
+    : s23 ? `(1+2) slip on block 3; ${sol.a3 === 0 ? 'block 3 at rest' : 'all moving'}`
+    : sol.a3 === 0 ? 'All 3 blocks at rest (floor holds)' : 'All 3 move together (static friction holds both)';
   const acm = (m1 * sol.a1 + m2 * sol.a2 + m3 * sol.a3) / M;
 
   const fbd1 = ['m₁g', 'N₁₂', 'f₁₂', ...(which === 'top' && F > 0 ? ['F'] : [])];
@@ -547,11 +528,11 @@ function calcStacked() {
     ['$a_1$ / $a_2$ / $a_3$', `${fmt(sol.a1)} / ${fmt(sol.a2)} / ${fmt(sol.a3)} m/s²`, true],
     ['$f_{12}$ (max static)', `${fmt(Math.abs(sol.f12))} N (max ${fmt(f12s)} N)`],
     ['$f_{23}$ (max static)', `${fmt(Math.abs(sol.f23))} N (max ${fmt(f23s)} N)`],
-    ['Slip thresholds (1–2 / 2–3)', `${Number.isFinite(Fslip12) ? fmt(Fslip12) + ' N' : 'never'} / ${Number.isFinite(Fslip23) ? fmt(Fslip23) + ' N' : 'never'}`],
+    ['Slip thresholds (1–2 / 2–3), $F$ raised slowly from 0', `${Number.isFinite(Fslip12) ? fmt(Fslip12) + ' N' : 'never'} / ${Number.isFinite(Fslip23) ? fmt(Fslip23) + ' N' : 'never'}`],
     ['FBD $m_1$ (top)', `${fbd1.length} forces: ${fbd1.join(', ')}`],
     ['FBD $m_2$ (middle)', `${fbd2.length} forces: ${fbd2.join(', ')}`],
     ['FBD $m_3$ (bottom)', `${fbd3.length} forces: ${fbd3.join(', ')}`]
-  ].concat((muk > mus || muk2 > mus2) ? [['Note', '$\\mu_k \\gt \\mu_s$ is unusual — check coefficients']] : [])), 'ok');
+  ]), 'ok');
 }
 function presetJune25Q8() {
   $('stkCount').value = '2'; $('stkWhich').value = 'top'; $('stkF').value = '20'; $('stkMt').value = '1'; $('stkMb').value = '1';

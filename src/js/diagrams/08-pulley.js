@@ -46,10 +46,14 @@ function drawDgPulley() {
     ctx.fillText(`t < t_stop: a₁ = ${fmt(a1, 3)}`, gx0 + 10, sy(a1) + (a1 < 0 ? 15 : -7));
     ctx.fillText(`t > t_stop: a₂ = ${fmt(a2, 3)}`, xm + 8, sy(a2) + (a2 < 0 ? 15 : -7));
 
+    // Moving toward the pulley with m₂ ≥ μ_k m₁ it never stops
+    const shape = init !== 'away' && m2 >= muk * m1 ? (a1 === 0 ? 'a = 0: constant speed, it never stops' : 'Constant a: it speeds up toward the pulley and never stops')
+      : a2 === 0 ? (a1 === 0 ? 'a = 0: stays at rest' : 'a₂ = 0: it stays at rest after the stop')
+      : `${a1 < 0 && a2 < 0 ? 'Both negative' : a1 > 0 && a2 > 0 ? 'Both positive' : 'Different signs'}, ${Math.abs(a1) > Math.abs(a2) ? 'smaller' : Math.abs(a1) < Math.abs(a2) ? 'larger' : 'same'} |a| after the stop`;
     setOut('dgPulOut', resGrid([
       ['Before Reversal (t < t_stop)', `a₁ = ${fmt(a1, 4)} m/s²`, true],
       ['After Reversal (t > t_stop)', `a₂ = ${fmt(a2, 4)} m/s²`, true],
-      ['Graph shape', `${a1 < 0 && a2 < 0 ? 'Both negative' : a1 > 0 && a2 > 0 ? 'Both positive' : 'Different signs'}, ${Math.abs(a1) > Math.abs(a2) ? 'smaller' : Math.abs(a1) < Math.abs(a2) ? 'larger' : 'same'} |a| after the stop`]
+      ['Graph shape', shape]
     ]), 'ok');
     return;
   }
