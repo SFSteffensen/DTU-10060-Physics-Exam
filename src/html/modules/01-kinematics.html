@@ -160,6 +160,7 @@
             </div>
             <div class="field"><label>Period $T$ <span class="unit">s</span></label><input id="circT" type="number" step="any" placeholder="blank" /></div>
             <div class="field"><label>OR rotation rate <span class="unit">rpm</span></label><input id="circRpm" type="number" step="any" placeholder="blank" /></div>
+            <div class="field"><label>Angular speed $\omega$ <span class="unit">rad/s (opt)</span></label><input id="circW" type="number" step="any" placeholder="optional" /></div>
             <div class="field"><label>Centripetal $a_c$</label>
               <div class="input-unit-row"><input id="circAc" type="number" step="any" placeholder="blank" /><select id="circAcU"><option value="1" selected>m/s²</option><option value="g">× g</option></select></div>
             </div>
@@ -202,6 +203,7 @@
             <div class="field"><label>Range $R$ or Target $x$ <span class="unit">m</span></label><input id="ipX" type="number" step="any" value="12" /></div>
             <div class="field"><label>Peak $h_{\max}$ or Target $y$ <span class="unit">m</span></label><input id="ipY" type="number" step="any" value="3.5" /></div>
             <div class="field"><label>Known $\theta_0$ (°) or $v_0$ (m/s)</label><input id="ipK" type="number" step="any" value="45" placeholder="used in target modes" /></div>
+            <div class="field"><label>Launch height $y_0$ <span class="unit">m (opt, range mode)</span></label><input id="ipY0" type="number" step="any" placeholder="0 = level" /></div>
           </div>
           <div class="btn-row"><button class="btn btn-sm btn-primary" onclick="calcInvProj()">Solve Inverse Projectile</button></div>
           <div class="out-box" id="ipOut"></div>
