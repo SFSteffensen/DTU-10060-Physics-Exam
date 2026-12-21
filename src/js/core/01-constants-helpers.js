@@ -141,10 +141,27 @@ function formatDTU(val, unc) {
   return `${rVal.toFixed(decimals)} ± ${rUnc.toFixed(decimals)}`;
 }
 
+// Danish decimal comma: "0,5*t^2" is 0.5*t^2. Inside pow(), min(), max(), atan2() a comma separates arguments.
+// Any other comma is an error: JavaScript would silently drop everything before it.
+function decimalCommas(expr) {
+  const calls = [];
+  let out = '';
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    if (ch === '(') calls.push(/(?:pow|min|max|atan2)\s*$/.test(expr.slice(0, i)));
+    else if (ch === ')') calls.pop();
+    const decimal = ch === ',' && !calls[calls.length - 1] && /\d/.test(expr[i - 1] || '') && /\d/.test(expr[i + 1] || '');
+    if (ch === ',' && !decimal && !calls[calls.length - 1]) throw new SyntaxError('Unexpected comma');
+    out += decimal ? '.' : ch;
+  }
+  return out;
+}
+
 // Safe math evaluator with physics constants and optional extra scope
 let lastAns = 0;
 function evalMath(expr, extraScope = {}) {
-  const clean = expr.replace(/\^/g, '**').replace(/π/g, 'pi');
+  // JavaScript rejects "-t**2"; "-1*t**2" is the same number.
+  const clean = decimalCommas(expr).replace(/\^/g, '**').replace(/π/g, 'pi').replace(/(^|[(,])(\s*)-(?=\s*[A-Za-z\d.(])/g, '$1$2-1*');
   const scope = {
     g: PHYS.g, g0: PHYS.g0, G: PHYS.G, c: PHYS.c, R: PHYS.R, kB: PHYS.kB, NA: PHYS.NA,
     e: PHYS.e, me: PHYS.me, mp: PHYS.mp, mn: PHYS.mn, u: PHYS.u,

@@ -26,6 +26,19 @@ function calcSuvat() {
 
   let dx = isNum(x) ? x - x0 : NaN;
   const known = [dx, v0, v, a, t].filter(isNum).length;
+  // F = ma on its own: two of (F, m, a) are enough
+  if (known < 3 && [F, m, a].filter(isNum).length === (aFromForce ? 3 : 2)) {
+    if (!isNum(F)) F = m * a;
+    else if (!isNum(m)) m = a !== 0 ? F / a : NaN;
+    if (!(m > 0)) { setOut('suvOut', 'F and a must have the same sign and a ≠ 0 to find the mass.', 'err'); return; }
+    setOut('suvOut', resGrid([
+      ['Acceleration $a = F_{\\text{net}}/m$', `${fmt(a, 5)} m/s²`, aFromForce],
+      ['Net force $F_{\\text{net}} = ma$', `${fmt(F, 5)} N`, !aFromForce],
+      ['Mass $m$', `${fmt(m, 5)} kg`],
+      ['Motion', 'Enter 2 more of (x, v₀, v, t) to solve the motion']
+    ]), 'ok');
+    return;
+  }
   if (known < 3) { setOut('suvOut', 'Please enter at least 3 of (x, v₀, v, a, t) — F<sub>net</sub> &amp; m together count as a.', 'err'); return; }
 
   let vFromSq = false, v0FromSq = false;

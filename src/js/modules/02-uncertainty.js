@@ -4,22 +4,26 @@ function calcErrorProp() {
   const lines = $('errVars').value.trim().split('\n').map(l => l.trim()).filter(Boolean);
   const vars = [];
   let hasUnknownNominal = false;
-  for (const l of lines) {
+  for (const line of lines) {
+    // "m = 1,5, 0,1": with a ", " separator, a comma between digits is a decimal comma
+    const l = /,\s/.test(line) ? line.replace(/(\d),(?=\d)/g, '$1.') : line;
     const m = l.match(/^([a-zA-Z_]\w*)\s*=\s*([^,]*)(?:,\s*(.+))?$/);
     if (!m) { setOut('errOut', `Invalid line: "${l}". Use: name = value, uncertainty (or name = ?, 2%)`, 'err'); return; }
     const valStr = m[2].trim();
     const unknown = (valStr === '' || valStr === '?');
     if (unknown) hasUnknownNominal = true;
-    const val = unknown ? 1.0 : evalMath(valStr);
     const uncStr = (m[3] || '0').trim();
-    let unc = 0, isPct = false;
-    if (uncStr.endsWith('%')) {
-      isPct = true;
-      const pct = Math.abs(evalMath(uncStr.slice(0, -1).trim()));
-      unc = Math.abs(val) * (pct / 100);
-    } else {
-      unc = Math.abs(evalMath(uncStr));
-    }
+    let val, unc = 0, isPct = false;
+    try {
+      val = unknown ? 1.0 : evalMath(valStr);
+      if (uncStr.endsWith('%')) {
+        isPct = true;
+        const pct = Math.abs(evalMath(uncStr.slice(0, -1).trim()));
+        unc = Math.abs(val) * (pct / 100);
+      } else {
+        unc = Math.abs(evalMath(uncStr));
+      }
+    } catch (_) { setOut('errOut', `Could not read "${l}". Use: name = value, uncertainty`, 'err'); return; }
     vars.push({ name: m[1], val, unc, unknown, isPct });
   }
   const baseScope = {};
