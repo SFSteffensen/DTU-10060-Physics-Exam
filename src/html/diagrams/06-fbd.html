@@ -2,13 +2,20 @@
       <div class="diag-pane" id="dg-fbd">
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title">Interactive Free-Body Diagram (FBD) &amp; Compass Rose Matcher (A–H)</h2>
-            <span class="card-sub">Draws the incline/block AND maps every real force onto the DTU exam arrow rose (Dec 2025 Q6, Summer 2024 Q7, Training Q5, June 2025 Q13)</span>
+            <h2 class="card-title">Interactive Free-Body Diagram (FBD) &amp; Compass Rose Matcher</h2>
+            <span class="card-sub">Draws the incline/block AND maps every real force onto the arrow directions; pick the letter key of your exam (Dec 2025 Q6, Summer 2024 Q7, Training Q5)</span>
           </div>
           <div class="diag-split">
             <canvas id="dgFbdCanvas" class="diag-canvas" style="height:360px"></canvas>
             <div>
               <div class="form-grid" style="margin-bottom:8px">
+                <div class="field"><label>Letter key</label>
+                  <select id="dgFbdKey" onchange="drawDgFbd()">
+                    <option value="dec2025" selected>Dec 2025 Q6 (A–H)</option>
+                    <option value="s2024">Summer 2024 Q7 / Training 2025 Q5 (A–G)</option>
+                    <option value="none">No letters (directions only)</option>
+                  </select>
+                </div>
                 <div class="field"><label>Surface Geometry</label>
                   <select id="dgFbdSurf" onchange="drawDgFbd()">
                     <option value="slope_dl" selected>Slope down-left ↙ (Dec 2025 Q6)</option>
