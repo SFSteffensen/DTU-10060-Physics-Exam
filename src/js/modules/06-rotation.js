@@ -58,12 +58,16 @@ function calcRolling() {
   const t = Math.sqrt(2 * s / a);
   const fMin = M * g * Math.sin(rad) * (c / (1 + c));
   const muMin = Math.tan(rad) * (c / (1 + c));
+  const Ktot = M * g * h, Ktrans = 0.5 * M * v * v, Krot = 0.5 * c * M * v * v;
   setOut('rollOut', resGrid([
     ['Acceleration $a_{\\text{cm}}$', `${fmt(a)} m/s²`, true],
     ['Speed at bottom $v$', `${fmt(v)} m/s (ω = ${fmt(omega)} rad/s)`, true],
     ['Time to bottom $t$', `${fmt(t)} s (dist = ${fmt(s)} m)`],
     ['Min Static Friction $\\mu_s$', `${fmt(muMin, 4)} (f_s = ${fmt(fMin)} N)`],
-    ['$K_{\\text{trans}}$ / $K_{\\text{rot}}$ split', `${(100 / (1 + c)).toFixed(1)}% / ${(100 * c / (1 + c)).toFixed(1)}%`]
+    ['$K_{\\text{trans}}$ / $K_{\\text{rot}}$ split', `${(100 / (1 + c)).toFixed(1)}% / ${(100 * c / (1 + c)).toFixed(1)}%`],
+    ['Total $K = Mgh$ at bottom', `${fmt(Ktot)} J`, true],
+    ['Translational $K_{\\text{trans}} = \\frac{1}{2}Mv^2$', `${fmt(Ktrans)} J`, true],
+    ['Rotational $K_{\\text{rot}} = \\frac{1}{2}I\\omega^2$', `${fmt(Krot)} J (I = ${fmt(c * M * R * R)} kg·m²)`, true]
   ]), 'ok');
 }
 
@@ -393,8 +397,39 @@ function calcStaticEq() {
   const mode = $('eqMode')?.value || 'beam', L = num('eqL'), mb = num('eqMb'), g = PHYS.g;
   if ($('eqBeamFields')) $('eqBeamFields').style.display = mode === 'beam' ? '' : 'none';
   if ($('eqLadderFields')) $('eqLadderFields').style.display = mode === 'ladder' ? '' : 'none';
+  if ($('eqHingeFields')) $('eqHingeFields').style.display = mode === 'hinge' ? '' : 'none';
   if (!isNum(L) || L <= 0 || !isNum(mb) || mb < 0) {
     setOut('eqOut', 'Enter positive length L and non-negative beam/ladder mass.', 'err'); return;
+  }
+
+  if (mode === 'hinge') {
+    // Hinge at the wall (x = 0); beam rises at β; cable at θ to the beam, running back up to the wall.
+    // Torque about the hinge: T·d·sinθ = (m_beam·L/2 + m_load·x_load)·g·cosβ
+    const dIn = num('eqHd'), d = isNum(dIn) ? dIn : L;
+    const thDeg = num('eqHth'), mL = isNum(num('eqHm')) ? num('eqHm') : 0, xL = isNum(num('eqHx')) ? num('eqHx') : L;
+    const bDeg = isNum(num('eqHb')) ? num('eqHb') : 0;
+    if (!isNum(thDeg) || thDeg <= 0 || thDeg >= 180) { setOut('eqOut', 'Cable angle θ to the beam must be strictly between 0° and 180°.', 'err'); return; }
+    if (d <= 0 || d > L) { setOut('eqOut', 'Cable attachment d must satisfy 0 < d ≤ L.', 'err'); return; }
+    if (mL < 0 || xL < 0 || xL > L) { setOut('eqOut', 'Enter load mass m_load ≥ 0 at 0 ≤ x_load ≤ L.', 'err'); return; }
+    if (bDeg <= -90 || bDeg >= 90) { setOut('eqOut', 'Beam angle β must be strictly between −90° and 90°.', 'err'); return; }
+    if (mb === 0 && mL === 0) { setOut('eqOut', 'Enter a positive beam mass and/or load mass.', 'err'); return; }
+    const th = thDeg * Math.PI / 180, b = bDeg * Math.PI / 180;
+    const tauBeam = mb * g * (L / 2) * Math.cos(b), tauLoad = mL * g * xL * Math.cos(b);
+    const T = (tauBeam + tauLoad) / (d * Math.sin(th));
+    // Cable pulls along (−cos(θ−β), sin(θ−β)); the hinge supplies the rest of ΣF = 0
+    const Hx = T * Math.cos(th - b);
+    const Hy = (mb + mL) * g - T * Math.sin(th - b);
+    const H = Math.hypot(Hx, Hy), Hang = Math.atan2(Hy, Hx) * 180 / Math.PI;
+    const items = [
+      ['Cable Tension $T = \\dfrac{(m_b L/2 + m_{\\text{load}} x_{\\text{load}})\\,g\\cos\\beta}{d\\sin\\theta}$', `${fmt(T, 5)} N`, true],
+      ['Hinge $H_x$ (+ = away from wall)', `${fmt(Hx, 5)} N`, true],
+      ['Hinge $H_y$ (+ = up)', `${fmt(Hy, 5)} N${Hy < 0 ? ' (hinge pulls the beam down)' : ''}`, true],
+      ['Hinge $|H|$ / direction', `${fmt(H, 5)} N at ${fmt(Hang, 4)}° above horizontal, pointing away from the wall`, true],
+      ['Torques about hinge: beam / load', `${fmt(tauBeam, 4)} N·m | ${fmt(tauLoad, 4)} N·m (d = ${fmt(d, 4)} m${isNum(dIn) ? '' : ', free end'})`],
+      ['Cable components $T_x$ / $T_y$', `${fmt(-Hx, 4)} N | ${fmt(T * Math.sin(th - b), 4)} N`]
+    ];
+    setOut('eqOut', resGrid(items), 'ok');
+    return;
   }
 
   if (mode === 'beam') {

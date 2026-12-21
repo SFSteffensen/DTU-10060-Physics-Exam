@@ -176,7 +176,7 @@ const QR_PROFILES = {
   rsOut: 'ph_torque ph_angacc ph_rigid rotational kinematics suvat angular velocity acceleration torque work power tau i alpha u_torque u_moi',
   comOut: 'center of mass 3d coordinates point masses weighted average massemidtpunkt tyngdepunkt',
   rcOut: 'ph_angmom ph_collision ph_rigid ph_rod rotational collision bullet shot into cylinder rod disk embeds bearing axis pivot swing up height',
-  eqOut: 'ph_equilibrium ph_torque static equilibrium ladder leans frictionless wall beam two supports normal force minimum static friction tipping stige ligevaegt',
+  eqOut: 'ph_equilibrium ph_torque static equilibrium ladder leans frictionless wall beam two supports normal force minimum static friction tipping stige ligevaegt hinge hinged hinge force cable wire tension angle with the beam boom sign hangs free end bjaelke haengsel haengslet kabel snor snorkraft wiren vinkel vaeg yderste ende',
   spOut: 'ph_spool ph_rolling ph_torque yo-yo spool inner axle outer radius pulled angle critical angle reverse rolling direction',
   igOut: 'ph_idealgas eq_pvnrt ideal gas pressure volume temperature moles number of molecules container pv nrt how many moles u_pressure u_volume u_mol u_temp',
   cgOut: 'ph_idealgas eq_two_state combined gas law p1 v1 t1 p2 v2 t2 sealed rigid tank heated pressure rises increases constant volume bag expands snack bag balloon tyre state 1 state 2 final pressure u_temp u_pressure',
@@ -203,12 +203,12 @@ const QR_PROFILES = {
   chgOut: 'ph_charges point charges coulomb force superposition electric field potential energy configuration square corners triangle u_charge force between two charges distance',
   edOut: 'ph_efield ph_plane ph_potential u_sigma infinite plane line charge parallel plates potential difference surface charge density',
   efOut: 'ph_efield ph_plane charged ball particle falling in uniform electric field gravity charged particle room floor charge density',
-  emOut: 'ph_efield ph_plane uniform electric field 1d 2d motion deflection polar launch apex height range sheet sigma floor ceiling',
+  emOut: 'ph_efield ph_plane uniform electric field 1d 2d motion deflection polar launch apex height range sheet sigma floor ceiling enters between the plates plate length leaves the plates exit angle vertical deflection horizontal distance afboejning afboejes pladerne lange',
   cpOut: 'ph_efield ph_pendulum charged pendulum pith ball block string tension uniform electric field released perpendicular parallel equilibrium angle',
   dpDipOut: 'ph_dipole ph_efield electric dipole moment torque potential energy uniform electric field p e sin cos',
   rrOut: 'ph_circuit eq_res_ratio resistance ratio two wires same material length diameter ratio resistivity r_a r_b which wire larger resistance',
   wrOut: 'ph_circuit resistivity temperature coefficient resistance at higher temperature drift velocity electrons current density wire cross section copper wire u_resist u_temp',
-  ohmOut: 'ph_circuit ohm law current voltage power resistor dissipated u_voltage u_current u_resist u_power',
+  ohmOut: 'ph_circuit ohm law current voltage power resistor dissipated u_voltage u_current u_resist u_power rc circuit capacitor capacitance charging discharging discharges time constant tau exponential microfarad kondensator kapacitans oplades aflades opladning afladning tidskonstant',
   pceOut: 'ph_circuit ph_potential potential difference delta v e d current charge per second electron count energy dissipated p delta t',
   resNetOut: 'ph_circuit series parallel resistors equivalent resistance combination network resistors connected',
   hvOut: 'ph_circuit hvdc high voltage direct current power line transmission loss cable resistance power transmitted kv km',
@@ -1595,7 +1595,7 @@ const QRUI = (() => {
     q = q.slice(0, QR.MAX_CHARS);
     const res = router(q).filter(r => r.score > 0).slice(0, 5);
     const norm = QR.normalize(q), surf = QR.surface(q);
-    let html = `<div class="qr-head">Question router — most useful solvers for this question <span class="qr-sub">(offline BM25F match, click to open &amp; prefill)</span></div>`;
+    let html = `<div class="qr-head">Question router — most useful solvers for this question <span class="qr-sub">(offline match, click to open &amp; prefill)</span></div>`;
     if (CONT.test(norm)) html += `<div class="qr-hint">This looks like a follow-up question — paste the original setup too for a better match.</div>`;
     if (!res.length) html += `<div class="sr-item"><div class="sr-title" style="color:var(--ink-muted)">Paste the whole question, or describe the setup with its quantities and units.</div></div>`;
     const top = res.length ? res[0].score : 1;

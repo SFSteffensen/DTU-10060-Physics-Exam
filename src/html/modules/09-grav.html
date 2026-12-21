@@ -27,6 +27,9 @@
             <div class="field"><label>Body Radius $R$ <span class="unit">m</span></label><input id="grR" type="number" step="any" value="6.371e6" /></div>
             <div class="field"><label>Satellite mass $m$ <span class="unit">kg</span></label><input id="grSatM" type="number" step="any" value="1000" /></div>
             <div class="field"><label>Altitude $h$ above $R$ <span class="unit">m</span></label><input id="grH" type="number" step="any" value="400000" /></div>
+            <div class="field"><label>OR Orbital Period $T$ (solves $h$)</label>
+              <div class="input-unit-row"><input id="grT" type="number" step="any" placeholder="optional" /><select id="grTu"><option value="1" selected>s</option><option value="60">min</option><option value="3600">h</option><option value="86400">days</option><option value="31557600">yr</option></select></div>
+            </div>
           </div>
           <div class="btn-row"><button class="btn btn-primary" onclick="calcGrav()">Solve Orbit &amp; Gravity</button></div>
           <div class="out-box" id="grOut"></div>

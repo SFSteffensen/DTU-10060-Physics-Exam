@@ -251,6 +251,11 @@ function calcWire() {
 }
 
 function calcOhm() {
+  const mode = $('ohmMode')?.value || 'dc';
+  if ($('ohmIField')) $('ohmIField').style.display = mode === 'dc' ? '' : 'none';
+  if ($('ohmPField')) $('ohmPField').style.display = mode === 'dc' ? '' : 'none';
+  if ($('ohmRcFields')) $('ohmRcFields').style.display = mode === 'dc' ? 'none' : '';
+  if (mode !== 'dc') { calcRC(mode === 'charge'); return; }
   let V = num('ohmV'), I = num('ohmI'), R = num('ohmR'), P = num('ohmP');
   const k = [V, I, R, P].filter(isNum).length;
   if (k < 2) { setOut('ohmOut', 'Enter any 2 of (V, I, R, P).', 'err'); return; }
@@ -279,6 +284,56 @@ function calcOhm() {
     ['Resistance $R$', `${fmt(R, 5)} Ω`, true],
     ['Power $P$', `${fmt(P, 5)} W`, true]
   ]), 'ok');
+}
+
+// RC charging (ε through R into C) or discharging (C from V₀ through R); t given, or solved from a target V_C
+function calcRC(isCh) {
+  const V = num('ohmV'), R = num('ohmR');
+  const C = num('ohmC') * parseFloat($('ohmCu')?.value || '1e-6');
+  const tRaw = num('ohmT'), t = isNum(tRaw) ? tRaw * parseFloat($('ohmTu')?.value || '1') : NaN;
+  const Vc = num('ohmVc');
+  const src = isCh ? 'ε' : 'V₀';
+  if (!isNum(V) || V <= 0) { setOut('ohmOut', `Enter ${isCh ? 'the source emf ε' : 'the initial capacitor voltage V₀'} > 0 (V).`, 'err'); return; }
+  if (!isNum(R) || R <= 0 || !isNum(C) || C <= 0) { setOut('ohmOut', 'Enter R > 0 and C > 0.', 'err'); return; }
+  if (isNum(t) && t < 0) { setOut('ohmOut', 'Time t must be ≥ 0.', 'err'); return; }
+  if (isNum(Vc) && isCh && (Vc < 0 || Vc >= V)) {
+    setOut('ohmOut', `Charging: the target needs 0 ≤ V_C < ε = ${fmt(V, 4)} V (V_C only approaches ε as t → ∞).`, 'err'); return;
+  }
+  if (isNum(Vc) && !isCh && (Vc <= 0 || Vc > V)) {
+    setOut('ohmOut', `Discharging: the target needs 0 < V_C ≤ V₀ = ${fmt(V, 4)} V (V_C only approaches 0 as t → ∞).`, 'err'); return;
+  }
+  const tau = R * C, U0 = 0.5 * C * V * V;
+  const items = [['Time constant $\\tau = RC$', `${fmt(tau, 5)} s (half-time τ ln 2 = ${fmt(tau * Math.LN2, 4)} s)`, true]];
+  const tInv = isNum(Vc) ? (isCh ? -tau * Math.log(1 - Vc / V) : tau * Math.log(V / Vc)) : NaN;
+  if (isNum(tInv)) {
+    items.push([isCh ? 'Time to reach $V_C$: $t = -\\tau\\ln(1 - V_C/\\varepsilon)$' : 'Time to fall to $V_C$: $t = \\tau\\ln(V_0/V_C)$',
+      `${fmt(tInv, 5)} s (${fmt(tInv / tau, 4)} τ) for V_C = ${fmt(Vc, 4)} V`, true]);
+  }
+  const tUse = isNum(t) ? t : tInv;
+  if (!isNum(tUse)) {
+    items.push([isCh ? 'Start current $\\varepsilon/R$ / final charge $C\\varepsilon$' : 'Start current $V_0/R$ / initial charge $CV_0$', `${fmt(V / R, 5)} A | ${fmt(C * V, 5)} C`]);
+    items.push([isCh ? 'Final energy $U_\\infty = \\tfrac12 C\\varepsilon^2$' : 'Initial energy $U_0 = \\tfrac12 CV_0^2$', `${fmt(U0, 5)} J`]);
+    items.push(['Next', `Enter t or a target V_C for V_C(t), I(t), Q(t) and the energies (${src} = ${fmt(V, 4)} V).`]);
+    setOut('ohmOut', resGrid(items), 'ok');
+    return;
+  }
+  const x = Math.exp(-tUse / tau);
+  const VcT = isCh ? V * (1 - x) : V * x;
+  const I = (V / R) * x, Q = C * VcT, U = 0.5 * C * VcT * VcT;
+  const at = `at t = ${fmt(tUse, 4)} s`;
+  items.push([isCh ? '$V_C(t) = \\varepsilon(1 - e^{-t/RC})$' : '$V_C(t) = V_0 e^{-t/RC}$', `${fmt(VcT, 5)} V ${at}`, true]);
+  items.push([isCh ? 'Current $I(t) = \\frac{\\varepsilon}{R} e^{-t/RC}$' : 'Current $I(t) = \\frac{V_0}{R} e^{-t/RC}$', `${fmt(I, 5)} A ${at}${isCh ? '' : ' (opposite to the charging direction)'}`, true]);
+  items.push(['Charge $Q(t) = C\\,V_C(t)$', `${fmt(Q, 5)} C (${fmt(Q * 1e6, 4)} μC)`]);
+  items.push(['Stored energy $U(t) = \\tfrac12 C V_C(t)^2$', `${fmt(U, 5)} J (${fmt(U * 1e3, 4)} mJ)`, true]);
+  if (isCh) {
+    items.push(['Final energy $U_\\infty = \\tfrac12 C\\varepsilon^2$', `${fmt(U0, 5)} J (${fmt(U0 * 1e3, 4)} mJ)`]);
+    items.push(['Dissipated in $R$ (0 → t): $\\tfrac12 C\\varepsilon^2(1 - e^{-2t/RC})$', `${fmt(U0 * (1 - x * x), 5)} J (${fmt(U0 * (1 - x * x) * 1e3, 4)} mJ)`, true]);
+    items.push(['Delivered by source (0 → t): $C\\varepsilon^2(1 - e^{-t/RC})$', `${fmt(2 * U0 * (1 - x), 5)} J (= stored + dissipated)`]);
+  } else {
+    items.push(['Initial energy $U_0 = \\tfrac12 CV_0^2$', `${fmt(U0, 5)} J (${fmt(U0 * 1e3, 4)} mJ)`]);
+    items.push(['Dissipated in $R$ (0 → t): $U_0(1 - e^{-2t/RC})$', `${fmt(U0 * (1 - x * x), 5)} J (${fmt(U0 * (1 - x * x) * 1e3, 4)} mJ)`, true]);
+  }
+  setOut('ohmOut', resGrid(items), 'ok');
 }
 
 function calcResNet() {
@@ -414,9 +469,28 @@ function calcEFieldMotion() {
     items.push(['Impact Time $t$ & Horiz. $x(t)$', `t = ${fmt(tHit, 5)} s | x = ${fmt(xHit, 5)} m`, true]);
     items.push(['Impact Speed $v$ & Kinetic Energy $K$', `v = ${fmt(vHit, 5)} m/s | K = ${fmt(K, 5)} J (${fmt(K / PHYS.e, 4)} eV)`, true]);
   }
+  // Optional horizontal distance L (e.g. plate length): state of the particle when x = L
+  const Lx = num('emL');
+  if (isNum(Lx)) {
+    if (Lx <= 0) items.push(['Horizontal distance $L$', 'L must be > 0 m.']);
+    else if (!(vx0 > 1e-12)) items.push(['Horizontal distance $L$', 'Needs v₀x > 0 to reach x = L.']);
+    else {
+      const tL = Lx / vx0;
+      const yL = y0 + vy0 * tL + 0.5 * ay * tL * tL;
+      const dyL = yL - y0, vyL = vy0 + ay * tL;
+      const angL = Math.atan2(vyL, vx0) * 180 / Math.PI;
+      const hitsFirst = isNum(tHit) && tHit < tL;
+      items.push(['Time to $x = L$: $t = L/v_{0x}$', `${fmt(tL, 5)} s`]);
+      items.push(['$y(L)$ & deflection $|\\Delta y|$' + (hitsFirst ? ' (if nothing were in the way)' : ''), `y = ${fmt(yL, 5)} m | Δy = ${fmt(dyL, 5)} m | |Δy| = ${fmt(Math.abs(dyL), 5)} m (${fmt(Math.abs(dyL) * 1e3, 4)} mm)`, true]);
+      items.push(['$v_y(L)$ & exit angle', `v_y = ${fmt(vyL, 5)} m/s | ${fmt(Math.abs(angL), 4)}° ${angL < 0 ? 'below' : 'above'} +x (tanθ = v_y/v₀x)`, true]);
+      items.push(['Reaches $x = L$?', hitsFirst
+        ? `NO: ${outcome.replace('HITS', 'hits').replace(' (', ' at x = ' + fmt(vx0 * tHit, 4) + ' m (')} before x = L`
+        : 'YES: stays between y = 0 and y = H up to x = L', true]);
+    }
+  }
   setOut('emOut', resGrid(items), 'ok');
 }
-function preset2025Q20() {
+function presetEm2025Q20() {
   $('emSrc').value = 'sheet'; $('emField').value = '5';
   $('emM').value = '50'; $('emMu').value = '1e-3';
   $('emQ').value = '1'; $('emQu').value = '1e-6';

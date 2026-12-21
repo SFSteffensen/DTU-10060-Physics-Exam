@@ -274,13 +274,14 @@ D, 1, 1, -1, 0, 1.41421356, 1.41421356, 0</textarea>
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">Static Equilibrium Solver (ΣF = 0, Στ = 0)</h2>
-            <span class="card-sub">Horizontal beam on 2 supports with point loads, OR leaning ladder (smooth/rough wall)</span>
+            <span class="card-sub">Horizontal beam on 2 supports with point loads, leaning ladder (smooth/rough wall), OR beam hinged to a wall and held by an angled cable</span>
           </div>
           <div class="form-grid">
             <div class="field"><label>System Type</label>
               <select id="eqMode" onchange="calcStaticEq()">
                 <option value="beam" selected>Horizontal Beam on 2 Supports</option>
                 <option value="ladder">Leaning Ladder (smooth or rough wall)</option>
+                <option value="hinge">Hinged Beam + Angled Cable</option>
               </select>
             </div>
             <div class="field"><label>Length $L$ <span class="unit">m</span></label><input id="eqL" type="number" step="any" value="4" /></div>
@@ -307,6 +308,15 @@ D, 1, 1, -1, 0, 1.41421356, 1.41421356, 0</textarea>
               <div class="field"><label>Person dist $d$ (along $L$) <span class="unit">m</span></label><input id="eqDp" type="number" step="any" value="2" /></div>
               <div class="field"><label>Wall friction $\mu_w$ <span class="unit">0 = smooth</span></label><input id="eqMuw" type="number" step="any" value="0" /></div>
               <div class="field"><label>Check floor $\mu_f$ <span class="unit">(opt → $\theta_{\min}, d_{\max}$)</span></label><input id="eqMuf" type="number" step="any" placeholder="optional" /></div>
+            </div>
+          </div>
+          <div id="eqHingeFields" style="display:none; margin-top:8px">
+            <div class="form-grid">
+              <div class="field"><label>Cable attached at $d$ from hinge <span class="unit">m (opt, blank = L)</span></label><input id="eqHd" type="number" step="any" placeholder="blank = L (free end)" /></div>
+              <div class="field"><label>Cable angle $\theta$ to the beam <span class="unit">deg</span></label><input id="eqHth" type="number" step="any" value="35" /></div>
+              <div class="field"><label>Load mass $m_{\text{load}}$ <span class="unit">kg</span></label><input id="eqHm" type="number" step="any" value="40" /></div>
+              <div class="field"><label>Load at $x_{\text{load}}$ from hinge <span class="unit">m</span></label><input id="eqHx" type="number" step="any" value="2.2" /></div>
+              <div class="field"><label>Beam angle $\beta$ above horizontal <span class="unit">deg (opt, blank = 0)</span></label><input id="eqHb" type="number" step="any" placeholder="0 = horizontal" /></div>
             </div>
           </div>
           <div class="btn-row">

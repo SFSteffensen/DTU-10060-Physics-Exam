@@ -239,7 +239,8 @@ function presetPvbCarnot() {
 
 function onTpTypeChange() {
   const isRatio = $('tpType').value === 'adiab_ratio';
-  ['tpNField', 'tpV1Field', 'tpP2Field', 'tpV2Field', 'tpT2Field'].forEach(id => {
+  // Moles stay visible in ratio mode: with n and T_1 the work comes out in joules
+  ['tpV1Field', 'tpP2Field', 'tpV2Field', 'tpT2Field'].forEach(id => {
     if ($(id)) $(id).style.display = isRatio ? 'none' : '';
   });
   ['tpVratioField', 'tpVpctField', 'tpPratioField'].forEach(id => {
@@ -287,6 +288,12 @@ function calcThermoProcess() {
     if (isNum(T1) && T1 > 0) {
       const T2 = T1 * tRatio;
       items.push(['$T_1 \\to T_2$', `${fmt(T1, 5)} K (${fmt(T1 - 273.15, 4)} °C) → ${fmt(T2, 5)} K (${fmt(T2 - 273.15, 4)} °C)`, true]);
+      const n = num('tpN');
+      if (isNum(n) && n > 0) {
+        const Wby = n * CV * (T1 - T2);
+        items.push(['Work BY gas $W = nC_V(T_1 - T_2)$', `${fmt(Wby, 5)} J (${fmt(Wby / 1e3, 4)} kJ)`, true]);
+        items.push(['Work ON gas $W_{\\text{on}} = \\Delta E_{\\text{int}}$', `${fmt(-Wby, 5)} J (${fmt(-Wby / 1e3, 4)} kJ, n = ${fmt(n, 4)} mol)`]);
+      }
     }
     if (isNum(p1) && p1 > 0) {
       const p2 = p1 * pRatio;
@@ -360,7 +367,7 @@ function presetAdiabRatio2025() {
   $('tpType').value = 'adiab_ratio'; $('tpD').value = '5';
   if ($('tpGamma')) $('tpGamma').value = '1.4';
   if ($('tpTu')) $('tpTu').value = 'C';
-  $('tpT1').value = '20'; $('tpP1').value = '1';
+  $('tpT1').value = '20'; $('tpP1').value = '1'; $('tpN').value = '';
   if ($('tpVratio')) $('tpVratio').value = '';
   if ($('tpVpct')) $('tpVpct').value = '-10';
   if ($('tpPratio')) $('tpPratio').value = '';

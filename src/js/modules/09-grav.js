@@ -6,7 +6,13 @@ function applyGravPreset() {
   calcGrav();
 }
 function calcGrav() {
-  const M = num('grM'), R = num('grR'), m = num('grSatM'), h = num('grH') || 0;
+  const M = num('grM'), R = num('grR'), m = num('grSatM');
+  const Traw = num('grT'), Tin = isNum(Traw) ? Traw * parseFloat($('grTu')?.value || '1') : NaN;
+  if (!isNum(M) || M <= 0 || !isNum(R) || R <= 0) { setOut('grOut', 'Enter positive central mass M and body radius R.', 'err'); return; }
+  if (isNum(Traw) && Traw <= 0) { setOut('grOut', 'Orbital period T must be positive.', 'err'); return; }
+  // A given period fixes the orbit radius (Kepler 3): r = (GMT²/4π²)^(1/3), h = r − R
+  const h = isNum(Tin) ? Math.cbrt(PHYS.G * M * Tin * Tin / (4 * Math.PI * Math.PI)) - R : (num('grH') || 0);
+  if (isNum(Tin) && h < 0) { setOut('grOut', `A period of ${fmt(Tin, 4)} s needs r = ${fmt(h + R, 4)} m, inside the body (R = ${fmt(R, 4)} m).`, 'err'); return; }
   const r = R + h;
   const gSurf = PHYS.G * M / (R * R);
   const gAlt = PHYS.G * M / (r * r);
@@ -16,7 +22,9 @@ function calcGrav() {
   const T = 2 * Math.PI * Math.pow(r, 1.5) / Math.sqrt(PHYS.G * M);
   const U = -PHYS.G * M * m / r, K = 0.5 * m * vOrb * vOrb, Etot = K + U;
   const Rs = 2 * PHYS.G * M / (PHYS.c * PHYS.c);
+  const fromT = isNum(Tin) ? [['Altitude $h = r - R$ from $T$', `${fmt(h, 5)} m (${fmt(h / 1e3, 4)} km), r = ${fmt(r, 5)} m`, true]] : [];
   setOut('grOut', resGrid([
+    ...fromT,
     ['Surface $g$ / Orbit $g(r)$', `${fmt(gSurf, 4)} / ${fmt(gAlt, 4)} m/s²`],
     ['Escape Speed $v_{\\text{esc}}$ (from $R$)', `${fmt(vEsc, 5)} m/s (${fmt(vEsc / 1e3, 4)} km/s)`, true],
     ['Circular Orbit Speed $v_{\\text{orb}}$', `${fmt(vOrb, 5)} m/s (${fmt(vOrb / 1e3, 4)} km/s)`, true],
