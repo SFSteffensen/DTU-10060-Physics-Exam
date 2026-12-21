@@ -71,10 +71,10 @@ function drawDgKin() {
   }
 
   if (mode === 'xva') {
-    const pts = $('dgXvaPts').value.trim().split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-      const p = l.split(/[,\s]+/).filter(Boolean).map(Number);
-      return p.length >= 2 && p.every(isNum) ? [p[0], p[1]] : null;
-    }).filter(Boolean);
+    const lines = $('dgXvaPts').value.trim().split('\n').map(l => l.trim()).filter(Boolean);
+    const pts = lines.map(l => parseNums(l, 2));
+    const badLine = pts.indexOf(null);
+    if (badLine >= 0) { setOut('dgKinOut', `Cannot read the vertex "${lines[badLine]}". Write one "t, v" per line (decimal comma needs a space: "0,5 2").`, 'err'); return; }
     if (pts.length < 2) { setOut('dgKinOut', 'Enter at least 2 (t, v) vertices.', 'err'); return; }
     const xs = [[pts[0][0], 0]], as = [];
     for (let i = 0; i < pts.length - 1; i++) {
@@ -111,10 +111,12 @@ function drawDgKin() {
     return;
   }
 
-  const [mA, mB] = $('dgColM').value.split(/[,\s]+/).filter(Boolean).map(Number);
-  const vAi = $('dgColVai').value.split(/[,\s]+/).filter(Boolean).map(Number);
-  const vBi = $('dgColVbi').value.split(/[,\s]+/).filter(Boolean).map(Number);
-  const vAf = $('dgColVaf').value.split(/[,\s]+/).filter(Boolean).map(Number);
+  const [masses, vAi, vBi, vAf] = ['dgColM', 'dgColVai', 'dgColVbi', 'dgColVaf'].map(id => parseNums($(id).value, 2));
+  if (!masses || !vAi || !vBi || !vAf || !(masses[0] > 0 && masses[1] > 0)) {
+    setOut('dgKinOut', 'Enter two positive masses "mA, mB" and each velocity as "x, y" (with decimal commas, separate by a space: "1,5 2").', 'err');
+    return;
+  }
+  const [mA, mB] = masses;
   const pxTot = mA * vAi[0] + mB * vBi[0], pyTot = mA * vAi[1] + mB * vBi[1];
   const vBf = [(pxTot - mA * vAf[0]) / mB, (pyTot - mA * vAf[1]) / mB];
   const maxV = Math.max(2, ...[vAi, vBi, vAf, vBf].flatMap(v => [Math.abs(v[0]), Math.abs(v[1])]));

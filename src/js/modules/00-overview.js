@@ -79,6 +79,10 @@ function setUnitTarget(toId, unitVal, isDrawer) {
   if (isDrawer) updateDrawerUnitConv(); else updateUnitConv();
 }
 
+// An angle (rad, deg, rev) is not an angular speed (rad/s, rpm, Hz): no conversion between them
+const ANGLE_RATES = ['rad/s', 'rpm', 'Hz (rev/s)'];
+const sameUnitKind = (cat, a, b) => cat !== 'angle' || ANGLE_RATES.includes(a) === ANGLE_RATES.includes(b);
+
 function updateUnitConvPair(catId, valId, fromId, toId, outId) {
   const outEl = $(outId);
   if (!outEl) return;
@@ -88,10 +92,11 @@ function updateUnitConvPair(catId, valId, fromId, toId, outId) {
   let v = NaN;
   try { v = raw ? evalMath(raw) : NaN; } catch (_) { v = NaN; }
   if (!isNum(v)) { outEl.textContent = 'Enter a numeric value (e.g. 1.49e8 or 149*10^6)'; return; }
+  const ok = sameUnitKind(cat, f, t);
   const res = convertUnitValue(cat, v, f, t);
-  const scalesHtml = cat !== 'temp' && cat !== 'scale' ? formatEngScales(res, t) : '';
+  const scalesHtml = ok && cat !== 'temp' && cat !== 'scale' ? formatEngScales(res, t) : '';
   const minW = isDrawer ? '96px' : '116px';
-  const cells = Object.keys(UNIT_DEFS[cat]).map(u => {
+  const cells = Object.keys(UNIT_DEFS[cat]).filter(u => sameUnitKind(cat, f, u)).map(u => {
     const cv = convertUnitValue(cat, v, f, u);
     const active = u === t;
     const st = active
@@ -104,7 +109,8 @@ function updateUnitConvPair(catId, valId, fromId, toId, outId) {
       `</button>`;
   }).join('');
   outEl.innerHTML =
-    `<div class="mono" style="font-size:${isDrawer ? '14px' : '15.5px'};font-weight:700">${fmt(v, 7)} ${f} = ${fmt(res, 7)} ${t}</div>` +
+    `<div class="mono" style="font-size:${isDrawer ? '14px' : '15.5px'};font-weight:700">${ok ? `${fmt(v, 7)} ${f} = ${fmt(res, 7)} ${t}`
+      : `${f} cannot be converted to ${t}: an angle and an angular speed are different quantities. Pick another "to" unit.`}</div>` +
     (scalesHtml ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px">${scalesHtml}</div>` : '') +
     `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${minW},1fr));gap:5px;margin-top:8px">${cells}</div>`;
 }

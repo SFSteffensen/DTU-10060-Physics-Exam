@@ -141,6 +141,18 @@ function formatDTU(val, unc) {
   return `${rVal.toFixed(decimals)} ± ${rUnc.toFixed(decimals)}`;
 }
 
+// Exactly n numbers from one typed line, or null (never a silent guess or a dropped value).
+// Separated by space or ";": a comma inside a token is a decimal comma ("0,5 2" is 0.5 and 2; "1, 2" is 1 and 2).
+// No space or ";": the commas are the separators, so there must be exactly n parts ("1,2" is 1 and 2).
+function parseNums(line, n) {
+  const s = String(line).trim();
+  const tokens = /[\s;]/.test(s)
+    ? s.split(/[\s;]+/).map(t => t.replace(/^,+|,+$/g, '').replace(/^([+-]?\d*),(\d+(?:[eE][+-]?\d+)?)$/, '$1.$2')).filter(Boolean)
+    : s.split(',').map(t => t || 'x');
+  const vals = tokens.map(Number);
+  return vals.length === n && vals.every(isNum) ? vals : null;
+}
+
 // Danish decimal comma: "0,5*t^2" is 0.5*t^2. Inside pow(), min(), max(), atan2() a comma separates arguments.
 // Any other comma is an error: JavaScript would silently drop everything before it.
 function decimalCommas(expr) {
