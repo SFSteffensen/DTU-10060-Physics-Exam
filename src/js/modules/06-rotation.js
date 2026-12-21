@@ -465,7 +465,7 @@ function calcStaticEq() {
   const thDeg = num('eqTh'), mp = isNum(num('eqMp')) ? num('eqMp') : 0, dp = isNum(num('eqDp')) ? num('eqDp') : L / 2;
   const muw = isNum(num('eqMuw')) ? num('eqMuw') : 0, mufCheck = num('eqMuf');
   if (!isNum(thDeg) || thDeg <= 0 || thDeg >= 90) { setOut('eqOut', 'Ladder angle θ must be strictly between 0° and 90°.', 'err'); return; }
-  if (mp < 0 || dp < 0 || dp > L || muw < 0) { setOut('eqOut', 'Ensure m_p ≥ 0, 0 ≤ d ≤ L, and wall μ_w ≥ 0.', 'err'); return; }
+  if (mp < 0 || (mp > 0 && (dp < 0 || dp > L)) || muw < 0) { setOut('eqOut', 'Ensure m_p ≥ 0, 0 ≤ d ≤ L, and wall μ_w ≥ 0.', 'err'); return; }
   if (mb === 0 && mp === 0) { setOut('eqOut', 'Enter positive ladder mass and/or person mass.', 'err'); return; }
   const rad = thDeg * Math.PI / 180, tanT = Math.tan(rad);
   const Wtot = (mb + mp) * g;
