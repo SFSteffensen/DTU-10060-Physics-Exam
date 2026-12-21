@@ -204,3 +204,296 @@ test.describe('prefill heating curve (hcOut)', () => {
     assert.deepEqual(sels(p), { hcStart: 'gas', hcTu: '1' });
   });
 });
+
+// Prefills that produced believable wrong answers: exam text plus a reworded question with other numbers.
+const DEV = require('./data/dev.json');
+const exam = id => Object.values(DEV).filter(Array.isArray).flat().find(x => x.id === id).text;
+const texts = p => Object.fromEntries(p.textFills.map(t => [t.id, t.value]));
+const near = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${a} != ${b}`);
+
+test.describe('errOut: the stated formula is used, never blanked into a syntax error', () => {
+  test('R = rho l/A written with \\frac, names taken from the formula (202512 Q4)', () => {
+    const t = texts(plan('errOut', exam('202512:Q4')));
+    assert.equal(t.errVars, 'rho = ?, 1%\nl = ?, 2%\nA = ?, 2%');
+    assert.equal(t.errExpr.replace(/[\s()]/g, ''), 'rho*l/A');
+  });
+  test('reworded: area, resistivity, length in another order', () => {
+    const t = texts(plan('errOut', 'Using $R = \\rho \\frac{l}{A}$: the relative uncertainties of area, resistivity and length are 4%, 3% and 1%. Find the relative uncertainty of R.'));
+    assert.equal(t.errVars, 'A = ?, 4%\nrho = ?, 3%\nl = ?, 1%');
+  });
+  test('F = ma from mass, acceleration and the asked force (2025 training Q1)', () => {
+    assert.equal(texts(plan('errOut', exam('2025_train_en:Q1'))).errExpr, 'm * a');
+    assert.equal(texts(plan('errOut', 'A truck has m = 3000 ± 200 kg and a = 2.0 ± 0.1 m/s^2. Determine the driving force.')).errExpr, 'm * a');
+  });
+  test('a unitless uncertainty followed by a word keeps its uncertainty', () => {
+    assert.equal(texts(plan('errOut', 'We have x = 1.5 ± 0.2 and y = 3.0 ± 0.4 in this run.')).errVars, 'x = 1.5, 0.2\ny = 3, 0.4');
+  });
+  test('no formula: a message instead of an empty formula being solved', () => {
+    const p = plan('errOut', 'We measured m = 2.0 ± 0.1 kg and x = 3.0 ± 0.2 m. What is the uncertainty?');
+    assert.ok(p.message);
+  });
+});
+
+test.describe('"N things, each …" adds up', () => {
+  test('2 engines of 200 kN (202512 Q7)', () => assert.equal(fills(plan('suvOut', exam('202512:Q7'))).suvF, 400));
+  test('reworded EN and DA', () => {
+    assert.equal(fills(plan('suvOut', 'A 90 t jet has four engines that each deliver 120 kN. What is its speed after 20 s from rest?')).suvF, 480);
+    assert.equal(fills(plan('suvOut', 'Et fly på 80 tons har tre motorer, der hver yder en kraft på 150 kN. Hvad er farten efter 10 s fra hvile?')).suvF, 450);
+  });
+});
+
+test.describe('enOut: the height belongs to the higher end', () => {
+  test('rolling up a hill puts the height difference in y2 (202512 Q8)', () => {
+    const f = fills(plan('enOut', exam('202512:Q8')));
+    assert.equal(f.enY2, 5);
+    assert.equal(f.enY1, 0);
+  });
+  test('reworded: up and down', () => {
+    const up = fills(plan('enOut', 'A 60 kg skater rolls up a ramp. The speed drops from 9 m/s to 4 m/s and the height difference is 2.5 m. What work did friction do?'));
+    assert.deepEqual([up.enY1, up.enY2], [0, 2.5]);
+    const down = fills(plan('enOut', 'A 60 kg skater rolls down a ramp, starting at 1 m/s, with a height difference of 2.5 m, ending at 6 m/s. What work did friction do?'));
+    assert.deepEqual([down.enY1, down.enY2], [2.5, 0]);
+  });
+  test('impact speed is v2 and the drop is y1 (2025 training Q6)', () => {
+    const p = plan('enOut', exam('2025_train_en:Q6'));
+    const f = fills(p);
+    assert.deepEqual([f.enV1, f.enV2, f.enY1], [0, 28, 130]);
+    assert.ok(p.clearIds.includes('enW'));
+    const g = fills(plan('enOut', 'A 70 kg diver starts at rest and lands 12 metres below with a speed of 14 m/s at impact. How much energy was lost to air resistance?'));
+    assert.deepEqual([g.enV2, g.enY1], [14, 12]);
+  });
+});
+
+test.describe('farOut: B0 (c + ωt) is a linear field, not an AC generator', () => {
+  test('202512 Q23', () => {
+    const p = plan('farOut', exam('202512:Q23'));
+    assert.equal(sels(p).farMode, 'lin');
+    assert.deepEqual(fills(p), { farB: 0.21, farL: 0.1, farR: 0.035, farV: 6 });
+  });
+  test('reworded', () => {
+    const p = plan('farOut', 'A square loop of side 25 cm and resistance 2.0 Ω lies in a field B(t) = (0.50 T)(1 + ω t) with ω = 4.0 s^-1. Find the current.');
+    assert.equal(sels(p).farMode, 'lin');
+    assert.deepEqual(fills(p), { farB: 0.5, farL: 0.25, farR: 2, farV: 4 });
+  });
+});
+
+test.describe('engOut: work used, heat removed and K_P', () => {
+  test('freezer: uses 60 W, cools at 192 W; "compared to Carnot" does not force reversibility (202412 Q13)', () => {
+    const p = plan('engOut', exam('202412:Q13'));
+    const f = fills(p);
+    assert.deepEqual([f.engW, f.engQc], [60, 192]);
+    assert.equal(p.checks.length, 0);
+  });
+  test('reworded fridge', () => {
+    const f = fills(plan('engOut', 'A fridge at 4 °C in a 21 °C room consumes 80 W and cools with 200 W. How efficient is it relative to a Carnot fridge?'));
+    assert.deepEqual([f.engW, f.engQc], [80, 200]);
+  });
+  test('a given K_P stays K_P even though K_R is asked (202412 Q17)', () => {
+    assert.equal(sels(plan('engOut', exam('202412:Q17'))).engMetricType, 'kp');
+    const p = plan('engOut', 'A heat pump with K_P = 5.1 is used as a freezer. What is its K_R?');
+    assert.equal(sels(p).engMetricType, 'kp');
+    assert.equal(fills(p).engKp, 5.1);
+  });
+});
+
+test.describe('entOut: isothermal compression is negative Q', () => {
+  test('no number: Q is left blank, not the example +1 (202412 Q18)', () => {
+    assert.ok(plan('entOut', exam('202412:Q18')).clearIds.includes('entA'));
+  });
+  test('work done on the gas (2025 training Q14) and reworded', () => {
+    assert.equal(fills(plan('entOut', exam('2025_train_en:Q14'))).entA, -560);
+    assert.equal(fills(plan('entOut', 'A gas is compressed at a constant temperature of 50 °C and gives off 900 J of heat. What is the entropy change of the gas?')).entA, -900);
+    assert.equal(fills(plan('entOut', 'A gas expands at a constant temperature of 50 °C while absorbing 900 J of heat. What is the entropy change of the gas?')).entA, 900);
+  });
+});
+
+test.describe('meetOut: dropped body meets a thrown one', () => {
+  const check = (q, v, h) => {
+    const f = fills(plan('meetOut', q));
+    assert.deepEqual([f.m1X0, f.m1V0, f.m2X0, f.m2V0], [0, v, h, 0]);
+    assert.ok(f.m1A < 0 && f.m1A === f.m2A);
+  };
+  test('202506 Q4 and reworded', () => {
+    check(exam('202506:Q4'), 50, 100);
+    check('A stone is dropped from a 45 m tower while at the same instant a ball is thrown straight up from the ground at 18 m/s. When do they meet?', 18, 45);
+  });
+  test('two heights: nothing is guessed', () => {
+    assert.equal(plan('meetOut', 'A stone is dropped from 45 m while a ball is thrown straight up from a 2 m ledge at 18 m/s. When do they meet?').filledCount, 0);
+  });
+});
+
+test.describe('srOut: product masses come from the named particles', () => {
+  test('D-T fusion (202506 Q12)', () => {
+    const f = fills(plan('srOut', exam('202506:Q12')));
+    assert.deepEqual([f.srMA, f.srMB], [4, 1]);
+  });
+  test('reworded alpha decay with a named parent and daughter', () => {
+    const f = fills(plan('srOut', 'Polonium-210 decays into lead-206 and an alpha particle, releasing 5.4 MeV. How much kinetic energy does the alpha particle get?'));
+    assert.deepEqual([f.srMA, f.srMB], [4, 206]);
+  });
+});
+
+test.describe('calOut: bringing to the boil is not boiling away', () => {
+  test('202506 Q14 and reworded', () => {
+    assert.equal(sels(plan('calOut', exam('202506:Q14'))).calPhase, 'auto');
+    const p = plan('calOut', 'A 2000 W kettle holds 1.2 kg of water at 10 °C. How long until it boils?');
+    assert.equal(sels(p).calPhase, 'auto');
+    assert.equal(fills(p).calT2, 100);
+  });
+  test('boil away / evaporate adds the vaporisation heat', () => {
+    assert.equal(sels(plan('calOut', 'How long does a 2000 W plate take to boil away 0.3 kg of water at 100 °C?')).calPhase, 'boil');
+    assert.equal(sels(plan('calOut', 'A 500 W heater must evaporate 0.2 kg of water starting at 20 °C. How long?')).calPhase, 'boil');
+  });
+});
+
+test.describe('lists of numbers', () => {
+  test('statOut: series and the new value (202506 Q2) and reworded', () => {
+    assert.deepEqual(texts(plan('statOut', exam('202506:Q2'))), { statData: '20.1, 20.2, 20.5, 19.8', statNew: '20.6' });
+    assert.equal(texts(plan('statOut', 'Earlier lengths were 5.1 cm, 5.3 cm, 5.2 cm and 5.4 cm.')).statData, '5.1, 5.3, 5.2, 5.4');
+  });
+  test('fitOut: np.array and bracket lists (202506 Q3)', () => {
+    assert.deepEqual(texts(plan('fitOut', exam('202506:Q3'))), { fitX: '1.2, 1.5, 2.2, 2.4, 3.4', fitY: '2.56, 2.29, 1.89, 1.81, 1.52' });
+    assert.deepEqual(texts(plan('fitOut', 'x = [1, 2, 3] and y = [2, 4.1, 5.9]. Fit a line.')), { fitX: '1, 2, 3', fitY: '2, 4.1, 5.9' });
+  });
+  for (const [name, q, v, a] of [
+    ['2025 training Q4', exam('2025_train_en:Q4'), '10, 11, 12', '40, 50, 60'],
+    ['202405 Q5', exam('202405:Q5'), '10, 11, 12', '40, 50, 60'],
+    ['reworded', 'A ball is launched at 15 or 18 m/s at angles of 30°, 45° and 70°. Which lands farthest?', '15, 18', '30, 45, 70'],
+  ]) {
+    test(`projectile lists go to projFamOut, projOut takes none (${name})`, () => {
+      assert.deepEqual(texts(plan('projFamOut', q)), { projMultiV0: v, projMultiAng: a });
+      const p = plan('projOut', q);
+      assert.equal(fills(p).projV0, undefined);
+      assert.equal(fills(p).projAng, undefined);
+      assert.ok(p.clearIds.includes('projV0') && p.clearIds.includes('projAng'));
+      // the search box drops line breaks: figure notes must still be skipped
+      assert.deepEqual(fills(plan('projOut', q.replace(/\n+/g, ' '))), {});
+    });
+  }
+});
+
+test.describe('wording -> field', () => {
+  test('"8500 times the acceleration of gravity" is a_c in g (202506 Q7)', () => {
+    for (const [q, n] of [[exam('202506:Q7'), 8500], ['A rotor spins at 3000 rpm and gives 450 times the acceleration of gravity. Radius?', 450], ['A rotor spins at 3000 rpm with a centripetal acceleration of 450 g. Radius?', 450]]) {
+      const p = plan('circOut', q);
+      assert.equal(fills(p).circAc, n);
+      assert.equal(p.fills.find(f => f.id === 'circAc').unitSelectVal, 'g');
+    }
+  });
+  test('velocity-time graph selects v(t) and drops the example vertices', () => {
+    for (const q of [exam('2025_train_en:Q3'), exam('202405:Q3'), 'The graph shows velocity versus time for a cart starting at x = 3 m. Where is it after 6 s?']) {
+      const p = plan('graphOut', q);
+      assert.equal(sels(p).graphMode, 'vt');
+      assert.ok(p.clearIds.includes('graphPts'));
+    }
+  });
+  test('"kinematic friction coefficient … is" fills μk at constant speed (2025 training Q8)', () => {
+    const f = fills(plan('incOut', exam('2025_train_en:Q8')));
+    assert.deepEqual([f.incMuk, f.incTargetA, f.incAng], [0.1, 0, 21.3]);
+    assert.equal(fills(plan('incOut', 'A sled slides at constant speed down a 15° slope. The kinetic coefficient of friction between sled and snow is 0.05.')).incMuk, 0.05);
+  });
+  test('rope angle on a level floor is φ, not the incline (201705 Q4)', () => {
+    for (const [q, force, phi] of [[exam('201705_en:Q4'), 105, 30], ['A crate of 40 kg is pulled along a level floor by a rope with 150 N at 25° above the horizontal.', 150, 25]]) {
+      const p = plan('incOut', q);
+      const f = fills(p);
+      assert.deepEqual([f.incAng, f.incPhi, f.incF], [0, phi, force]);
+      assert.equal(sels(p).incFMode, 'custom');
+    }
+  });
+  test('asked μ selects mode mu; frictionless pulleys do not zero the table (2025 training Q9)', () => {
+    for (const q of [exam('2025_train_en:Q9'), 'Two 8 kg boxes on rough tables hang a 3 kg mass on frictionless pulleys, moving at constant speed. Determine the coefficient of friction.']) {
+      const p = plan('mpOut', q);
+      assert.equal(sels(p).mpMode, 'mu');
+      assert.equal(fills(p).mpMu, undefined);
+    }
+  });
+  test('rough table with a frictionless pulley never sets μ = 0 (202412 Q5)', () => {
+    for (const q of [exam('202412:Q5'), 'A 3 kg block on a rough table is tied over a frictionless pulley to a 1 kg mass. Sketch a(t).']) {
+      const f = fills(plan('dgPulOut', q));
+      assert.equal(f.dgPulMuk, undefined);
+      assert.equal(f.dgPulMus, undefined);
+    }
+  });
+  test('"same mass" (2025 training Q11)', () => {
+    assert.equal(fills(plan('hrOut', exam('2025_train_en:Q11'))).hrM, 1);
+    assert.equal(fills(plan('hrOut', 'A 2.5 kg block drives a cylinder with the same mass as the block, radius 5 cm.')).hrM, 2.5);
+  });
+  test('the box-exit mass field is in u (2025 training Q20)', () => {
+    assert.equal(fills(plan('dgBoxOut', exam('2025_train_en:Q20'))).dgBoxM, 35);
+    assert.equal(fills(plan('dgBoxOut', 'A sodium ion of mass 23 u enters a 0.5 T field at 3.0e4 m/s.')).dgBoxM, 23);
+  });
+  test('a rod length is not a diameter when the area is given (201705 Q13)', () => {
+    assert.equal(fills(plan('htOut', exam('201705_en:Q13'))).htDiam, undefined);
+    assert.equal(fills(plan('htOut', 'A 1.5 m steel bar with cross section area 3 cm^2 connects 100 °C and 0 °C, k = 50 W/(m·K).')).htDiam, undefined);
+  });
+  test('grOut takes no drop height, fall time or hole radius', () => {
+    const f = fills(plan('grOut', exam('201705_en:Q3')));
+    assert.deepEqual(Object.keys(f), ['grM']);
+    const hole = fills(plan('grOut', 'Water leaves a barrel through a hole with a radius of 0.70 cm. How high does the water stand?'));
+    assert.equal(hole.grR, undefined);
+    assert.equal(fills(plan('grOut', 'A satellite has an orbital period of 100 min around a planet of mass 6e24 kg.')).grT, 100);
+  });
+  test('rcOut: the speed after the collision is not ω0, the bullet is the particle (201705 Q10)', () => {
+    for (const q of [exam('201705_en:Q10'), 'A disc of mass 20 kg and radius 0.30 m is hit by a bullet of mass 0.02 kg. After the collision the angular velocity is 0.8 rad/s. Find the bullet speed.']) {
+      const f = fills(plan('rcOut', q));
+      assert.equal(f.rcW0, undefined);
+      assert.equal(f.rcMtot, undefined);
+      assert.ok(f.rcM < 1);
+    }
+  });
+  test('a symbolic speed never becomes 0 (201708 Q3)', () => {
+    assert.equal(fills(plan('projOut', exam('201708_en:Q3'))).projV0, undefined);
+    assert.equal(fills(plan('projOut', 'A crate is dropped from a helicopter flying horizontally with speed v at height H. Where does it land?')).projV0, undefined);
+  });
+  test('stacked boxes: three blocks, force on the middle one (202405 Q8)', () => {
+    const s = sels(plan('stkOut', exam('202405:Q8')));
+    assert.deepEqual([s.stkCount, s.stkWhich], ['3', 'middle']);
+  });
+});
+
+test.describe('bilingual paste states every number twice', () => {
+  // A text input turns the line breaks of a paste into spaces
+  const FLAT = '*Spørgsmål/Question 7. SINGLE ANSWER*  Et legeme starter fra hvile og har i 2.00 s en acceleration på 3.00 m/s^2.  A body starts from rest and has an acceleration of 3.00 m/s^2 for 2.00 s.  Hvor langt bevæger det sig?  How far does it move?  - A) 0.75 m - B) 1.00 m - C) 6.00 m';
+  test('on one line the English sentences are kept, not only the last one', () => {
+    assert.equal(QRP.prepStem(FLAT), 'A body starts from rest and has an acceleration of 3.00 m/s^2 for 2.00 s. How far does it move?');
+    const f = fills(plan('suvOut', FLAT));
+    assert.deepEqual([f.suvV0, f.suvA, f.suvT], [0, 3, 2]);
+  });
+  test('a short Danish sentence does not put the final temperature first (202512 Q11)', () => {
+    const f = fills(plan('cgOut', 'I lufthavnen, hvor trykket er p = 1.0 atm, køber du en snack med temperaturen T = 10 °C i en lukket pose med volumen V = 250 mL. Senere har posen udvidet sit volumen til V = 350 mL. Du registrerer, at temperaturen i kabinen er T = 22 °C. Hvad er trykket i kabinen?  At the airport, where the pressure is p = 1.0 atm, you buy a snack with a temperature of T = 10 °C in a sealed bag with a volume of V = 250 mL. Later the bag has expanded to a volume of V = 350 mL. You note that the temperature in the cabin is T = 22 °C. What is the pressure in the cabin?'));
+    assert.deepEqual([f.cgT1, f.cgT2], [10, 22]);
+  });
+  test('a Danish sentence with a number the English half lacks is kept', () => {
+    assert.match(QRP.prepStem('Kassen har massen 7.0 kg og står på et bord. The box is on a table and is at rest.'), /7\.0 kg/);
+  });
+
+  test('freezing water ends at 0 °C, not at the repeated start temperature (202512 Q10)', () => {
+    const p = plan('calOut', 'Et køleskab (fryser) kører med en effekt P = 150 W og har en K_R = COP = 2.50. A refrigerator (freezer) operates at a power P = 150 W and has a K_R = COP = 2.50. Hvor lang tid tager det at fryse 1.00 liter vand fra T = 20.0 °C? How long does it take to completely freeze 1.00 liter of water from T = 20.0 °C?');
+    const f = fills(p);
+    assert.equal(f.calT1, 20);
+    assert.equal(f.calT2, 0);
+    assert.equal(sels(p).calPhase, 'freeze');
+  });
+
+  test('rolling up a hill: the height is y₂ and nothing lands in x₁ (202512 Q8)', () => {
+    const p = plan('enOut', 'En cyklist kører med 45.0 km/h. Cyklen ruller herefter op ad en bakke, hvor farten er 30.0 km/h. Højdeforskellen mellem de to positioner er 5.00 m. A cyclist is driving at 45.0 km/h. The bike then rolls up a hill, where the speed is 30.0 km/h. The difference in altitude between the two positions is 5.00 m. The mass is 70.0 kg. What is the work the wind has done?');
+    const f = fills(p);
+    assert.ok(p.clearIds.includes('enW'));
+    assert.equal(f.enY1, 0);
+    assert.equal(f.enY2, 5);
+    assert.equal(f.enX1, undefined);
+  });
+});
+
+test.describe('banner labels', () => {
+  test('a short symbol from the label, else the label text', () => {
+    assert.equal(QRP.shortFieldLabel('Static $\\mu_s$'), 'μ_s');
+    assert.equal(QRP.shortFieldLabel('Obj 1: $x_{10}$ '), 'x₁₀');
+    assert.equal(QRP.shortFieldLabel('Each box $M$ '), 'M');
+    assert.equal(QRP.shortFieldLabel('$|\\,Q_H\\,|$ (hot side)'), 'Q_H');
+    assert.equal(QRP.shortFieldLabel('Vertices: one t, y per line (x)'), 'Vertices');
+  });
+  test('long lists are cut at six', () => {
+    assert.equal(QRP.labelList(['a', 'b', 'a', 'c', 'd', 'e', 'f', 'g', 'h']), 'a, b, c, d, e, f, +2 more');
+  });
+});

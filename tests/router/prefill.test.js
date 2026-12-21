@@ -214,7 +214,7 @@ test.describe('prefill smoke: quantity extraction & unit conversion', () => {
 
     // calOut boiling kettle -> calPhase=boil, calCop=1, calT2=100
     const pBoil = QRP.planPrefill('Boil 0.5 L of water from 20 °C with a 1500 W kettle.', BY_KEY.get('calOut'));
-    assert.equal(selMap(pBoil).get('calPhase'), 'boil');
+    assert.equal(selMap(pBoil).get('calPhase'), 'auto'); // to the boil, not boiled away
     assert.equal(fillMap(pBoil).get('calCop').numValue, 1);
     assert.equal(fillMap(pBoil).get('calT2').numValue, 100);
 
@@ -423,7 +423,7 @@ test.describe('past exam prefill verification (dev.json)', () => {
     assert.equal(fm.has('engQc'), false, 'must not leak Danish option G) |Q_c| = 20 kJ');
   });
 
-  test('Dec 2025 Q7 (suvOut — Airbus A330: v0=0, v=280 km/h, m=242 t, F=200 kN)', () => {
+  test('Dec 2025 Q7 (suvOut — Airbus A330: v0=0, v=280 km/h, m=242 t, F=2×200 kN)', () => {
     const q = getExam('202512:Q7');
     const plan = QRP.planPrefill(q.text, BY_KEY.get('suvOut'));
     assert.equal(plan.filledCount, 4);
@@ -432,7 +432,7 @@ test.describe('past exam prefill verification (dev.json)', () => {
     assert.equal(fm.get('suvV').numValue, 280);
     assert.equal(fm.get('suvV').unitSelectId, 'suvVu');
     assert.equal(fm.get('suvM').numValue, 242);
-    assert.equal(fm.get('suvF').numValue, 200);
+    assert.equal(fm.get('suvF').numValue, 400); // 2 engines, each 200 kN
   });
 
   test('Training 2025 Q2 (suvOut — Braking: v0=220 km/h, v=0, t=4.6 s)', () => {
@@ -446,15 +446,15 @@ test.describe('past exam prefill verification (dev.json)', () => {
     assert.equal(fm.get('suvT').numValue, 4.6);
   });
 
-  test('Training 2025 Q9 (mpOut — Movable Pulley: M=10 kg, m=2 kg, μ_k=0, a=0)', () => {
+  test('Training 2025 Q9 (mpOut — Movable Pulley: M=10 kg, m=2 kg, solve for μ, a=0)', () => {
     const q = getExam('2025_train_en:Q9');
     const plan = QRP.planPrefill(q.text, BY_KEY.get('mpOut'));
-    assert.equal(plan.filledCount, 4);
-    assert.equal(plan.totalVars, 4);
+    assert.equal(plan.filledCount, 3);
+    assert.equal(selMap(plan).get('mpMode'), 'mu');
     const fm = fillMap(plan);
     assert.equal(fm.get('mpM').numValue, 10);
     assert.equal(fm.get('mpm').numValue, 2);
-    assert.equal(fm.get('mpMu').numValue, 0);
+    assert.equal(fm.has('mpMu'), false); // μ is the unknown; "frictionless pulleys" is not the table
     assert.equal(fm.get('mpA').numValue, 0);
   });
 

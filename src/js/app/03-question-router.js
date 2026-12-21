@@ -1208,6 +1208,14 @@ const QR = (() => {
       }
     }
 
+    // Stacked blocks have their own solver; the free-body sketch only draws a single block
+    if (q.phrases.has('ph_stacked') && key === 'stkOut') m *= 1.08;
+    // "an acceleration ... for 1 s, then ... acceleration": piecewise a(t), not one SUVAT interval
+    if (/acceleration[\s\S]{0,80}\b(?:then|derefter|thereafter|afterwards)\b[\s\S]{0,60}acceleration/.test(q.normBody)) {
+      if (key === 'graphOut') m *= 1.3;
+      if (key === 'suvOut') m *= 0.85;
+    }
+
     // 6b. Ideal-gas sub-calculator triangle (igOut vs cgOut vs ktOut/tgOut)
     if (q.phrases.has('ph_idealgas') || q.phrases.has('ph_kinetic')) {
       const twoState = q.eqs.has('eq_two_state') || /\b(?:initial|final|before|after|later|heated|cooled|expanded|compressed|state\s*2)\b/.test(q.normBody);
@@ -1587,7 +1595,8 @@ const QRUI = (() => {
     $('searchResults').classList.remove('open');
     if (t.pane) openDiagram(t.pane); else switchMod(t.mod);
     if (REVEAL[t.key]) REVEAL[t.key]();
-    if (plan && typeof QRPrefill !== 'undefined' && (plan.filledCount > 0 || plan.gravity != null || (plan.selects && plan.selects.length > 0))) {
+    // Also when nothing was read: the banner must say the card shows example numbers
+    if (plan && typeof QRPrefill !== 'undefined') {
       QRPrefill.applyPrefill(t, plan);
     }
     const anchor = t.sub ? t.els[0] : t.card;
