@@ -151,7 +151,11 @@ function calcPulley() {
     if (!isNum(m1) || !isNum(m2) || m1 < 0 || m2 < 0) { setOut('pulOut', 'Enter non-negative masses M_cab and m_person.', 'err'); return; }
     const T1 = (m1 + m2) * (g + a), T2 = (m1 + 2 * m2) * (g + a), N = m2 * (g + a);
     const aDir = a > 0 ? 'upward' : a < 0 ? 'downward' : 'zero';
+    // Symbolic answers (|a| = a): exam questions often give only letters M, m, a
+    const ga = sense === 'const' ? 'g' : (a >= 0 ? '(g+a)' : '(g-a)');
     const rows = [
+      ['Symbolic ($a = |a|$, ' + (sense === 'const' ? 'constant speed' : `${dir === 'up' ? 'up' : 'down'} & ${sense === 'speed' ? 'speeding up' : 'slowing down'}`) + ')',
+        `$T_1 = (M+m)${ga}$<br>$T_2 = (M+2m)${ga}$<br>$T_2 - T_1 = m${ga}$<br>$N = m${ga}$`, true],
       ['Acceleration $a$ (+ up)', `${fmt(a)} m/s² (${aDir}${p3 < 0 ? '; |a| used' : ''})`],
       ['Cable tension $T = (M+m)(g+a)$', `${fmt(T1)} N`, true],
       ['Normal force on person $N = m(g+a)$', `${fmt(N)} N (scale reads ${fmt(N / g, 4)} kg)`],
