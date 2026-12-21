@@ -1579,6 +1579,71 @@ const QRPrefill = (() => {
     return null;
   }
 
+  // ---- Natural scales (dimScaleOut): named quantities -> base-variable aliases, asked scale -> target ----
+  // Aliases are the solver's DIM_DICT keys; order follows the question.
+  const SCALE_VARS = [
+    [/\b(?:gravitational\s+acceleration|acceleration\s+(?:due\s+to|of)\s+gravity|tyngdeacceleration\w*)\b/, 'g'],
+    [/\b(?:linear\s+drag\s+(?:coefficient|constant)|drag\s+coefficient\s+k(?:_?lin)?)\b/, 'k_lin'],
+    [/\b(?:spring\s+constant|fjederkonstant\w*)\b/, 'k'],
+    [/\b(?:speed\s+of\s+light)\b/, 'c'],
+    [/\b(?:speed|velocity|fart|hastighed)\b/, 'v'],
+    [/\b(?:acceleration)\b/, 'a'],
+    [/\b(?:mass|masse)\b/, 'm'],
+    [/\b(?:length|height|radius|distance|længde|laengde|højde|hoejde)\b/, 'l'],
+    [/\b(?:density|densitet)\b/, 'rho'],
+    [/\b(?:viscosity|viskositet)\b/, 'eta'],
+    [/\b(?:angular\s+(?:frequency|velocity|speed)|vinkelhastighed)\b/, 'omega'],
+    [/\b(?:frequency|frekvens)\b/, 'f'],
+    [/\b(?:gravitational\s+constant)\b/, 'G'],
+    [/\b(?:permeability|mu_?0)\b/, 'mu0'],
+    [/\b(?:permittivity|eps(?:ilon)?_?0)\b/, 'eps0'],
+    [/\b(?:current|strøm)\b/, 'I'],
+    [/\b(?:charge|ladning)\b/, 'q'],
+    [/\b(?:force|kraft)\b/, 'F'],
+    [/\b(?:energy|energi)\b/, 'E_en'],
+    [/\b(?:power|effekt)\b/, 'P'],
+    [/\b(?:pressure|tryk)\b/, 'p'],
+    [/\b(?:magnetic\s+field|magnetfelt)\b/, 'B'],
+  ];
+  const SCALE_TARGETS = [
+    [/\btime\b|\btids?\b|\btidsskala\b/, '0,0,1,0', 'Time [T]'], [/\blength\b|\blængde\w*|\blaengde\w*/, '0,1,0,0', 'Length [L]'],
+    [/\bmass\b|\bmasse\b/, '1,0,0,0', 'Mass [M]'], [/\b(?:speed|velocity)\b/, '0,1,-1,0', 'Velocity [L·T⁻¹]'],
+    [/\bforce\b/, '1,1,-2,0', 'Force [M·L·T⁻²]'], [/\benergy\b/, '1,2,-2,0', 'Energy [M·L²·T⁻²]'],
+    [/\bmagnetic\s+field\b/, '1,0,-2,-1', 'Magnetic Field [M·T⁻²·I⁻¹]'], [/\bcurrent\b/, '0,0,0,1', 'Current [I]'],
+  ];
+  function planNaturalScalePrefill(rawQuestion, card) {
+    const empty = { key: card.key, fills: [], textFills: [], selects: [], clearIds: [], filledCount: 0, totalVars: 2, summary: '' };
+    const low = prepStem(rawQuestion).toLowerCase();
+    // The asked scale: "natural time and length scales", "natural scale for time", "a time scale"
+    const askM = low.match(/\b(?:natural|characteristic|naturlige?|karakteristiske?)\s+((?:[a-zæø]+\s*(?:,|and|or|og|eller)?\s*){1,4})scales?\b/) ||
+      low.match(/\b((?:[a-zæø]+\s*(?:,|and|or|og|eller)?\s*){1,3})scales?\b/) || low.match(/\bscales?\s+(?:for|of)\s+((?:[a-zæø]+\s*(?:,|and|or|og|eller)?\s*){1,4})/);
+    const askText = askM ? askM[1] : '';
+    // Variables are named in the setup; the ask sentence's dimension words must not become variables
+    const setup = askM ? low.slice(0, askM.index) : low;
+    const hits = [];
+    for (const [re, alias] of SCALE_VARS) {
+      const g = new RegExp(re.source, 'g');
+      let m;
+      while ((m = g.exec(setup)) !== null) {
+        if (hits.some(h => m.index < h.end && m.index + m[0].length > h.start)) continue;
+        hits.push({ alias, start: m.index, end: m.index + m[0].length });
+      }
+    }
+    // Bare symbols for the two unambiguous ones: "g = 9.82", ", v," (m / l would also match units)
+    for (const m of setup.matchAll(/(?:^|[\s(,;])([gv])\s*(?:=|≈|,|\)|\s+(?:and|og)\b)/g)) {
+      const at = m.index + m[0].indexOf(m[1]);
+      if (!hits.some(h => h.alias === m[1])) hits.push({ alias: m[1], start: at, end: at + 1 });
+    }
+    const aliases = [...new Set(hits.sort((a, b) => a.start - b.start).map(h => h.alias))];
+    if (aliases.length < 2 || aliases.length > 4) return empty;
+    const textFills = [{ id: 'dimBases', label: 'Base vars', value: aliases.join(', ') }];
+    const selects = [];
+    const tgt = SCALE_TARGETS.find(([re]) => re.test(askText));
+    if (tgt) selects.push({ id: 'dimTarget', value: tgt[1], label: tgt[2] });
+    const summary = `bases = ${aliases.join(', ')}` + (tgt ? `, target = ${tgt[2]}` : '');
+    return { key: card.key, fills: [], textFills, selects, clearIds: [], filledCount: 1 + (tgt ? 1 : 0), totalVars: 2, summary };
+  }
+
   // ---- Stage 3: Plan prefill for (question, card) — pure, deterministic, Node-testable ----
   function planPrefill(rawQuestion, card) {
     if (!card) {
@@ -1586,6 +1651,9 @@ const QRPrefill = (() => {
     }
     if (card.key === 'errOut' || card.key === 'cmpOut') {
       return planUncertaintyPrefill(rawQuestion, card);
+    }
+    if (card.key === 'dimScaleOut') {
+      return planNaturalScalePrefill(rawQuestion, card);
     }
     if (!Array.isArray(card.fields) || !card.fields.length) {
       return { key: card.key, fills: [], textFills: [], selects: [], clearIds: [], filledCount: 0, totalVars: 0, summary: '' };

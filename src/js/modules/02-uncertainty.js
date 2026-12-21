@@ -496,10 +496,32 @@ function calcNaturalScale() {
     return;
   }
 
-  // Search all k-row subsets among all 4 dimensions [M, L, T, I] and verify ALL 4 rows
-  const subsets = rowSubsets(4, bases.length);
-  let sol = null, usedRows = null;
-  for (const rows of subsets) {
+  const dimNames = ['M', 'L', 'T', 'I'];
+  const res = solveNaturalScale(target, cols);
+  // Every base-dimension scale these variables can form, so "time OR length" questions show all answers at once
+  const others = [['Mass', [1, 0, 0, 0]], ['Length', [0, 1, 0, 0]], ['Time', [0, 0, 1, 0]], ['Current', [0, 0, 0, 1]]]
+    .map(([name, dim]) => ({ name, dim, r: solveNaturalScale(dim, cols) }))
+    .filter(o => o.r && !o.dim.every((x, i) => x === target[i]));
+  const otherRows = others.map(o => [`Natural ${o.name} scale [${dimNames[o.dim.indexOf(1)]}]`, `$${scaleTex(bases, o.r.sol)}$ &nbsp;<span style="color:var(--ink-muted)">(${scaleAscii(bases, o.r.sol)})</span>`, true]);
+  if (!res) {
+    const msg = 'Target dimension cannot be formed uniquely from these base variables in [M, L, T, I].';
+    if (otherRows.length) setOut('dimScaleOut', `<div style="margin-bottom:8px">${msg}</div>` + resGrid(otherRows), 'err');
+    else setOut('dimScaleOut', msg, 'err');
+    return;
+  }
+  const { sol, usedRows } = res;
+  const expStr = bases.map((b, i) => `${b}: ${fmt(sol[i], 3)}`).join(', ');
+  const rowStr = usedRows.map(r => dimNames[r]).join(', ');
+  setOut('dimScaleOut', resGrid([
+    ['Natural Scale Expression', `$${scaleTex(bases, sol)}$ &nbsp;<span style="color:var(--ink-muted)">(${scaleAscii(bases, sol)})</span>`, true],
+    ['Exponents & Basis Rows', `${expStr}  (rows: [${rowStr}])`],
+    ...otherRows
+  ]), 'ok');
+}
+
+// Solve Π base_j^{x_j} = target in [M, L, T, I]: try every k-row subset, then verify ALL 4 rows
+function solveNaturalScale(target, cols) {
+  for (const rows of rowSubsets(4, cols.length)) {
     const A = rows.map(r => cols.map(c => c[r]));
     const b = rows.map(r => target[r]);
     const s = solveLinear3(A, b);
@@ -510,16 +532,28 @@ function calcNaturalScale() {
       for (let j = 0; j < cols.length; j++) lhs += cols[j][r] * s[j];
       if (Math.abs(lhs - target[r]) > 1e-9) { ok = false; break; }
     }
-    if (ok) { sol = s; usedRows = rows; break; }
+    if (ok) return { sol: s, usedRows: rows };
   }
-  if (!sol) { setOut('dimScaleOut', 'Target dimension cannot be formed uniquely from these base variables in [M, L, T, I].', 'err'); return; }
-  const dimNames = ['M', 'L', 'T', 'I'];
-  const expr = bases.map((b, i) => Math.abs(sol[i]) < 1e-9 ? '' : (Math.abs(sol[i] - 1) < 1e-9 ? b : `${b}^(${fmt(sol[i], 3)})`)).filter(Boolean).join(' · ') || '1';
-  const expStr = bases.map((b, i) => `${b}: ${fmt(sol[i], 3)}`).join(', ');
-  const rowStr = usedRows.map(r => dimNames[r]).join(', ');
-  setOut('dimScaleOut', resGrid([
-    ['Natural Scale Expression', expr, true],
-    ['Exponents & Basis Rows', `${expStr}  (rows: [${rowStr}])`]
-  ]), 'ok');
+  return null;
+}
+
+// v^2 · g^-1 -> "v^(2) · g^(-1)" (plain) and "\frac{v^{2}}{g}" (KaTeX)
+function scaleAscii(bases, sol) {
+  return bases.map((b, i) => Math.abs(sol[i]) < 1e-9 ? '' : (Math.abs(sol[i] - 1) < 1e-9 ? b : `${b}^(${fmt(sol[i], 3)})`)).filter(Boolean).join(' · ') || '1';
+}
+function scaleTex(bases, sol) {
+  const sym = b => b.replace(/^([A-Za-z]+)_([A-Za-z0-9]+)$/, (_, s, sub) => `${s}_{\\text{${sub}}}`)
+    .replace(/^(mu|eps|rho|tau|omega|eta|sigma|Phi)(0?)/, (_, g, z) => `\\${g === 'eps' ? 'varepsilon' : g}${z ? '_0' : ''}`);
+  const pw = (b, e) => {
+    const a = Math.abs(e);
+    if (Math.abs(a - 1) < 1e-9) return sym(b);
+    if (Math.abs(a - 0.5) < 1e-9) return `\\sqrt{${sym(b)}}`;
+    const frac = [2, 3, 4].map(d => [Math.round(a * d), d]).find(([n, d]) => Math.abs(n / d - a) < 1e-9 && n % d !== 0);
+    return `${sym(b)}^{${frac ? `${frac[0]}/${frac[1]}` : fmt(a, 3)}}`;
+  };
+  const num = [], den = [];
+  bases.forEach((b, i) => { if (Math.abs(sol[i]) > 1e-9) (sol[i] > 0 ? num : den).push(pw(b, sol[i])); });
+  const n = num.join(' ') || '1';
+  return den.length ? `\\dfrac{${n}}{${den.join(' ')}}` : n;
 }
 
