@@ -302,6 +302,7 @@ def main() -> int:
         args.output.write_text(out + "\n", encoding="utf-8")
         print(f"[extract_cards] {len(docs)} {'ids' if args.out_ids else 'sections'} → {args.output}", file=sys.stderr)
     else:
+        sys.stdout.reconfigure(encoding="utf-8")  # Windows defaults to cp1252
         sys.stdout.write(out + "\n")
     return 0
 
