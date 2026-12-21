@@ -29,7 +29,7 @@ final score = BM25F score (normalised, top = 1) + fuse · ln(p_model(card) + 1e-
 | `syn4.json` | contrastive: questions for card A worded like card B, for 48 confusable pairs |
 | `syn5.json` | contrastive round 2: 60 pairs the round-4 model still confused, incl. statement lists, multi-part problems and terse queries |
 | `syn6.json` | hand-written questions for cards added after the generated sets (20 for `hcOut`: heating/cooling curves, EN/DA, MCQ, statements, short, conceptual) |
-| `syn7.json` | 180 questions for the 8 gap-solver cards (EN/DA, same styles) plus 10 contrastive ones for their neighbours, written by a Sonnet agent from the card code only |
+| `syn7.json` | 170 questions for the 8 gap-solver cards (EN/DA, same styles) plus 10 contrastive ones for their neighbours, written by a Sonnet agent from the card code only |
 | `relabel.json` | consensus labels for the real dev questions (`suite\|id` → acceptable cards): the original label plus two blind Haiku labellers, majority vote. `exams` labels also apply to `stem_only`. |
 
 The real questions come from `tests/router/data/dev.json`, plus `tests/router/data/worksheets.json`
