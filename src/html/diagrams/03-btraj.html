@@ -60,6 +60,12 @@
               <hr style="border:none;border-top:1px solid var(--border);margin:10px 0" />
               <div style="font-size:12px;font-weight:700;margin-bottom:4px">Optional Rectangular B-Box Exit Calculator (Training 2025 Q20 Cl⁻)</div>
               <div class="form-grid">
+                <div class="field"><label>Charge <span class="unit">±1e, enters moving →</span></label>
+                  <select id="dgBoxQ" onchange="calcBBox()"><option value="neg" selected>Negative (−e, e.g. Cl⁻)</option><option value="pos">Positive (+e)</option></select>
+                </div>
+                <div class="field"><label>$B$ direction</label>
+                  <select id="dgBoxBd" onchange="calcBBox()"><option value="in" selected>INTO page (⊗)</option><option value="out">OUT of page (⊙)</option></select>
+                </div>
                 <div class="field"><label>Mass <span class="unit">u (Cl⁻=35.45)</span></label><input id="dgBoxM" type="number" step="any" value="35.45" /></div>
                 <div class="field"><label>Speed $v$ <span class="unit">m/s</span></label><input id="dgBoxV" type="number" step="any" value="2.76e4" /></div>
                 <div class="field"><label>$B$ field <span class="unit">T</span></label><input id="dgBoxB" type="number" step="any" value="1.0" /></div>
