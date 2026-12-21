@@ -51,6 +51,11 @@ const QRPrefill = (() => {
     const strip = sep => m => m.split(sep).join('');
     s = s.replace(new RegExp(GROUP('.') + String.raw`+(?=,\d)`, 'g'), strip('.')).replace(new RegExp(GROUP(',') + String.raw`+(?=\.\d)`, 'g'), strip(','));
     s = s.replace(new RegExp(GROUP('.') + '{2,}' + NOT_EXP, 'g'), strip('.')).replace(new RegExp(GROUP(',') + '{2,}' + NOT_EXP, 'g'), strip(','));
+    // "6.371 km" next to "6371 km": the same length, so the dot separates thousands (not "1.200 kg = 1200 g")
+    s = s.replace(new RegExp(GROUP('.') + NOT_EXP + String.raw`(?![.,]\d)(\s*)([a-zA-Zμ°]+)`, 'g'), (m, sp, unit) => {
+      const n = m.slice(0, m.length - sp.length - unit.length).replace('.', '');
+      return new RegExp(String.raw`(?<![\w.,])${n}\s*${unit}(?![\w.,]\w)(?!\w)`).test(s) ? n + sp + unit : m;
+    });
     const sign = decimalSign(s);
     if (sign === ',' && isDanish(s)) s = s.replace(new RegExp(GROUP('.') + NOT_EXP + String.raw`(?![.,]\d)`, 'g'), strip('.'));
     if (sign !== ',' && !isDanish(s)) s = s.replace(new RegExp(GROUP(',') + NOT_EXP + String.raw`(?![.,]\d)`, 'g'), strip(','));

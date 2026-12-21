@@ -42,6 +42,8 @@ test('thousands separators', () => {
     ['Der er 1.000.000 J og en masse på 3 kg', [['energy', 1e6], ['mass', 3]]],
     ['A 1,200 kg car moves at 25 m/s.', [['mass', 1200], ['vel', 25]]],
     ['A force of 12,000 N acts for 0.250 s', [['force', 12000], ['time', 0.25]]],
+    ['Jordens radius 6.371 km, masse 5,972e24 kg. Earth radius 6371 km, mass 5.972e24 kg.', [['pos', 6371000], ['mass', 5.972e24], ['pos', 6371000], ['mass', 5.972e24]]],
+    ['The mass is 1.200 kg, that is 1200 g.', [['mass', 1.2], ['mass', 1.2]]],
     // decimals with three digits stay decimals
     ['The mass is 1.000 kg and v = 2.000 m/s', [['mass', 1], ['vel', 2]]],
     ['Massen er 1.000 kg og farten 2.50 m/s', [['mass', 1], ['vel', 2.5]]],
