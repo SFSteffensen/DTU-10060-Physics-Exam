@@ -37,6 +37,10 @@ const QRPrefill = (() => {
     s = s.replace(/[\u{1D400}-\u{1D7FF}]/gu, c => c.normalize('NFKC'));
     s = s.replace(/[∘˚º]/g, '°');
     s = s.replace(/µ/g, 'μ').replace(/℃/g, '°C').replace(/Ω/g, 'Ω');
+    // KaTeX copy-paste writes a fraction as "denominator\nnumerator\n\u200b": drop coefficient-symbol ones
+    // ("2l / 3g" from 3g/(2l)) so "3g" is not read as 3 grams; unit fractions ("s\nm") have no digit and stay
+    s = s.replace(/(^|\n)[ \t]*(\d*[A-Za-zα-ωθ]{1,3})[ \t]*\n[ \t]*(\d*[A-Za-zα-ωθ]{1,3})[ \t]*\n[ \t]*\u200b[ \t]*(?=\n|$)/g,
+      (all, lead, a, b) => (/^\d/.test(a) || /^\d/.test(b) ? lead + ' ' : all));
     s = s.replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/g, '');
     s = s.replace(/[−–—]/g, '-').replace(/[×✕]/g, ' * ').replace(/[∗·⋅]/g, ' * ');
     // Convert ANY contiguous Unicode superscript run (e.g. 10⁻¹⁹, 10⁴, m⁻³, m²) to ^<ascii>
@@ -1644,16 +1648,95 @@ const QRPrefill = (() => {
     return { key: card.key, fills: [], textFills, selects, clearIds: [], filledCount: 1 + (tgt ? 1 : 0), totalVars: 2, summary };
   }
 
+  // ---- Physical pendulum (ppOut): shape -> I and d, so a ruler is not a 1 m simple pendulum ----
+  // Rod/ruler pivoted at one end: I = mL²/3, d = L/2. Bob on a string: I = mL², d = L.
+  // Mass cancels in T, so m = 1 kg when none is given. Returns null (generic path) when the period is given.
+  function planPhysPendPrefill(rawQuestion, card) {
+    const low = prepStem(rawQuestion).toLowerCase();
+    const rawLow = String(rawQuestion || '').toLowerCase();
+    const rod = /\b(?:ruler|rod|stick|met(?:er|re)\s*stick|bar|beam|lineal\w*|stang\w*|stok\w*)\b/.test(low) &&
+      (/\b(?:(?:at|about|around|through|from)\s+(?:one|its|the|an?)\s+(?:end|endpoint)|one\s+end|(?:i|om)\s+(?:den\s+)?ene\s+ende)\b/.test(low) ||
+       /3\s*g\s*\}?\s*(?:\/|\{)\s*\(?\s*2\s*l|2\s*l\s*\n\s*3\s*g/.test(rawLow));
+    const simple = !rod && (/\b(?:simple\s+pendulum|matematisk\s+pendul\w*|(?:pendulum\s+)?bob|point\s+mass)\b/.test(low) ||
+      (/\bpendul\w*/.test(low) && /\b(?:string|thread|cord|snor\w*|tråd\w*)\b/.test(low)));
+    if (!rod && !simple) return null;
+    const qs = extractQuantities(rawQuestion).filter(q => !q.isGravity);
+    if (qs.some(q => q.dim === 'time')) return null;
+    const lens = qs.filter(q => q.dim === 'pos');
+    if (lens.length !== 1) return null;
+    const L = lens[0].siVal;
+    if (!(L > 0)) return null;
+    const massQ = qs.find(q => q.dim === 'mass');
+    const m = massQ ? massQ.siVal : 1;
+    const angQ = qs.find(q => q.dim === 'angle');
+    const ang = angQ ? (angQ.rawUnit === 'rad' ? angQ.rawVal * 180 / Math.PI : angQ.siVal) : null;
+    const num = x => String(+x.toPrecision(10));
+    const I = rod ? m * L * L / 3 : m * L * L, d = rod ? L / 2 : L;
+    const how = rod ? 'rod about end' : 'point bob';
+    const F = (id, label, v, unit, dim, rawText, note, implicit) =>
+      ({ id, label, value: num(v), numValue: +num(v), unit, unitSelectId: null, unitSelectVal: null, dim, rawText, implicit, note, isOptExtra: id === 'ppAng' });
+    const fills = [
+      F('ppI', 'I', I, 'kg·m²', 'moi', rod ? 'mL²/3' : 'mL²', how, true),
+      F('ppM', 'm', m, 'kg', 'mass', massQ ? massQ.rawText : 'm = 1 kg (cancels)', massQ ? '' : 'cancels in T', !massQ),
+      F('ppD', 'd', d, 'm', 'pos', rod ? 'L/2' : 'L', how, true),
+    ];
+    if (ang != null && ang > 0 && ang < 180) fills.push(F('ppAng', 'θ0', ang, '°', 'angle', angQ.rawText, '', false));
+    const clearIds = ['ppT'].concat(ang != null ? [] : ['ppAng']);
+    const gravity = extractGravity(rawQuestion);
+    const parts = [rod ? `rod pivoted at end (L = ${num(L)} m): I = mL²/3 = ${num(I)} kg·m², d = L/2 = ${num(d)} m`
+      : `simple pendulum (L = ${num(L)} m): I = mL² = ${num(I)} kg·m², d = L = ${num(d)} m`,
+      massQ ? `m = ${num(m)} kg` : 'm = 1 kg (cancels)'];
+    if (ang != null) parts.push(`θ0 = ${num(ang)}°`);
+    if (gravity != null) parts.push(`g = ${gravity} m/s²`);
+    return { key: card.key, fills, textFills: [], selects: [], checks: [], clearIds, filledCount: fills.length, totalVars: 5,
+      summary: parts.join(', '), gravity, followUp: false };
+  }
+
+  // ---- Heating curve (hcOut): the curve is a figure. Fill only what the text states: corner points written
+  // as "A (0 min, 0 K)" (figure descriptions), the time unit, and the phase at t = 0. Otherwise keep the card.
+  function planHeatCurvePrefill(rawQuestion, card) {
+    const raw = String(rawQuestion || '').replace(/[​-‍⁠﻿]/g, '');
+    const pts = [], seen = new Set();
+    let tu = null;
+    const re = /\b([A-H])\s*\$?\s*\(\s*(-?\d+(?:[.,]\d+)?)\s*(?:\\text\s*\{\s*)?(min|s|h)?\s*\}?\s*,\s*(-?\d+(?:[.,]\d+)?)/g;
+    for (const m of raw.matchAll(re)) {
+      if (seen.has(m[1])) continue;
+      seen.add(m[1]);
+      pts.push(`${m[1]} ${m[2].replace(',', '.')} ${m[4].replace(',', '.')}`);
+      if (m[3] && !tu) tu = m[3];
+    }
+    if (!tu) { const u = raw.match(/\bt\s*(?:=\s*0\s*)?\$?\s*(?:\\text\s*\{\s*)?\(?\s*(min|s|h)\b/); if (u) tu = u[1]; }
+    const low = raw.toLowerCase();
+    const sent = (low.match(/[^.?!\n]*\b(?:t\s*=\s*0|initial(?:ly)?|at the start|begin|starts?|begyndelse|starten)\b[^.?!\n]*/) || [''])[0];
+    const start = /\b(?:solid|fast)\b/.test(sent) ? 'solid' : /\b(?:liquid|væske|vaeske|flydende)\b/.test(sent) ? 'liquid' : /\b(?:gas|vapou?r|steam|damp)\b/.test(sent) ? 'gas' : null;
+    const textFills = pts.length >= 3 ? [{ id: 'hcPts', label: 'Points', value: pts.join('; ') }] : [];
+    const selects = [];
+    if (start) selects.push({ id: 'hcStart', value: start, label: start[0].toUpperCase() + start.slice(1) });
+    if (tu) selects.push({ id: 'hcTu', value: { s: '1', min: '60', h: '3600' }[tu], label: tu });
+    const parts = [];
+    if (textFills.length) parts.push(`points ${pts.join('; ')}`);
+    if (start) parts.push(`phase at t = 0: ${start}`);
+    if (tu) parts.push(`t in ${tu}`);
+    return { key: card.key, fills: [], textFills, selects, clearIds: [], filledCount: textFills.length + selects.length, totalVars: 3, summary: parts.join(', ') };
+  }
+
   // ---- Stage 3: Plan prefill for (question, card) — pure, deterministic, Node-testable ----
   function planPrefill(rawQuestion, card) {
     if (!card) {
       return { key: null, fills: [], textFills: [], selects: [], clearIds: [], filledCount: 0, totalVars: 0, summary: '' };
+    }
+    if (card.key === 'hcOut') {
+      return planHeatCurvePrefill(rawQuestion, card);
     }
     if (card.key === 'errOut' || card.key === 'cmpOut') {
       return planUncertaintyPrefill(rawQuestion, card);
     }
     if (card.key === 'dimScaleOut') {
       return planNaturalScalePrefill(rawQuestion, card);
+    }
+    if (card.key === 'ppOut') {
+      const pp = planPhysPendPrefill(rawQuestion, card);
+      if (pp) return pp;
     }
     if (!Array.isArray(card.fields) || !card.fields.length) {
       return { key: card.key, fills: [], textFills: [], selects: [], clearIds: [], filledCount: 0, totalVars: 0, summary: '' };

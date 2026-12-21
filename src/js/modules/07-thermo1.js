@@ -145,6 +145,110 @@ function preset2025Q10() {
   calcWaterHeating();
 }
 
+// ---- Heating / cooling curve reader: T(t) corner points -> phase per segment, c & L from slopes/plateaus ----
+// Constant heat rate P: a sloped segment is one phase (P = m c dT/dt), a plateau is a phase change (P Δt = m L).
+const HC_PHASE = {
+  solid: { name: 'Solid', key: 'solid' }, liquid: { name: 'Liquid', key: 'liquid' }, gas: { name: 'Gas', key: 'gas' },
+};
+function parseHeatCurvePoints(text) {
+  const pts = [];
+  for (const raw of String(text || '').split(/[;\n]+/)) {
+    const item = raw.trim();
+    if (!item) continue;
+    const m = item.match(/^([A-Za-z][A-Za-z0-9']{0,2})?[\s:,(]*(-?\d+(?:[.,]\d+)?(?:e[-+]?\d+)?)[\s,]+(-?\d+(?:[.,]\d+)?(?:e[-+]?\d+)?)\s*\)?$/i);
+    if (!m) return { err: `Could not read "${item}". Use: label t T (e.g. "B 2 2").` };
+    pts.push({ label: m[1] || '', t: parseFloat(m[2].replace(',', '.')), T: parseFloat(m[3].replace(',', '.')) });
+  }
+  if (pts.length < 2) return { err: 'Enter at least 2 points.' };
+  for (let i = 1; i < pts.length; i++) if (!(pts[i].t > pts[i - 1].t)) return { err: 'Times must increase from point to point.' };
+  pts.forEach((p, i) => { if (!p.label) p.label = String.fromCharCode(65 + i); });
+  return { pts };
+}
+// Pure: points + phase at the first point -> segments with phase / transition names
+function heatCurveSegments(pts, start) {
+  const Ts = pts.map(p => p.T);
+  const tol = Math.max(1e-9, (Math.max(...Ts) - Math.min(...Ts)) * 1e-6);
+  const segs = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1], dT = b.T - a.T, dt = b.t - a.t;
+    segs.push({ a, b, name: a.label + b.label, dt, dT, slope: dT / dt, flat: Math.abs(dT) <= tol });
+  }
+  // A plateau's direction (heating/cooling) comes from the nearest sloped segment before it, else after it
+  const dirAt = i => {
+    for (let j = i - 1; j >= 0; j--) if (!segs[j].flat) return Math.sign(segs[j].dT);
+    for (let j = i + 1; j < segs.length; j++) if (!segs[j].flat) return Math.sign(segs[j].dT);
+    return 1;
+  };
+  let state = start in HC_PHASE ? start : 'solid';
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
+    if (!s.flat) {
+      s.kind = 'single'; s.phase = state;
+      s.desc = `${HC_PHASE[state].name} ${s.dT > 0 ? 'warming' : 'cooling'} (pure ${state})`;
+      continue;
+    }
+    const heat = dirAt(i) >= 0;
+    const tr = heat ? { solid: ['Melting', 'solid + liquid', 'liquid', 'Lf'], liquid: ['Boiling', 'liquid + gas', 'gas', 'Lv'] }[state]
+      : { gas: ['Condensing', 'gas + liquid', 'liquid', 'Lv'], liquid: ['Freezing', 'liquid + solid', 'solid', 'Lf'] }[state];
+    s.kind = 'change';
+    if (!tr) { s.desc = `Plateau with no phase change left (${state}) — check the starting phase`; s.phase = state; continue; }
+    s.desc = `${tr[0]} at T = ${fmt(s.a.T, 4)} K/°C (${tr[1]})`; s.trans = tr[0].toLowerCase(); s.latent = tr[3]; s.phase = tr[2];
+    state = tr[2];
+  }
+  return segs;
+}
+function calcHeatCurve() {
+  const out = 'hcOut';
+  if (!$(out)) return;
+  const parsed = parseHeatCurvePoints($('hcPts').value);
+  if (parsed.err) { setOut(out, parsed.err, 'err'); return; }
+  const pts = parsed.pts, tu = parseFloat($('hcTu').value) || 1, tuName = $('hcTu').selectedOptions[0].textContent.trim();
+  const P = num('hcP'), m = num('hcM');
+  const haveP = isNum(P) && P > 0, haveM = isNum(m) && m > 0;
+  const segs = heatCurveSegments(pts, $('hcStart').value);
+  const rows = [];
+  const pick = f => segs.filter(f).map(s => s.name).join(', ') || '—';
+  rows.push(['Pure solid / pure liquid / pure gas', `${pick(s => s.kind === 'single' && s.phase === 'solid')} / ${pick(s => s.kind === 'single' && s.phase === 'liquid')} / ${pick(s => s.kind === 'single' && s.phase === 'gas')}`, true]);
+  rows.push(['Two phases (plateaus)', segs.filter(s => s.kind === 'change').map(s => `${s.name}: ${s.trans || '?'}`).join(', ') || '—', true]);
+  for (const s of segs) {
+    let v = `${s.desc}; Δt = ${fmt(s.dt, 4)} ${tuName}` + (s.flat ? '' : `, ΔT = ${s.dT >= 0 ? '+' : ''}${fmt(s.dT, 4)} K`);
+    if (!s.flat) v += `, slope ${fmt(s.slope, 4)} K/${tuName}`;
+    if (haveP) v += `; Q = PΔt = ${fmt(P * s.dt * tu, 4)} J`;
+    if (haveP && haveM) v += s.flat ? (s.latent ? `; ${s.latent === 'Lf' ? 'L_f' : 'L_v'} = PΔt/m = ${fmt(P * s.dt * tu / m, 4)} J/kg` : '')
+      : `; c = P/(m·|dT/dt|) = ${fmt(P / (m * Math.abs(s.slope) / tu), 4)} J/(kg·K)`;
+    rows.push([`Segment ${s.name}`, v]);
+  }
+  // Ratios work without P and m: c ∝ 1/|slope|, L ∝ plateau duration
+  const cOf = ph => { const s = segs.find(x => x.kind === 'single' && x.phase === ph); return s ? 1 / Math.abs(s.slope) : null; };
+  const cs = ['solid', 'liquid', 'gas'].map(cOf);
+  const ref = cs.find(x => x != null);
+  if (cs.filter(x => x != null).length >= 2) rows.push(['Specific heats $c_{\\text{solid}} : c_{\\text{liquid}} : c_{\\text{gas}}$ ($c \\propto 1/|dT/dt|$)', cs.map(x => (x == null ? '—' : fmt(x / ref, 4))).join(' : ')]);
+  const Lf = segs.find(s => s.latent === 'Lf'), Lv = segs.find(s => s.latent === 'Lv');
+  if (Lf && Lv) rows.push(['Latent heats $L_v / L_f$ (plateau durations)', `${fmt(Lv.dt / Lf.dt, 4)}`]);
+  const single = segs.find(s => s.kind === 'single'), plat = segs.find(s => s.latent);
+  if (single && plat) rows.push([`$L / c$ (${plat.name} vs ${single.name}) $= |dT/dt|\\,\\Delta t$`, `${fmt(Math.abs(single.slope) * plat.dt, 4)} K`]);
+  if (!haveP || !haveM) rows.push(['Absolute $c$ and $L$', 'Enter heating power P and mass m']);
+  setOut(out, resGrid(rows), 'ok');
+  const col = getCanvasColors();
+  const colour = { solid: col.accent, liquid: col.ok, gas: col.err };
+  drawPlot('hcCanvas', segs.map((s, i) => ({
+    name: s.kind === 'change' ? (s.trans ? s.trans[0].toUpperCase() + s.trans.slice(1) : '?') : HC_PHASE[s.phase].name,
+    pts: [[s.a.t, s.a.T], [s.b.t, s.b.T]], color: s.kind === 'change' ? col.warn : colour[s.phase], dashed: s.kind === 'change' && s.latent === 'Lv',
+    labels: i === segs.length - 1 ? [[s.a.t, s.a.T, s.a.label], [s.b.t, s.b.T, s.b.label]] : [[s.a.t, s.a.T, s.a.label]],
+  })).filter((s, i, arr) => arr.findIndex(x => x.name === s.name) === i ? true : (s.name = '', true)), { xlabel: `t (${tuName})`, ylabel: 'T' });
+}
+function presetHcHeat() {
+  $('hcPts').value = 'A 0 0; B 2 2; C 5 2; D 7 4; E 10 4; F 12 6';
+  $('hcStart').value = 'solid'; $('hcTu').value = '60'; $('hcP').value = ''; $('hcM').value = '';
+  calcHeatCurve();
+}
+function presetHcCool() {
+  // 1 kg water, P/m = 41.9 kJ/(kg·min): steam 2010, water 4186, ice 2100 J/(kg·K); L_v 2256, L_f 334 kJ/kg
+  $('hcPts').value = 'A 0 130; B 1.44 100; C 55.3 100; D 65.3 0; E 73.3 0; F 74.3 -20';
+  $('hcStart').value = 'gas'; $('hcTu').value = '60'; $('hcP').value = '698.3'; $('hcM').value = '1';
+  calcHeatCurve();
+}
+
 function calcExpansion() {
   const L0 = num('expL0'), a = num('expA'), bRaw = $('expB') ? num('expB') : NaN, dT = num('expDT');
   if (!isNum(L0) || !isNum(a) || !isNum(dT) || L0 <= 0) {

@@ -65,6 +65,7 @@ function redrawVisibleCanvases(modId) {
   else if (modId === 'mod-uncertainty') { calcCurveFit(); }
   else if (modId === 'mod-ode') { runOde1D(); runDragProj(); }
   else if (modId === 'mod-energy') { calcLJ(); calcGenPotWork(); }
+  else if (modId === 'mod-thermo1') { calcHeatCurve(); }
   else if (modId === 'mod-thermo2') { calcPvBuilder(); calcPvCycle(); }
   else if (modId === 'mod-grav') { calcElliptical(); }
   else if (modId === 'mod-rotation') { calcHangRot(); }

@@ -99,6 +99,7 @@ test.describe('target: answer options on a single line', () => {
     'one line after an imperative ask': `${setup} Find v. ${optsLine}`,
     'one line after a question mark': `${setup} What is v at t = 0.5 s? ${optsLine}`,
     'one option per line': `${setup} Find v.\nA) 2.1 m/s\nB) 3.4 m/s\nC) 5.0 m/s\nD) 7.2 m/s`,
+    'exam UI copy: bare letter line, answer on the next line': `${setup} What is v at t = 0.5 s?\n\nA\n2.1 m/s\n\nB\n3.4 m/s\n\nC\n5.0 m/s\n\nD\n7.2 m/s\n`,
   };
   for (const [name, q] of Object.entries(cases)) {
     test(name, () => {

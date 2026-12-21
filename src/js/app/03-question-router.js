@@ -63,6 +63,7 @@ const QR_META = {
   vdwOut: { kind: 'calc', outDims: ['press', 'temp'] },
   calOut: { kind: 'calc', outDims: ['heat', 'energy', 'temp', 'time', 'power'] },
   gcOut: { kind: 'calc', outDims: ['heat', 'energy', 'temp', 'mass'] },
+  hcOut: { kind: 'both', outDims: ['temp', 'time', 'heat'] },
   mixOut: { kind: 'calc', outDims: ['temp', 'heat', 'entropy'] },
   mfpOut: { kind: 'calc', outDims: ['pos', 'time', 'vel'] },
   expOut: { kind: 'calc', outDims: ['pos', 'vol', 'temp'] },
@@ -154,7 +155,7 @@ const QR_PROFILES = {
   sprOut: 'ph_spring spring constant hooke stretched compressed vertical equilibrium two people pull spring ends series parallel springs extension elongation u_springk fjeder fjederkonstant',
   odeOut: 'ph_ode eq_ode differential equation numerical solve_ivp euler rk4 oscillation damped equation of motion bevaegelsesligning',
   oscOut: 'ph_oscillation spring mass damped driven harmonic oscillator frequency resonance q-factor amplitude svingning',
-  ppOut: 'ph_oscillation ph_pendulum ph_rod physical pendulum small angle small oscillations rod hangs from pivot moment of inertia mgd period svingningstid',
+  ppOut: 'ph_oscillation ph_pendulum ph_rod physical pendulum small angle small oscillations rod ruler hangs from pivot amplitude moment of inertia mgd period svingningstid',
   dpOut: 'ph_drag ph_projectile projectile with air drag wind trajectory landing height rk4',
   enOut: 'ph_energy ph_incline ph_friction work energy conservation kinetic potential rotational thermal energy friction drag warming work done height speed at bottom skier ski jump wind cyclist hill raindrop warms up u_energy',
   colOut: 'ph_collision ph_stick ph_elastic momentum conservation collision crash rear-end head-on stick together lock together docking inelastic elastic restitution impuls stoed kollision',
@@ -185,6 +186,7 @@ const QR_PROFILES = {
   vdwOut: 'ph_vdw eq_vdw van der waals real gas equation of state co2 h2o constants a b deviation from ideal pressure',
   calOut: 'ph_heat specific heat calorimetry melting boiling ice water heating time power freezer phase change latent heat warms up u_temp u_power kog vand',
   gcOut: 'ph_heat generic calorimetry specific heat latent heat mass temperature change q mc delta t m l',
+  hcOut: 'ph_heat heating curve cooling curve temperature as a function of time figure heat supplied at a constant rate substance solid form pure liquid form gas phase melting boiling plateau segment opvarmningskurve fast stof ren vaeske',
   mixOut: 'ph_heat thermal mixing equilibrium temperature ice dropped into water steam condenses calorimeter two bodies',
   mfpOut: 'ph_mfp ph_kinetic mean free path molecular diameter collision time average time between collisions middelfri vejlaengde',
   expOut: 'ph_expansion thermal expansion linear expansion coefficient alpha beta length increases rail bridge rod heated volume expansion area expansion udvidelse',
@@ -422,7 +424,7 @@ const QR = (() => {
     [/on top of (?:each other|one another)|stacked|ovenpaa hinanden|top block|bottom block|middle block|oeverste klods|nederste klods/, 'ph_stacked'],
     [/spring|fjeder|hooke|(?:spring|fjeder) .* compressed|compressed (?:spring|fjeder|between)|sammenpresset|stretched|stramt/, 'ph_spring'],
     [/pendul|string (?:is|becomes) (?:horizontal|vertical)|snoren er (?:vandret|lodret)|swing|gynge/, 'ph_pendulum'],
-    [/physical pendulum|fysisk pendul|thin (?:homogeneous )?(?:rod|stick|bar)(?![a-z0-9_])|tynd (?:homogen )?stang|rod(?![a-z0-9_])|pind(?![a-z0-9_])|stick(?!s? together)|(?<!\d\s?)(?<!\.\d\s?)bar(?![a-z0-9_])(?!\s+(?:of|to|pressure|atm))|stang|bearing|leje|pivot|omdrejningspunkt|(?:rotation|central) axis|omdrejningsakse|akse(?![a-z0-9_])/, 'ph_rod'],
+    [/physical pendulum|fysisk pendul|thin (?:homogeneous )?(?:rod|stick|bar)(?![a-z0-9_])|tynd (?:homogen )?stang|rod(?![a-z0-9_])|pind(?![a-z0-9_])|stick(?!s? together)|(?<!\d\s?)(?<!\.\d\s?)bar(?![a-z0-9_])(?!\s+(?:of|to|pressure|atm))|stang|ruler|lineal|met(?:er|re) stick|bearing|leje|pivot|omdrejningspunkt|(?:rotation|central) axis|axis of rotation|omdrejningsakse|akse(?![a-z0-9_])/, 'ph_rod'],
     [/angular acceleration|vinkelacceleration|\balpha\b(?!\s*(?:particle|partikel|decay|expansion))/, 'ph_angacc'],
     [/conical pendulum|konisk(?:e)? pendul|horizontal circular|horizontal circle|vandret cirkel|cone(?![a-z0-9_])|kegle|banked (?:curve|road|turn)|doseret sving|rotor wall|rotating (?:cylinder|drum) wall/, 'ph_conical'],
     [/circular (?:motion|path|orbit)|cirkelbevaegelse|centripetal|centrifuge|rpm|revolutions? per|omdr(?:ejninger)?|rotates? .* (?:per|\/) ?min/, 'ph_circular'],
@@ -717,10 +719,16 @@ const QR = (() => {
   // letters starting at A, at least three long, which keeps "(a)", "point C)" and "Part A) … Part B)" in prose out. Each body runs to the next
   // marker of the run or the end of its first non-empty line. Pasted parent + continuation (two A) runs): the last run wins.
   const OPT_MARK = /(?:^|(?<=[\s;]))[-*]?[ \t]*(?:\*\*)?([A-M])\)(?:\*\*)?(?=\s)/g;
+  // DTU exam UI copy: each option letter alone on its own line, the answer on the next line
+  const OPT_LINE = /(?<=^|\n)[ \t]*(?:\*\*)?([A-M])(?:\*\*)?[ \t]*(?=\r?\n)/g;
   function findOptions(raw) {
+    const run = optionRun(raw, OPT_MARK);
+    return run.length ? run : optionRun(raw, OPT_LINE);
+  }
+  function optionRun(raw, re) {
     const marks = [];
-    OPT_MARK.lastIndex = 0;
-    for (let m; (m = OPT_MARK.exec(raw)) !== null;) marks.push({ letter: m[1], idx: m.index, end: m.index + m[0].length });
+    re.lastIndex = 0;
+    for (let m; (m = re.exec(raw)) !== null;) marks.push({ letter: m[1], idx: m.index, end: m.index + m[0].length });
     let best = [];
     for (let i = 0; i < marks.length; i++) {
       if (marks[i].letter !== 'A') continue;

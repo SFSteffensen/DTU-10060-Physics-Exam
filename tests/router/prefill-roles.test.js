@@ -158,3 +158,49 @@ test.describe('prefill natural scales (dimScaleOut)', () => {
     assert.equal(plan('dimScaleOut', 'A 2 m, 3 kg pendulum swings. What is the period?').filledCount, 0);
   });
 });
+
+test.describe('prefill physical pendulum (ppOut)', () => {
+  // Dec 2024 Q4 as copied from the exam UI: KaTeX fraction residue and bare-letter options
+  const RULER = "A ruler with a length of 1.00 m oscillates with an amplitude of 45.0°. The ruler is fixed to a horizontal axis of rotation at one end. Use the gravitational acceleration g=9.82 m/s \n2\n . The oscillations of the ruler can be described by\n\ndt\ndθ\n​\n =ω, \ndt\ndω\n​\n =− \n2l\n3g\n​\n sinθ\n\nWhat is the oscillation period of the ruler?\n\nA\nT=1.22 s\n\nB\nT=4.37 s\n\nC\nT=2.00 s\n\nD\nT=1.64 s\n\nE\nT=2.80 s\n\nF\nT=3.40 s\n\nG\nT=1.40 s\n\nH\nT=3.35 s\n\nI\nT=1.70 s\n";
+  test('ruler pivoted at one end: I = mL²/3, d = L/2, θ0 = 45°, T0 left blank; no "3g" grams, no option values', () => {
+    const p = plan('ppOut', RULER);
+    const f = fills(p);
+    assert.ok(Math.abs(f.ppI - 1 / 3) < 1e-9);
+    assert.equal(f.ppM, 1);
+    assert.equal(f.ppD, 0.5);
+    assert.equal(f.ppAng, 45);
+    assert.equal(f.ppT, undefined);
+    assert.ok(p.clearIds.includes('ppT'));
+    assert.equal(p.gravity, 9.82);
+  });
+  test('KaTeX "2l\\n3g\\n\\u200b" fraction is not 3 grams; unit fractions survive', () => {
+    assert.ok(!QRP.extractQuantities(RULER).some(q => q.dim === 'mass'));
+    assert.ok(!QRP.extractQuantities(RULER).some(q => q.dim === 'time'));
+    assert.ok(QRP.extractQuantities('A cart moves at 3.0\ns\nm\n\u200b on a track.').length >= 1);
+  });
+  test('simple pendulum with a bob: I = mL², d = L; no angle clears θ0', () => {
+    const p = plan('ppOut', 'A simple pendulum has a 250 g bob on a 0.80 m string. What is its period of small oscillations?');
+    const f = fills(p);
+    assert.ok(Math.abs(f.ppI - 0.25 * 0.64) < 1e-9);
+    assert.equal(f.ppD, 0.8);
+    assert.ok(p.clearIds.includes('ppAng'));
+  });
+  test('period given (solve for something else) falls back to the generic planner', () => {
+    const p = plan('ppOut', 'A rod pivoted at one end swings with a small-angle period of 1.50 s. How long is it?');
+    assert.ok(!p.summary.startsWith('rod pivoted'));
+  });
+});
+
+test.describe('prefill heating curve (hcOut)', () => {
+  test('figure description "A (0 min, 0 K)" fills the corner points, start phase and time unit', () => {
+    const dev = require('./data/dev.json');
+    const p = plan('hcOut', dev.exams.find(x => x.id === '202412:Q11').text);
+    assert.equal(p.textFills[0].value, 'A 0 0; B 2 2; C 5 2; D 7 4; E 10 4; F 12 6');
+    assert.deepEqual(sels(p), { hcStart: 'solid', hcTu: '60' });
+  });
+  test('figure-only question keeps the card points and still reads "gas form at t = 0 s"', () => {
+    const p = plan('hcOut', 'Heat is removed at a constant rate from a substance in gas form at t = 0 s. The temperature is shown in the figure. When is it pure solid? A) AB B) BC C) CD D) DE E) EF');
+    assert.equal(p.textFills.length, 0);
+    assert.deepEqual(sels(p), { hcStart: 'gas', hcTu: '1' });
+  });
+});

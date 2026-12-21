@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
   runOde1D(); calcOscillator(); calcPhysPend(); runDragProj();
   calcEnergy(); calcCollision(); calcDoubleBlock(); calcLJ(); calcPendLaunch(); calcSpringRelease(); calcBallisticPend(); calcImpulse2D(); calcWorkPower(); calcGenPotWork();
   presetMoiHole(); calcRolling(); calcAngCons(); calcAngParticles(); calcFlywheel(); calcHangRot(); calcWhirlStress(); calcRotSuvat(); calcCom3D(); calcRotColl(); calcStaticEq(); calcSpool();
-  calcIdealGas(); calcCombinedGas(); calcKineticGas(); calcVanDerWaals(); calcTwoGas(); calcWaterHeating(); calcExpansion(); calcHeatTransfer(); calcGenCal(); calcThermalMix(); calcMfp();
+  calcIdealGas(); calcCombinedGas(); calcKineticGas(); calcVanDerWaals(); calcTwoGas(); calcWaterHeating(); calcHeatCurve(); calcExpansion(); calcHeatTransfer(); calcGenCal(); calcThermalMix(); calcMfp();
   calcPvBuilder(); calcThermoProcess(); calcPvCycle(); calcEngines(); calcEngineCycle(); calcCascaded(); calcEntropy();
   calcGrav(); calcElliptical(); calcOrbInv(); calcGravEnergy();
   calcCharges(); calcFieldDist(); calcEFieldFall(); calcResRatio(); calcWire(); calcOhm(); calcResNet(); calcEFieldMotion(); calcElecDipole(); calcChargedPendulum(); calcPotCurEnergy();
