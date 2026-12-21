@@ -29,7 +29,7 @@ const EXAM_QS = [
     load: () => loadCard('sprOut', { sprF: '', sprK: '100', sprDx: '0.1', sprM: '', sprK1: '100', sprK2: '', sprX1: '0.1', sprX2: '0.15' }, calcSpring) },
   { q: 8, cat: 'mech', title: 'Spaceship (7500 kg, 10 km/h) docks with stationary station (30000 kg)', ans: 'E) $2\\text{ km/h}$',
     steps: 'Completely inelastic collision (momentum conserved): $v_f = \\frac{m v}{m + M} = \\frac{7500 \\times 10}{7500 + 30000} = \\frac{75000}{37500} = 2\\text{ km/h}$.',
-    load: () => loadCard('colOut', {}, presetColQ8) },
+    load: () => loadCard('colOut', { colM1: '7500', colV1: '10', colV1u: '0.2777777778', colV1d: '1', colM2: '30000', colV2: '0', colV2u: '1', colV2d: '1', colE: '0' }, calcCollision) },
   { q: 9, cat: 'mech', title: 'Elliptical satellite orbit with velocity vectors — where is Earth located?', ans: 'D) Focus D',
     steps: 'By Kepler\'s 1st law, Earth is at a focus on the major axis (B or D). By Kepler\'s 2nd law ($\\vec{r} \\times \\vec{v} = \\text{const}$), speed is largest at perigee (closest to Earth). The longest velocity arrows are on the right $\\Rightarrow$ Earth is at D.',
     load: () => loadCard('dgOrbOut', {}, presetDgOrb2024Q9) },
