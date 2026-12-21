@@ -1231,8 +1231,15 @@ const QR = (() => {
       if (key === 'graphOut') m *= 4;
       if (key === 'suvOut') m *= 0.7;
     }
-    // Accelerate-then-brake needs a braking phase in the text
-    if (key === 'abOut' && !/\b(?:brak\w*|decelerat\w*|slow\w*|stops?|stopped|stations?|to\s+(?:a\s+)?(?:rest|halt|standstill)|brems\w*|opbrems\w*|standse\w*|stopper|stationer\w*)\b/.test(q.normBody)) m *= 0.4;
+    // Accelerate-then-brake starts from rest, speeds up and then brakes: all three must be in the text
+    if (key === 'abOut' && !(/\b(?:brak\w*|decelerat\w*|slow\w*|stops?|stopped|stations?|to\s+(?:a\s+)?(?:rest|halt|standstill)|brems\w*|opbrems\w*|standse\w*|stopper|stationer\w*)\b/.test(q.normBody) &&
+        /\b(?:accelerat\w*|speeds?\s+up|accelerer\w*)\b/.test(q.normBody) && /\b(?:rest|starts?|stations?|hvile|starter|stationer\w*)\b/.test(q.normBody))) m *= 0.4;
+    // Something hits or sticks to the body: conservation comes first, the swing and support cards have no collision
+    if ((key === 'swgOut' || key === 'rodOut' || key === 'tcbOut') && (q.phrases.has('ph_collision') || /\b(?:struck|strikes|hits?|collid\w*|sticks?\s+to|embeds?|rammer|rammes|stoed|kolliderer|saetter\s+sig\s+fast)\b/.test(q.normBody))) m *= 0.5;
+    // Off-centre pivot card finds the angular acceleration; a rod held still by a push is the hinge mode of tcbOut
+    if (key === 'rodOut' && !/\b(?:angular\s+accelerations?|accelerations?|vinkelaccelerationen?|accelerationen?)\b/.test(q.normBody)) m *= 0.6;
+    // Differentiation needs an expression, not a figure
+    if (key === 'dfOut' && q.phrases.has('ph_graph') && !/=\s*[^=]{0,40}\bt\b/.test(q.normBody)) m *= 0.4;
     // "10 m/s, 11 m/s or 12 m/s": several throws compared, not one trajectory
     if ((key === 'projFamOut' || key === 'projOut') && q.phrases.has('ph_projectile') && /\d\s*(?:m\/s|deg)\s*,\s*[\d.]+\s*(?:m\/s|deg)\s*,?\s*(?:or|and|eller|og)\s*[\d.]+\s*(?:m\/s|deg)/.test(q.normBody)) m *= key === 'projFamOut' ? 2.4 : 0.8;
     // One named process with p, V, T given: the process card takes the states, the first-law card only Q, W and ΔU

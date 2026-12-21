@@ -2729,7 +2729,8 @@
    "text": "A car is traveling on a straight line. The car starts from rest and accelerates with constant acceleration $a$ for a period of time. Next, the driver hits the brake and the car comes to a complete stop after braking. During braking, the magnitude of the constant acceleration is $2a$. The whole movement takes time $T$. How far has the car moved during the movement?\n\n- A) $\\frac{1}{2} a T^2$\n- B) $\\frac{1}{3} a T^2$\n- C) $\\frac{1}{4} a T^2$\n- D) $a T^2$\n- E) $2 a T^2$\n- F) $3 a T^2$\n- G) $4 a T^2$\n- H) Don't know",
    "targets": [
     "suvOut",
-    "graphOut"
+    "graphOut",
+    "abOut"
    ]
   },
   {
@@ -2794,7 +2795,8 @@
    "targets": [
     "rollOut",
     "rsOut",
-    "enOut"
+    "enOut",
+    "swgOut"
    ]
   },
   {
@@ -2804,7 +2806,8 @@
    "targets": [
     "eqOut",
     "dgTqOut",
-    "rsOut"
+    "rsOut",
+    "tcbOut"
    ]
   },
   {
@@ -2813,7 +2816,8 @@
    "text": "The finger is now removed and the stick starts to swing. Which of the figures indicates the correct path of angular acceleration of the stick as a function of angle?\n\n[Diagram: Four plots arranged in a $2 \\times 2$ grid — top-left: Figure A, top-right: Figure B, bottom-left: Figure D, bottom-right: Figure C. Each plot has horizontal axis \"Angle [rad]\" ranging from $0$ to $6$ (grid lines at $0, 2, 4, 6$) and vertical axis \"Angular acceleration [rad/s$^2$]\" ranging from $-1$ to $1$ (grid lines at $-1, -0.5, 0, 0.5, 1$). In all four figures, the plotted curve extends from approximately $\\theta \\approx 0.79\\text{ rad}$ ($\\pi/4$) to $\\theta \\approx 5.50\\text{ rad}$ ($7\\pi/4$):\n- Figure A (top-left): Sinusoidal curve resembling $+\\sin\\theta$: starts near $(0.79, +0.71)$, reaches a peak of $+1$ at $\\theta \\approx 1.57$, crosses $0$ going downward at $\\theta \\approx 3.14$, reaches a trough of $-1$ at $\\theta \\approx 4.71$, and ends near $(5.50, -0.71)$.\n- Figure B (top-right): Sinusoidal curve resembling $-\\sin\\theta$: starts near $(0.79, -0.71)$, reaches a trough of $-1$ at $\\theta \\approx 1.57$, crosses $0$ going upward at $\\theta \\approx 3.14$, reaches a peak of $+1$ at $\\theta \\approx 4.71$, and ends near $(5.50, +0.71)$.\n- Figure D (bottom-left): Sinusoidal curve resembling $-\\cos\\theta$: starts near $(0.79, -0.71)$, crosses $0$ going upward at $\\theta \\approx 1.57$, reaches a peak of $+1$ at $\\theta \\approx 3.14$, crosses $0$ going downward at $\\theta \\approx 4.71$, and ends near $(5.50, -0.71)$.\n- Figure C (bottom-right): Sinusoidal curve resembling $+\\cos\\theta$: starts near $(0.79, +0.71)$, crosses $0$ going downward at $\\theta \\approx 1.57$, reaches a trough of $-1$ at $\\theta \\approx 3.14$, crosses $0$ going upward at $\\theta \\approx 4.71$, and ends near $(5.50, +0.71)$.]\n\n- A) Figure A\n- B) Figure B\n- C) Figure C\n- D) Figure D\n- E) None of these\n- F) Don't know",
    "targets": [
     "rsOut",
-    "dgTqOut"
+    "dgTqOut",
+    "swgOut"
    ]
   },
   {
@@ -2842,7 +2846,8 @@
    "text": "En bil kører på en retlinjet vej. Bilen starter fra hvile med at accelerere med konstant acceleration $a$ i et tidsrum. Dernæst træder chaufføren på bremsen og bilen bremser helt op. Under opbremsningen er størrelsen af den konstante acceleration $2a$. Hele bevægelsen tager tiden $T$. Hvor langt har bilen bevæget sig under bevægelsen?\n\n- **A)** $\\frac{1}{2}aT^2$\n- **B)** $\\frac{1}{3}aT^2$\n- **C)** $\\frac{1}{4}aT^2$\n- **D)** $aT^2$\n- **E)** $2aT^2$\n- **F)** $3aT^2$\n- **G)** $4aT^2$\n- **H)** Ved ikke",
    "targets": [
     "suvOut",
-    "graphOut"
+    "graphOut",
+    "abOut"
    ]
   },
   {
@@ -2907,7 +2912,8 @@
    "targets": [
     "rollOut",
     "rsOut",
-    "enOut"
+    "enOut",
+    "swgOut"
    ]
   },
   {
@@ -2917,7 +2923,8 @@
    "targets": [
     "eqOut",
     "dgTqOut",
-    "rsOut"
+    "rsOut",
+    "tcbOut"
    ]
   },
   {
@@ -2926,7 +2933,8 @@
    "text": "Fingeren fjernes nu og stangen begynder at svinge. Hvilken af figurerne angiver det korrekte forløb for vinkelaccelerationen af stangen som funktion af vinkel?\n\n[Diagram: Four plots arranged in a $2 \\times 2$ grid: **Figur A** (top-left), **Figur B** (top-right), **Figur D** (bottom-left), and **Figur C** (bottom-right). Every plot has vertical axis labeled `Vinkelacceleration [rad/s²]` ranging from $-1$ to $1$ (ticks and gridlines at $-1, -0.5, 0, 0.5, 1$) and horizontal axis labeled `Vinkel [rad]` ranging from $0$ to $6$ (ticks and gridlines at $0, 2, 4, 6$). In each plot, a smooth sinusoidal curve is drawn over approximately $\\theta \\in [0.8, 5.5]\\text{ rad}$ (symmetric about $\\theta = \\pi \\approx 3.14\\text{ rad}$):]\n- **Figur A (top-left):** Starts near $(0.8, 0.7)$, rises to a maximum of $+1$ at $\\theta = \\pi/2 \\approx 1.57$, decreases through $0$ at $\\theta = \\pi \\approx 3.14$, reaches a minimum of $-1$ at $\\theta = 3\\pi/2 \\approx 4.71$, and rises to end near $(5.5, -0.7)$ (corresponds to $+\\sin\\theta$).\n- **Figur B (top-right):** Starts near $(0.8, -0.7)$, falls to a minimum of $-1$ at $\\theta = \\pi/2 \\approx 1.57$, rises through $0$ at $\\theta = \\pi \\approx 3.14$, reaches a maximum of $+1$ at $\\theta = 3\\pi/2 \\approx 4.71$, and falls to end near $(5.5, 0.7)$ (corresponds to $-\\sin\\theta$).\n- **Figur D (bottom-left):** Starts near $(0.8, -0.7)$, rises through $0$ at $\\theta = \\pi/2 \\approx 1.57$, reaches a maximum of $+1$ at $\\theta = \\pi \\approx 3.14$, falls through $0$ at $\\theta = 3\\pi/2 \\approx 4.71$, and ends near $(5.5, -0.7)$ (corresponds to $-\\cos\\theta$).\n- **Figur C (bottom-right):** Starts near $(0.8, 0.7)$, falls through $0$ at $\\theta = \\pi/2 \\approx 1.57$, reaches a minimum of $-1$ at $\\theta = \\pi \\approx 3.14$, rises through $0$ at $\\theta = 3\\pi/2 \\approx 4.71$, and ends near $(5.5, 0.7)$ (corresponds to $+\\cos\\theta$).\n\n- **A)** Figur A\n- **B)** Figur B\n- **C)** Figur C\n- **D)** Figur D\n- **E)** Ingen af disse\n- **F)** Ved ikke",
    "targets": [
     "rsOut",
-    "dgTqOut"
+    "dgTqOut",
+    "swgOut"
    ]
   },
   {
