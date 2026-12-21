@@ -41,7 +41,7 @@ const EXAM_QS = [
     steps: 'AB = solid warming, BC = melting plateau (solid+liquid), CD = pure liquid warming, DE = boiling plateau (liquid+gas), EF = gas warming.',
     load: () => loadCard('hcOut', {}, presetHcHeat) },
   { q: 12, cat: 'thermo', title: 'Ideal gas: n = 0.0200 mol, p = 1.35 atm, V = 3.20 L → find T', ans: 'A) $2633\\text{ K}$',
-    steps: 'Convert to SI: $p = 1.35 \\times 101325 = 136788.75\\text{ Pa}$, $V = 3.20 \\times 10^{-3}\\text{ m}^3$. $T = \\frac{pV}{nR} = \\frac{437.724}{0.0200 \\times 8.31446} = 2632.3\\text{ K} \\approx 2633\\text{ K}$.',
+    steps: 'Convert to SI: $p = 1.35 \\times 101325 = 136788.75\\text{ Pa}$, $V = 3.20 \\times 10^{-3}\\text{ m}^3$. $T = \\frac{pV}{nR} = \\frac{437.724}{0.0200 \\times 8.31446} = 2632.3\\text{ K}$. The calculation gives 2632 K; the nearest option is A) $2633\\text{ K}$.',
     load: () => loadCard('igOut', {}, presetQ12) },
   { q: 13, cat: 'thermo', title: 'Freezer (−18 °C to 23 °C) uses 60 W and cools at 192 W — % of Carnot?', ans: 'G) 51%',
     steps: 'Convert to K: $T_C = 255.15\\text{ K}$, $T_H = 296.15\\text{ K}$. Real $K_R = 192/60 = 3.20$. Carnot $K_{R,\\text{carnot}} = \\frac{T_C}{T_H - T_C} = \\frac{255.15}{41} = 6.223$. Ratio $= 3.20/6.223 = 51.4\\% \\approx 51\\%$.',

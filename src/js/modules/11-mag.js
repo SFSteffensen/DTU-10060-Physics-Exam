@@ -65,11 +65,15 @@ function calcRHR() {
     return;
   }
 
+  if ((mode === 'lorentz' || mode === 'wire') && !isNum(s)) {
+    setOut('rhrOut', mode === 'lorentz' ? 'Enter the signed charge q (e.g. +1, or −1 for an electron): its sign decides the force direction.' : 'Enter the signed current I (e.g. +1 or −1): its sign decides the force direction.', 'err');
+    return;
+  }
   const cx = A[1] * B[2] - A[2] * B[1];
   const cy = A[2] * B[0] - A[0] * B[2];
   const cz = A[0] * B[1] - A[1] * B[0];
   const cmag = Math.hypot(cx, cy, cz);
-  const mult = (mode === 'lorentz' || mode === 'wire') ? (isNum(s) ? s : 1) : 1;
+  const mult = (mode === 'lorentz' || mode === 'wire') ? s : 1;
   const R = [mult * cx, mult * cy, mult * cz];
   const flipNote = (mode === 'lorentz' && s < 0) ? 'YES — negative charge (electron) REVERSED A × B!' : (mode === 'wire' && s < 0) ? 'YES — negative current reversed l × B!' : 'No sign flip (positive scalar).';
   setOut('rhrOut', resGrid([
@@ -114,6 +118,11 @@ function calcVelSelector() {
     return;
   }
   const v = Math.sqrt(2 * q * dV / m);
+  if (v >= PHYS.c) {
+    const gamma = 1 + q * dV / (m * PHYS.c * PHYS.c);
+    setOut('vsOut', `The classical $v = \\sqrt{2q\\Delta V/m} =$ ${fmt(v, 4)} m/s exceeds the speed of light. Relativistically $v =$ ${fmt(PHYS.c * Math.sqrt(1 - 1 / (gamma * gamma)), 4)} m/s; this card's $B$, $r$ and $T$ formulas are classical and do not apply.`, 'err');
+    return;
+  }
   const E = isNum(Edir) ? Edir : (isNum(sig) ? sig / PHYS.eps0 : NaN);
   const Bsel = (isNum(E) && v > 0) ? E / v : NaN;
   const Bcyc = isNum(Bin) ? Bin : Bsel;
@@ -133,13 +142,24 @@ function calcVelSelector() {
     ['$\\omega_c = |q|B/m$ & Period $T$', `ω_c = ${fmt(wc, 4)} rad/s | T = ${fmt(T, 4)} s (f = ${fmt(1 / T, 4)} Hz)`],
     [`Arc Transit Time $t$ (${fmt(arcDeg, 3)}°)`, `${fmt(tArc, 5)} s  [t = θm/(|q|B)]`, true]
   ];
+  let fast = v;
   if (isNum(Rmax) && Rmax > 0) {
-    const vMax = (q * Bcyc * Rmax) / m;
-    const Kmax = 0.5 * m * vMax * vMax;
-    items.push(['Cyclotron $v_{\\max} = |q|BR/m$', `${fmt(vMax, 5)} m/s (${fmt(vMax / PHYS.c * 100, 3)}% c)`, true]);
-    items.push(['Max Kinetic Energy $K_{\\max}$', `${fmt(Kmax, 4)} J (${fmt(Kmax / (PHYS.e * 1e6), 4)} MeV)`]);
+    let vMax = (q * Bcyc * Rmax) / m;
+    let Kmax = 0.5 * m * vMax * vMax;
+    let rel = '';
+    fast = Math.max(fast, vMax);
+    if (vMax >= PHYS.c) {
+      // p = |q|BR holds relativistically; v and K follow from p
+      const x = vMax / PHYS.c, gamma = Math.hypot(1, x);
+      vMax = PHYS.c * x / gamma;
+      Kmax = (gamma - 1) * m * PHYS.c * PHYS.c;
+      rel = ' — relativistic ($p = |q|BR$)';
+    }
+    items.push([rel ? 'Cyclotron $v_{\\max}$' + rel : 'Cyclotron $v_{\\max} = |q|BR/m$', `${fmt(vMax, 5)} m/s (${fmt(vMax / PHYS.c * 100, 3)}% c)`, true]);
+    items.push(['Max Kinetic Energy $K_{\\max}$' + rel, `${fmt(Kmax, 4)} J (${fmt(Kmax / (PHYS.e * 1e6), 4)} MeV)`]);
   }
-  setOut('vsOut', resGrid(items), 'ok');
+  const warn = fast > 0.1 * PHYS.c ? '<div class="callout trap" style="margin:8px 0 0"><strong>Warning:</strong> the classical speed exceeds $0.1c$, so the classical values here ($v$, $r$, $T$, $K$) are only approximate or wrong. Use relativistic formulas.</div>' : '';
+  setOut('vsOut', resGrid(items) + warn, warn ? 'warn' : 'ok');
 }
 function presetQ23() {
   $('vsPart').value = 'proton'; $('vsQ').value = '1.602176634e-19'; $('vsM').value = '1.67e-27';
@@ -225,17 +245,25 @@ function calcBField() {
     const L2 = $('bfL2') ? num('bfL2') : 0;
     const y2 = $('bfX') && isNum(num('bfX')) ? num('bfX') : 0;
     if (![I1, I2, N, N2].every(isNum)) { setOut('bfOut', 'Enter valid I₁, I₂, N₁, N₂.', 'err'); return; }
+    const loopB = (n, i, a, z) => mu * n * i * a * a / (2 * Math.pow(a * a + z * z, 1.5));
     let B1 = 0, B2 = 0, desc = '';
     if (kind === 'solenoids') {
-      const L1 = y > 0 ? y : 1;
-      const L2eff = L2 > 0 ? L2 : L1;
-      B1 = mu * (N / L1) * I1;
-      B2 = mu * (N2 / L2eff) * I2;
-      desc = `Solenoid 1 (n₁=${fmt(N / L1, 4)} m⁻¹) + Solenoid 2 (n₂=${fmt(N2 / L2eff, 4)} m⁻¹)`;
+      if (!(y > 0)) { setOut('bfOut', 'Enter the length L₁ > 0 of solenoid 1.', 'err'); return; }
+      const L2eff = $('bfL2') && $('bfL2').value.trim() === '' ? y : L2;
+      if (!(L2eff >= 0)) { setOut('bfOut', 'Enter L₂ > 0, L₂ = 0 for a loop, or leave it blank (same as L₁).', 'err'); return; }
+      B1 = mu * (N / y) * I1;
+      if (L2eff === 0) {
+        if (!(R2 > 0)) { setOut('bfOut', 'L₂ = 0 is a loop: enter its radius R₂ > 0.', 'err'); return; }
+        B2 = loopB(N2, I2, R2, y2);
+        desc = `Solenoid 1 (n₁=${fmt(N / y, 4)} m⁻¹) + Loop 2 (R₂=${fmt(R2, 3)} m, ${fmt(y2, 3)} m from its centre)`;
+      } else {
+        B2 = mu * (N2 / L2eff) * I2;
+        desc = `Solenoid 1 (n₁=${fmt(N / y, 4)} m⁻¹) + Solenoid 2 (n₂=${fmt(N2 / L2eff, 4)} m⁻¹)`;
+      }
     } else {
-      if (R <= 0 || R2 <= 0) { setOut('bfOut', 'Enter positive loop radii R₁, R₂ > 0.', 'err'); return; }
-      B1 = mu * N * I1 * R * R / (2 * Math.pow(R * R + y * y, 1.5));
-      B2 = mu * N2 * I2 * R2 * R2 / (2 * Math.pow(R2 * R2 + y2 * y2, 1.5));
+      if (!(R > 0 && R2 > 0 && isNum(y))) { setOut('bfOut', 'Enter positive loop radii R₁, R₂ and the axis position y of the field point (0 = centre of loop 1).', 'err'); return; }
+      B1 = loopB(N, I1, R, y);
+      B2 = loopB(N2, I2, R2, y2);
       desc = `Loop 1 (y=${fmt(y, 3)} m) + Loop 2 (y=${fmt(y2, 3)} m)`;
     }
     const Bnet = B1 + B2;
@@ -250,7 +278,7 @@ function calcBField() {
     const B = mu * N * I1 / (2 * Math.PI * R);
     setOut('bfOut', resGrid([['Toroid $B = \\frac{\\mu NI}{2\\pi r}$', `${fmt(B, 5)} T`, true]]), 'ok');
   } else if (t === 'concentric') {
-    if (!isNum(I1) || !isNum(I2) || R <= 0 || y <= 0) { setOut('bfOut', 'Enter positive radii a and b.', 'err'); return; }
+    if (![I1, I2].every(isNum) || !(R > 0 && y > 0)) { setOut('bfOut', 'Enter the currents I₁, I₂ and positive radii a and b.', 'err'); return; }
     // Rep p.42-43: outer radius b=y, inner radius a=R, currents I1, I2
     const Bout = PHYS.mu0 * I1 / (2 * y);
     const muIn = Math.PI * R * R * I2;
@@ -327,7 +355,7 @@ function onFarModeChange(skipReset) {
   const setLbl = (id, html) => { if ($(id)) { $(id).innerHTML = html; renderMath($(id)); } };
   const setShow = (id, show) => { if ($(id)) $(id).style.display = show ? '' : 'none'; };
 
-  setShow('farThField', mode !== 'hall' && mode !== 'rod');
+  setShow('farThField', mode !== 'hall' && mode !== 'rod' && mode !== 'ac');
   setShow('farTField', mode === 'exp' || mode === 'sin');
 
   if (mode === 'lin') {
@@ -469,15 +497,17 @@ function calcFaraday() {
     ]), 'ok');
   } else if (mode === 'ac') {
     if (![B, L, V, R].every(isNum) || R <= 0) { setOut('farOut', 'Enter positive R and numeric B, A, ω.', 'err'); return; }
-    const emfMax = Math.abs(N * B * L * V * cosT), Imax = emfMax / R;
+    const emfMax = Math.abs(N * B * L * V), Imax = emfMax / R;
     setOut('farOut', resGrid([
-      ['Peak AC EMF $\\varepsilon_{\\max} = NBA\\omega|\\cos\\theta|$', `${fmt(emfMax, 5)} V`, true],
+      ['Peak AC EMF $\\varepsilon_{\\max} = NBA\\omega$', `${fmt(emfMax, 5)} V`, true],
       ['RMS EMF $\\varepsilon_{\\text{rms}} = \\frac{\\varepsilon_{\\max}}{\\sqrt{2}}$', `${fmt(emfMax / Math.SQRT2, 5)} V`],
-      ['Peak Current $I_{\\max}$', `${fmt(Imax, 5)} A`]
+      ['Peak Current $I_{\\max}$', `${fmt(Imax, 5)} A`],
+      ...(thDeg !== 0 ? [['Angle $\\theta$ not used', 'The coil rotates, so $\\theta = \\omega t$ runs through all angles; the peak has no $\\cos\\theta$.']] : [])
     ]), 'ok');
   } else if (mode === 'hall') {
     if (![B, L, V, R].every(isNum) || R <= 0) { setOut('farOut', 'Enter positive carrier density n and numeric B, l, I.', 'err'); return; }
-    const A = (isNum(ex) && ex > 0) ? ex : 2e-5;
+    if (!(ex > 0)) { setOut('farOut', 'Enter the cross-section area $A$ (m², positive) of the strip.', 'err'); return; }
+    const A = ex;
     const VH = (V * B * L) / (R * PHYS.e * A);
     const vd = V / (R * PHYS.e * A);
     setOut('farOut', resGrid([
@@ -560,7 +590,7 @@ function calcInhomLoop() {
     ['$\\Delta B = B_{\\text{top}} - B_{\\text{bot}}$', `${fmt(dB, 5)} T`],
     ['Magnetic Force $F_{\\text{mag},y} = I w \\Delta B$', `${fmt(Fmag, 5)} N (${dirTxt})`, true],
     ['Weight $F_g$ & Net Force $F_{\\text{net},y}$', `F_g = ${fmt(Fg, 4)} N | F_net = ${fmt(Fnet, 5)} N`],
-    ['Vertical Acceleration $a_y$', `${fmt(ay, 5)} m/s²`, true]
+    ['Vertical Acceleration $a_y$', `${fmt(ay, 5)} m/s²`, Math.abs(vy) <= 1e-12]
   ];
   if (Math.abs(vy) > 1e-12) {
     // dPhi/dt = w * dB * vy (since dB/dy * h = dB)
@@ -572,6 +602,10 @@ function calcInhomLoop() {
       const Iind = Math.abs(emf) / R;
       const Fbrake = -w * w * dB * dB * vy / R;
       items.push(['Induced $I_{\\text{ind}}$ & Braking $F_{\\text{brake}}$', `I = ${fmt(Iind, 4)} A | F_brake = ${fmt(Fbrake, 5)} N`]);
+      items[3][0] = 'Vertical Acceleration $a_y$ from the typed $I$ only (no $F_{\\text{brake}}$; correct if $I$ is the total current now)';
+      items.push(['$a_y$ at this $v_y$ if $I$ is the driving current: total $I + I_{\\text{ind}}$, so $F_{\\text{brake}}$ is added', `${fmt((Fnet + Fbrake) / m, 5)} m/s²`, true]);
+    } else if (dB !== 0) {
+      items[3][0] = 'Vertical Acceleration $a_y$ from the typed $I$ only (enter $R$ to include the induced current\'s force)';
     }
   }
   setOut('ilOut', resGrid(items), 'ok');
@@ -785,15 +819,26 @@ function presetHsMass() {
   calcHallSpec();
 }
 
+// Exactly n numbers separated by commas or spaces, else null. A decimal comma gives one value too many.
+function parseNumLine(line, n) {
+  const t = String(line).trim().split(/\s*,\s*|\s+/);
+  return t.length === n && t.every(x => x !== '' && isNum(Number(x))) ? t.map(Number) : null;
+}
+function badLineMsg(line, want) {
+  const safe = String(line).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return `Cannot read the line <code>${safe}</code>: need exactly ${want}. Write decimals with a point (0.05, not 0,05).`;
+}
+
 function calcMultiWireB() {
   const lines = $('mwList').value.trim().split('\n').map(l => l.trim()).filter(Boolean);
   const wires = [];
   for (const l of lines) {
-    const p = l.split(/[,\s]+/).map(Number);
-    if (p.length >= 3 && p.every(isNum)) wires.push({ I: p[0], x: p[1], y: p[2] });
+    const p = parseNumLine(l, 3);
+    if (!p) { setOut('mwOut', badLineMsg(l, '3 values I, x, y'), 'err'); return; }
+    wires.push({ I: p[0], x: p[1], y: p[2] });
   }
-  const P = $('mwP').value.split(/[,\s]+/).map(Number);
-  if (!wires.length || P.length < 2 || !isNum(P[0]) || !isNum(P[1])) {
+  const P = parseNumLine($('mwP').value, 2);
+  if (!wires.length || !P) {
     setOut('mwOut', 'Enter at least 1 wire (I, x, y) and probe point P(x, y).', 'err');
     return;
   }
