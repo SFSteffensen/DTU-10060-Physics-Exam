@@ -497,3 +497,7 @@ test.describe('banner labels', () => {
     assert.equal(QRP.labelList(['a', 'b', 'a', 'c', 'd', 'e', 'f', 'g', 'h']), 'a, b, c, d, e, f, +2 more');
   });
 });
+
+test('a decimal comma before the closing full stop', () => {
+  assert.match(QRP.prepStem('Den kinetiske friktionskoefficient er μ_k = 0,4.'), /μ_k = 0\.4\./);
+});

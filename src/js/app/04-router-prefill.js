@@ -102,7 +102,7 @@ const QRPrefill = (() => {
     s = s.replace(/(?<![A-Za-z0-9.])10\s*\^\s*([-+]?\s*\d+)/g, (_, e) => `1e${e.replace(/\s+/g, '')}`);
     // Danish decimal comma (with or without unit: "1,5 kg", "μ_s = 0,4,", "γ = 1,4"; space-separated "0, 2" stays untouched)
     // Also before an exponent: "2,0·10^7" became "2,0e7" above and must read 2.0e7, not 0e7
-    s = s.replace(/(?<![A-Za-z0-9.])(\d+),(\d+)(?=[eE][-+]?\d|(?![A-Za-z0-9.]))/g, '$1.$2');
+    s = s.replace(/(?<![A-Za-z0-9.])(\d+),(\d+)(?=[eE][-+]?\d|(?![A-Za-z0-9]|\.\d))/g, '$1.$2');
     // Unwrap parenthesized uncertainties: "m = (248.0 ± 1.5) g" -> "m = 248.0 ± 1.5 g"
     s = s.replace(/\(\s*(-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?\s*±\s*(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)\s*\)/g, '$1');
     // Elided temperature ranges: "from 20 to 80 °C" / "fra 80 til 20 °C" -> "from 20 °C to 80 °C"
