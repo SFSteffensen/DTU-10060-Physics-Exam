@@ -451,6 +451,40 @@ test.describe('wording -> field', () => {
   });
 });
 
+test.describe('bilingual paste states every number twice', () => {
+  // A text input turns the line breaks of a paste into spaces
+  const FLAT = '*Spørgsmål/Question 7. SINGLE ANSWER*  Et legeme starter fra hvile og har i 2.00 s en acceleration på 3.00 m/s^2.  A body starts from rest and has an acceleration of 3.00 m/s^2 for 2.00 s.  Hvor langt bevæger det sig?  How far does it move?  - A) 0.75 m - B) 1.00 m - C) 6.00 m';
+  test('on one line the English sentences are kept, not only the last one', () => {
+    assert.equal(QRP.prepStem(FLAT), 'A body starts from rest and has an acceleration of 3.00 m/s^2 for 2.00 s. How far does it move?');
+    const f = fills(plan('suvOut', FLAT));
+    assert.deepEqual([f.suvV0, f.suvA, f.suvT], [0, 3, 2]);
+  });
+  test('a short Danish sentence does not put the final temperature first (202512 Q11)', () => {
+    const f = fills(plan('cgOut', 'I lufthavnen, hvor trykket er p = 1.0 atm, køber du en snack med temperaturen T = 10 °C i en lukket pose med volumen V = 250 mL. Senere har posen udvidet sit volumen til V = 350 mL. Du registrerer, at temperaturen i kabinen er T = 22 °C. Hvad er trykket i kabinen?  At the airport, where the pressure is p = 1.0 atm, you buy a snack with a temperature of T = 10 °C in a sealed bag with a volume of V = 250 mL. Later the bag has expanded to a volume of V = 350 mL. You note that the temperature in the cabin is T = 22 °C. What is the pressure in the cabin?'));
+    assert.deepEqual([f.cgT1, f.cgT2], [10, 22]);
+  });
+  test('a Danish sentence with a number the English half lacks is kept', () => {
+    assert.match(QRP.prepStem('Kassen har massen 7.0 kg og står på et bord. The box is on a table and is at rest.'), /7\.0 kg/);
+  });
+
+  test('freezing water ends at 0 °C, not at the repeated start temperature (202512 Q10)', () => {
+    const p = plan('calOut', 'Et køleskab (fryser) kører med en effekt P = 150 W og har en K_R = COP = 2.50. A refrigerator (freezer) operates at a power P = 150 W and has a K_R = COP = 2.50. Hvor lang tid tager det at fryse 1.00 liter vand fra T = 20.0 °C? How long does it take to completely freeze 1.00 liter of water from T = 20.0 °C?');
+    const f = fills(p);
+    assert.equal(f.calT1, 20);
+    assert.equal(f.calT2, 0);
+    assert.equal(sels(p).calPhase, 'freeze');
+  });
+
+  test('rolling up a hill: the height is y₂ and nothing lands in x₁ (202512 Q8)', () => {
+    const p = plan('enOut', 'En cyklist kører med 45.0 km/h. Cyklen ruller herefter op ad en bakke, hvor farten er 30.0 km/h. Højdeforskellen mellem de to positioner er 5.00 m. A cyclist is driving at 45.0 km/h. The bike then rolls up a hill, where the speed is 30.0 km/h. The difference in altitude between the two positions is 5.00 m. The mass is 70.0 kg. What is the work the wind has done?');
+    const f = fills(p);
+    assert.ok(p.clearIds.includes('enW'));
+    assert.equal(f.enY1, 0);
+    assert.equal(f.enY2, 5);
+    assert.equal(f.enX1, undefined);
+  });
+});
+
 test.describe('banner labels', () => {
   test('a short symbol from the label, else the label text', () => {
     assert.equal(QRP.shortFieldLabel('Static $\\mu_s$'), 'μ_s');

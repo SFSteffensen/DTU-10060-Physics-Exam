@@ -21,12 +21,31 @@ const QRPrefill = (() => {
   }
 
   // ---- Case-preserving preprocessor (preserves SI prefix/unit case: mT vs MT, V vs v, T vs t) ----
+  const DA_WORDS = /(?<![\wæøå])(?:og|er|du|vi|man|hvis|når|skal|vil|mellem|uden|en|et|den|det|der|med|på|som|til|af|fra|har|hvad|hvor|hvilke[nt]?|ikke|bliver|sig|efter|ved|kan)(?![\wæøå])/gi;
+  const EN_WORDS = /\b(?:the|is|are|an|and|of|with|from|to|in|on|has|have|what|which|how|that|it|by)\b/gi;
+  // A question pasted in Danish and English on one line (a text input turns line breaks into spaces):
+  // drop the Danish sentences whose numbers all occur in the English ones too, so no data is lost.
+  function dropDanishTwin(raw) {
+    const count = (re, t) => (t.match(re) || []).length;
+    const numbers = t => (t.match(/\d+(?:[.,]\d+)?/g) || []).map(n => Number(n.replace(',', '.')));
+    const parts = raw.split(/(?<=[.?!])\s+/).map(t => {
+      const da = count(DA_WORDS, t) + count(/[æøå]/gi, t), en = count(EN_WORDS, t);
+      return { t, lang: da > en ? 'da' : en >= 2 ? 'en' : null };
+    });
+    const english = new Set(numbers(parts.filter(p => p.lang === 'en').map(p => p.t).join(' ')));
+    if (!parts.some(p => p.lang === 'en')) return raw;
+    return parts.filter(p => p.lang !== 'da' || !numbers(p.t.replace(/Spørgsmål\s*\/\s*Question\s+\d+/gi, '')).every(n => english.has(n)))
+      .map(p => p.t).join(' ');
+  }
+
   function prepStem(rawText) {
     let raw = stripOptionBlocks(String(rawText || '').slice(0, MAX_CHARS));
     // Bilingual exam pastes: keep the English half so every number isn't extracted twice.
     const enSplit = raw.match(/(?:\*\*)?Question\s+\d+\s*\(English\)\s*:?(?:\*\*)?/i);
     if (enSplit && /Spørgsmål\s+\d+/i.test(raw.slice(0, enSplit.index))) {
       raw = raw.slice(enSplit.index + enSplit[0].length);
+    } else if (!/\n[ \t]*\r?\n/.test(String(rawText || '').trim())) {
+      raw = dropDanishTwin(raw);
     } else if (/Spørgsmål\s*\/\s*Question/i.test(raw) && /[æøåÆØÅ]/.test(raw)) {
       const paras = raw.split(/\n{2,}/).filter(p => p.trim() && !/^\*?Spørgsmål\s*\/\s*Question/i.test(p.trim()));
       const enParas = paras.filter(p => !/[æøåÆØÅ]/.test(p) && /\b(?:the|is|are|with|from|what|find|how|a|an)\b/i.test(p));
@@ -1217,6 +1236,9 @@ const QRPrefill = (() => {
 
     // Rolling up or down a hill: the height difference belongs to the end that is higher
     if (key === 'enOut') {
+      // A Danish + English paste states each height twice: keep the first
+      const seen = new Set();
+      qs = qs.filter(q => q.dim !== 'pos' || q.implicit || q.rawSymbol || (!seen.has(q.siVal) && seen.add(q.siVal)));
       const hs = qs.filter(q => q.dim === 'pos' && !q.implicit);
       const verb = String.raw`\b(?:rolls?|coasts?|slides?|rides?|goes|moves?|runs?|climbs?|drives?|cycles?|continues?|skis?)\s+(?:\w+\s+){0,2}?`;
       const up = new RegExp(verb + String.raw`(?:up|uphill)\b|\b(?:ruller|kører|glider|triller)\b[^.]{0,30}\bop\s+(?:ad|over)\b`).test(low);
@@ -2380,6 +2402,9 @@ const QRPrefill = (() => {
       if (!filledIdSet.has('calCop') && !/\b(?:freezer|fridge|refrigerator|heat\s+pump|cop|k_?[rp]|fryser|køleskab|varmepumpe)\b/i.test(rawQuestion)) {
         fills.push({ id: 'calCop', label: 'COP / K_R', value: '1', numValue: 1, unit: '', unitSelectId: null, unitSelectVal: null, dim: 'cop', rawText: 'heater (COP=1)', implicit: true, note: '', isOptExtra: false });
       }
+      // A Danish + English paste states the start temperature twice; heating to the start value is no process
+      const t1 = fills.find(x => x.id === 'calT1'), t2 = fills.findIndex(x => x.id === 'calT2');
+      if (calPhaseSel && t1 && t2 >= 0 && fills[t2].numValue === t1.numValue) { fills.splice(t2, 1); filledIdSet.delete('calT2'); }
       if (!filledIdSet.has('calT2') && calPhaseSel) {
         if (calPhaseSel.value === 'boil' || calPhaseSel.value === 'auto') fills.push({ id: 'calT2', label: 'T_final', value: '100', numValue: 100, unit: '°C', unitSelectId: null, unitSelectVal: null, dim: 'temp', rawText: 'boil (100 °C)', implicit: true, note: '', isOptExtra: false });
         else if (calPhaseSel.value === 'freeze') fills.push({ id: 'calT2', label: 'T_final', value: '0', numValue: 0, unit: '°C', unitSelectId: null, unitSelectVal: null, dim: 'temp', rawText: 'freeze (0 °C)', implicit: true, note: '', isOptExtra: false });
@@ -2546,6 +2571,9 @@ const QRPrefill = (() => {
     // always compute their outputs (e.g. the yo-yo's critical angle) must keep their inputs.
     const blankToSolve = CLEAR_UNFILLED_CARDS.has(card.key) ||
       numFields.some(f => !f.isOptExtra && f.defaultVal === null) || numFields.some(f => /\bblank\b/i.test(f.label));
+    // Both ends of the motion are known and the work is asked: the other-work box is the unknown
+    if (card.key === 'enOut' && askT && askT.dim === 'energy' && ['enV1', 'enV2', 'enY1', 'enY2'].every(id => filledIds.has(id)) &&
+        !filledIds.has('enW') && /\b(?:work|arbejde)\b/i.test(rawQuestion)) clearIds.push('enW');
     if (askT && filledCount > 0 && blankToSolve) {
       const cand = numFields.filter(f => f.dim === askT.dim && !filledIds.has(f.id) && !f.isOptExtra);
       const isEnd = f => f.roles.has('final') || f.roles.has('index2');
