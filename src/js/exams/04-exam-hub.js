@@ -18,6 +18,25 @@ function getActiveExamArray() {
   return getActiveExamMeta().arr();
 }
 
+// "Open in Calculator": open the card that owns outId, fill in the question's numbers, run it.
+function loadCard(outId, values = {}, calc) {
+  const out = $(outId);
+  const pane = out.closest('.diag-pane');
+  if (pane) openDiagram(pane.id);
+  else switchMod(out.closest('.module').id);
+  const set = (id, v) => { $(id)[typeof v === 'boolean' ? 'checked' : 'value'] = v; };
+  // Selects first: their change handlers show (and sometimes pre-fill) the dependent fields.
+  Object.entries(values).forEach(([id, v]) => {
+    if ($(id).tagName !== 'SELECT') return;
+    set(id, v);
+    $(id).dispatchEvent(new Event('change'));
+  });
+  Object.entries(values).forEach(([id, v]) => set(id, v));
+  if (calc) calc();
+  else setOut(outId, '');
+  out.scrollIntoView({ block: 'center' });
+}
+
 function renderExam(filter = currentExamCat) {
   currentExamCat = filter;
   const meta = getActiveExamMeta();
