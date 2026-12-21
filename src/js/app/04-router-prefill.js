@@ -1692,10 +1692,41 @@ const QRPrefill = (() => {
       summary: parts.join(', '), gravity, followUp: false };
   }
 
+  // ---- Heating curve (hcOut): the curve is a figure. Fill only what the text states: corner points written
+  // as "A (0 min, 0 K)" (figure descriptions), the time unit, and the phase at t = 0. Otherwise keep the card.
+  function planHeatCurvePrefill(rawQuestion, card) {
+    const raw = String(rawQuestion || '').replace(/[​-‍⁠﻿]/g, '');
+    const pts = [], seen = new Set();
+    let tu = null;
+    const re = /\b([A-H])\s*\$?\s*\(\s*(-?\d+(?:[.,]\d+)?)\s*(?:\\text\s*\{\s*)?(min|s|h)?\s*\}?\s*,\s*(-?\d+(?:[.,]\d+)?)/g;
+    for (const m of raw.matchAll(re)) {
+      if (seen.has(m[1])) continue;
+      seen.add(m[1]);
+      pts.push(`${m[1]} ${m[2].replace(',', '.')} ${m[4].replace(',', '.')}`);
+      if (m[3] && !tu) tu = m[3];
+    }
+    if (!tu) { const u = raw.match(/\bt\s*(?:=\s*0\s*)?\$?\s*(?:\\text\s*\{\s*)?\(?\s*(min|s|h)\b/); if (u) tu = u[1]; }
+    const low = raw.toLowerCase();
+    const sent = (low.match(/[^.?!\n]*\b(?:t\s*=\s*0|initial(?:ly)?|at the start|begin|starts?|begyndelse|starten)\b[^.?!\n]*/) || [''])[0];
+    const start = /\b(?:solid|fast)\b/.test(sent) ? 'solid' : /\b(?:liquid|væske|vaeske|flydende)\b/.test(sent) ? 'liquid' : /\b(?:gas|vapou?r|steam|damp)\b/.test(sent) ? 'gas' : null;
+    const textFills = pts.length >= 3 ? [{ id: 'hcPts', label: 'Points', value: pts.join('; ') }] : [];
+    const selects = [];
+    if (start) selects.push({ id: 'hcStart', value: start, label: start[0].toUpperCase() + start.slice(1) });
+    if (tu) selects.push({ id: 'hcTu', value: { s: '1', min: '60', h: '3600' }[tu], label: tu });
+    const parts = [];
+    if (textFills.length) parts.push(`points ${pts.join('; ')}`);
+    if (start) parts.push(`phase at t = 0: ${start}`);
+    if (tu) parts.push(`t in ${tu}`);
+    return { key: card.key, fills: [], textFills, selects, clearIds: [], filledCount: textFills.length + selects.length, totalVars: 3, summary: parts.join(', ') };
+  }
+
   // ---- Stage 3: Plan prefill for (question, card) — pure, deterministic, Node-testable ----
   function planPrefill(rawQuestion, card) {
     if (!card) {
       return { key: null, fills: [], textFills: [], selects: [], clearIds: [], filledCount: 0, totalVars: 0, summary: '' };
+    }
+    if (card.key === 'hcOut') {
+      return planHeatCurvePrefill(rawQuestion, card);
     }
     if (card.key === 'errOut' || card.key === 'cmpOut') {
       return planUncertaintyPrefill(rawQuestion, card);
