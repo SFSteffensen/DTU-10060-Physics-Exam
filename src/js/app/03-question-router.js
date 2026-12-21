@@ -1579,7 +1579,7 @@ const QRUI = (() => {
     $('searchResults').classList.remove('open');
     if (t.pane) openDiagram(t.pane); else switchMod(t.mod);
     if (REVEAL[t.key]) REVEAL[t.key]();
-    if (plan && typeof QRPrefill !== 'undefined' && (plan.filledCount > 0 || (plan.selects && plan.selects.length > 0))) {
+    if (plan && typeof QRPrefill !== 'undefined' && (plan.filledCount > 0 || plan.gravity != null || (plan.selects && plan.selects.length > 0))) {
       QRPrefill.applyPrefill(t, plan);
     }
     const anchor = t.sub ? t.els[0] : t.card;
