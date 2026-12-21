@@ -496,34 +496,47 @@ function presetFarSin() {
 }
 
 function calcMagBalance() {
+  // n = string segments holding the loop: the hanging mass sets the tension to mg, so they carry n·mg.
   let I = num('mbI'), m = num('mbM'), l = num('mbL'), B = num('mbB'), nS = num('mbN');
-  const thDeg = num('mbTh');
+  const thDeg = num('mbTh'), N = isNum(num('mbTurns')) ? num('mbTurns') : 1;
   if (!isNum(thDeg)) { setOut('mbOut', 'Enter angle θ in degrees.', 'err'); return; }
   const sinT = Math.abs(Math.sin(thDeg * Math.PI / 180));
   if (sinT < 1e-12) { setOut('mbOut', 'sinθ = 0 gives zero magnetic force — cannot balance weight.', 'err'); return; }
   const blanks = [I, m, l, B, nS].filter(x => !isNum(x)).length;
-  if (blanks !== 1) { setOut('mbOut', 'Leave EXACTLY ONE of (I, m, l, B, n_strands) blank to solve.', 'err'); return; }
-  if ([I, m, l, B, nS].filter(isNum).some(x => x <= 0)) { setOut('mbOut', 'All entered quantities must be strictly positive.', 'err'); return; }
+  if (blanks !== 1) { setOut('mbOut', 'Leave EXACTLY ONE of (I, m, l, B, n) blank to solve.', 'err'); return; }
+  if ([I, m, l, B, nS, N].filter(isNum).some(x => x <= 0)) { setOut('mbOut', 'All entered quantities must be strictly positive.', 'err'); return; }
 
   const g = PHYS.g;
   let solved = '';
-  if (!isNum(I)) { I = (nS * m * g) / (l * B * sinT); solved = 'I'; }
-  else if (!isNum(m)) { m = (I * l * B * sinT) / (nS * g); solved = 'm'; }
-  else if (!isNum(l)) { l = (nS * m * g) / (I * B * sinT); solved = 'l'; }
-  else if (!isNum(B)) { B = (nS * m * g) / (I * l * sinT); solved = 'B'; }
-  else if (!isNum(nS)) { nS = (I * l * B * sinT) / (m * g); solved = 'nS'; }
+  if (!isNum(I)) { I = (nS * m * g) / (N * l * B * sinT); solved = 'I'; }
+  else if (!isNum(m)) { m = (N * I * l * B * sinT) / (nS * g); solved = 'm'; }
+  else if (!isNum(l)) { l = (nS * m * g) / (N * I * B * sinT); solved = 'l'; }
+  else if (!isNum(B)) { B = (nS * m * g) / (N * I * l * sinT); solved = 'B'; }
+  else if (!isNum(nS)) { nS = (N * I * l * B * sinT) / (m * g); solved = 'nS'; }
 
-  const Fmag = I * l * B * sinT;
+  // symbolic answer with this n and N, as the exam options are written
+  const k = x => x === 1 ? '' : fmt(x, 4);
+  const sn = sinT < 1 - 1e-9 ? '\\sin\\theta' : '';
+  const sym = {
+    I: `I = \\dfrac{${k(nS)}mg}{${k(N)}Bl${sn}}`,
+    m: `m = \\dfrac{${k(N)}IlB${sn}}{${k(nS)}g}`,
+    l: `l = \\dfrac{${k(nS)}mg}{${k(N)}IB${sn}}`,
+    B: `B = \\dfrac{${k(nS)}mg}{${k(N)}Il${sn}}`,
+    nS: `n = \\dfrac{${k(N)}IlB${sn}}{mg}`
+  }[solved];
+
+  const Fmag = N * I * l * B * sinT;
   setOut('mbOut', resGrid([
+    ['Symbolic', `$${sym}$`, true],
     ['Current $I$', `${fmt(I, 5)} A`, solved === 'I'],
     [`Mass $m$ ($g =$ ${fmt(g, 5)} m/s²)`, `${fmt(m, 5)} kg (${fmt(m * 1e3, 4)} g)`, solved === 'm'],
     ['Wire Length $l$ / Field $B$', `l = ${fmt(l, 4)} m | B = ${fmt(B, 5)} T`, solved === 'l' || solved === 'B'],
-    ['Strands $n_{\\text{strands}}$ / Force $F_{\\text{mag}}$', `n = ${fmt(nS, 4)} | F_mag = ${fmt(Fmag, 5)} N`, solved === 'nS']
-  ]), 'ok');
+    ['Segments $n$ / Force $F_{\\text{mag}} = NIlB\\sin\\theta$', `n = ${fmt(nS, 4)} | F_mag = ${fmt(Fmag, 5)} N`, solved === 'nS']
+  ]) + '<div class="callout" style="margin:8px 0 0">The mass hangs on the string, so the tension is $mg$; $n$ segments hold the loop: $NIlB\\sin\\theta = n\\,mg$ (massless loop and pulleys).</div>', 'ok');
 }
 function presetMb2024Q24() {
   $('mbI').value = ''; $('mbM').value = '0.05'; $('mbL').value = '0.10';
-  $('mbB').value = '0.40'; $('mbN').value = '1'; $('mbTh').value = '90';
+  $('mbB').value = '0.40'; $('mbN').value = '2'; $('mbTurns').value = '1'; $('mbTh').value = '90';
   calcMagBalance();
 }
 
