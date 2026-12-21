@@ -169,11 +169,14 @@ function calcCollision() {
   if (e < 0 || e > 1) { setOut('colOut', 'Restitution e must be between 0 (stick together) and 1 (elastic).', 'err'); return; }
   v1 *= u1 * d1; v2 *= u2 * d2;   // → signed m/s (+ = right)
   const pTot = m1 * v1 + m2 * v2;
-  const v1f = (m1 * v1 + m2 * v2 + m2 * e * (v2 - v1)) / (m1 + m2);
-  const v2f = (m1 * v1 + m2 * v2 + m1 * e * (v1 - v2)) / (m1 + m2);
+  // floating-point leftovers (e.g. 4e-16 J in an elastic collision) print as 0
+  const clean = (x, scale) => Math.abs(x) <= 1e-12 * scale ? 0 : x;
+  const vMax = Math.max(Math.abs(v1), Math.abs(v2));
+  const v1f = clean((m1 * v1 + m2 * v2 + m2 * e * (v2 - v1)) / (m1 + m2), vMax);
+  const v2f = clean((m1 * v1 + m2 * v2 + m1 * e * (v1 - v2)) / (m1 + m2), vMax);
   const Ki = 0.5 * m1 * v1 * v1 + 0.5 * m2 * v2 * v2;
   const Kf = 0.5 * m1 * v1f * v1f + 0.5 * m2 * v2f * v2f;
-  const dK = Kf - Ki;
+  const dK = clean(Kf - Ki, Ki);
   const pctLost = Ki > 0 ? (-dK / Ki) * 100 : 0;
   const vel = v => `${fmt(v, 5)} m/s (${fmt(v * 3.6, 4)} km/h)${v > 0 ? ' → right' : v < 0 ? ' ← left' : ' at rest'}`;
   const J = x => Math.abs(x) >= 1e4 ? `${fmt(x / 1e3, 4)} kJ` : `${fmt(x, 4)} J`;
