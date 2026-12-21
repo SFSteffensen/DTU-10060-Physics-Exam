@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const lib = require('./lib.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const HTML = process.env.ROUTER_HTML || path.join(ROOT, 'dist', 'DTU_10060_Physics_Exam_Toolkit.html');
@@ -53,7 +54,7 @@ function openPage() {
     prepCanvas: () => ({ c: ctx2d, ctx: ctx2d, w: 540, h: 330, col: {} }) });
   const load = vm.runInContext('loadCard', box);
   box.loadCard = (id, values, calc) => { opened = id; load(id, values, calc); };
-  return { SETS: box.SETS, el, g: () => box.PHYSICS.g,
+  return { SETS: box.SETS, el, g: () => box.PHYSICS.g, run: fn => vm.runInContext(`${fn}()`, box),
     open(set, n) {
       const q = box.SETS[set].arr().find(x => x.q === n);
       opened = null;
@@ -82,6 +83,31 @@ test('Exam Hub buttons show the official number', () => {
   for (const [set, n, ...parts] of EXPECT) {
     const out = p.open(set, n);
     for (const part of parts) assert.ok(out.includes(part), `${set} Q${n}: missing "${part}" in: ${out.slice(0, 400)}`);
+  }
+});
+
+// Pasted question -> prefill -> real solver: example values left in a card must not contradict the question
+const P = lib.loadPrefill();
+const CARDS = new Map(lib.loadCards(process.env.ROUTER_CARDS || null).map(c => [c.key, c]));
+const PASTED = [
+  ['tpOut', 'calcThermoProcess', '2.0 mol of an ideal gas expands isothermally at 350 K from 10 L to 35 L. How much work does the gas do?', '7291.2 J'],
+  ['tpOut', 'calcThermoProcess', 'A monatomic ideal gas at 300 K and 1.0 bar is compressed adiabatically from 6.0 L to 2.0 L. What is the final temperature?', '624 K', '-972.08 J'],
+  ['tpOut', 'calcThermoProcess', 'A diatomic ideal gas at 27 °C and 2.0 bar expands adiabatically from 1.0 L to 3.0 L. What is the final pressure?', '43000 Pa'],
+  ['sprOut', 'calcSpring', 'A force of 18 N stretches a spring by 6.0 cm. What is the spring constant?', '300 N/m'],
+  ['sprOut', 'calcSpring', 'A spring with k = 250 N/m is pulled with a force of 40 N. How far does it stretch?', '0.16 m'],
+  ['sprOut', 'calcSpring', 'A 0.75 kg mass hangs at rest from a spring with spring constant 120 N/m. How much is the spring stretched?', '0.061375 m'],
+  ['htOut', 'calcHeatTransfer', 'A wall of area 12 m^2 and thickness 0.20 m has a thermal conductivity of 0.60 W/(m K). The heat flow is 540 W. What is the temperature difference?', 'ΔT=15 K'],
+  ['htOut', 'calcHeatTransfer', 'A heat flow of 85 W passes through a 3.0 cm thick plate with area 0.50 m^2 when the temperature difference is 20 K. What is the thermal conductivity?', 'k₁=0.255 W'],
+];
+test('pasted questions are not blocked by the example values of the card', () => {
+  for (const [key, calc, q, ...parts] of PASTED) {
+    const page = openPage(), p = P.planPrefill(q, CARDS.get(key));
+    for (const s of p.selects) page.el(s.id).value = s.value;
+    for (const id of p.clearIds) page.el(id).value = '';
+    for (const f of [...p.fills, ...p.textFills]) { page.el(f.id).value = String(f.value); if (f.unitSelectId) page.el(f.unitSelectId).value = f.unitSelectVal; }
+    page.run(calc);
+    const out = page.el(key).innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    for (const part of parts) assert.ok(out.includes(part), `${q}\nmissing "${part}" in: ${out.slice(0, 500)}`);
   }
 });
 
