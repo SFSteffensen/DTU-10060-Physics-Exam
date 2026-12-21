@@ -122,6 +122,14 @@ const QR_META = {
   dgIndOut: { kind: 'diag', outDims: ['current', 'efield'], dir: true },
   dgEfOut: { kind: 'diag', outDims: ['efield'], dir: true },
   dgThOut: { kind: 'diag', outDims: ['eff', 'heat', 'energy'] },
+  saOut: { kind: 'calc', outDims: ['any'] },
+  flOut: { kind: 'calc', outDims: ['heat', 'energy', 'temp', 'vel', 'press', 'vol'] },
+  flxOut: { kind: 'calc', outDims: ['efield', 'current', 'charge'] },
+  dfOut: { kind: 'calc', outDims: ['vel', 'accel', 'time'] },
+  abOut: { kind: 'calc', outDims: ['pos', 'time', 'vel'] },
+  swgOut: { kind: 'calc', outDims: ['force', 'vel', 'accel'] },
+  rodOut: { kind: 'calc', outDims: ['accel', 'force'] },
+  tcbOut: { kind: 'calc', outDims: ['force'] },
 };
 
 // ---- Concept profiles: how exam questions that need each solver are typically worded ----
@@ -245,6 +253,14 @@ const QR_PROFILES = {
   dgIndOut: 'ph_induction ph_graph eq_dbdt induced current graph B(t) I(t) loop ring current as function of time',
   dgEfOut: 'ph_efield eq_efield_cmp field lines density points strength of electric field largest A B C D',
   dgThOut: 'ph_engine eq_engine_vars thermodynamic device schematic t_h t_c q_h w which statements possible second law',
+  saOut: 'solve any formula for the unknown isolate rearrange resistivity wire length diameter solenoid toroid wire loop arc current needed charged sheet line charge radiation emissivity hoop tension young modulus strain undeflected speed',
+  flOut: 'ph_heat first law of thermodynamics heat added to the gas work done by the gas change in internal energy constant volume constant pressure rigid container rms speed after heat is added termodynamikkens foerste hovedsaetning tilfoeres varme indre energi arbejde',
+  flxOut: 'ph_induction average induced emf coil is flipped rotated pulled out of the magnetic field change in flux total charge that flows gennemsnitlig elektromotorisk kraft spole vendes drejes traekkes ud ladning',
+  dfOut: 'position as a function of time x(t) theta(t) given by the expression find velocity and acceleration angular velocity angular acceleration at time t flux as a function of time differentiate stedfunktion som funktion af tiden vinkelhastighed',
+  abOut: 'ph_constacc ph_decel ph_rest starts from rest accelerates then brakes to a stop whole movement takes total time how far maximum speed starter fra hvile accelererer derefter bremser samlede tid',
+  swgOut: 'ph_pendulum swing released from height force on the bearing pivot lowest position physical pendulum falling stick angular acceleration as function of angle gynge lejet kraften laveste punkt',
+  rodOut: 'thin rod resting on a support point pivot not at the centre pushed down with a force angular acceleration just after support force stang trekant skubbes vinkelacceleration kontaktpunkt',
+  tcbOut: 'mass hung from two ropes cables strings at angles with the horizontal tension in each finger holds a stick on a hinge horizontal force haenger i to snore snorkraft vinkel med vandret pind',
 };
 
 const QR = (() => {

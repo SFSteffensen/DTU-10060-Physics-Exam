@@ -252,5 +252,47 @@
           <div class="callout trap"><strong>Common Exam Trap:</strong> On an $a(t)$ graph (like Q1), if a car brakes to a stop ($v_f = 0$) with negative acceleration area $\Delta v = -9\text{ m/s}$, then $v_f - v_0 = -9 \Rightarrow v_0 = +9\text{ m/s}$ (positive, not negative!).</div>
         </div>
       </details>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head">
+          <h2 class="card-title">Derivative Calculator — f(t) → f′, f″ at a Time t</h2>
+          <span class="card-sub">$x(t)\to v,a$ · $\theta(t)\to\omega,\alpha$ · $\Phi(t)\to\varepsilon$ · times where $f'=0$</span>
+        </div>
+          <div class="form-grid">
+            <div class="field"><label>What is $f(t)$?</label><select id="dfKind" onchange="calcDeriv()"><option value="x" selected>Position x(t) → v, a</option><option value="theta">Angle θ(t) [rad] → ω, α</option><option value="phi">Flux Φ(t) [Wb] → emf</option><option value="f">Any f(t)</option></select></div>
+            <div class="field"><label>$f(t)$ (use * and ^)</label><input id="dfF" type="text" value="4*t^3 - 6*t^2 + 2" placeholder="e.g. 3*sin(2*t)" /></div>
+            <div class="field"><label>$t$ <span class="unit">s</span></label><input id="dfT" type="number" step="any" value="2" /></div>
+            <div class="field" id="dfYField"><label>$y(t)$ (opt, 2D motion)</label><input id="dfY" type="text" placeholder="opt" /></div>
+            <div class="field" id="dfRField" style="display:none"><label>Radius $R$ <span class="unit">m (opt)</span></label><input id="dfR" type="number" step="any" /></div>
+            <div class="field" id="dfNField" style="display:none"><label>Turns $N$</label><input id="dfN" type="number" step="any" placeholder="1" /></div>
+            <div class="field"><label>Find $f'=0$ from <span class="unit">s (opt)</span></label><input id="dfTa" type="number" step="any" value="0" /></div>
+            <div class="field"><label>to <span class="unit">s (opt)</span></label><input id="dfTb" type="number" step="any" value="3" /></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="calcDeriv()">Differentiate</button>
+            <button class="btn btn-sm" onclick="presetDf({dfKind:'x',dfF:'4*t^3 - 6*t^2 + 2',dfT:2,dfTa:0,dfTb:3})">x(t) → v, a</button>
+            <button class="btn btn-sm" onclick="presetDf({dfKind:'theta',dfF:'2*t^3 - 3*t',dfT:2,dfR:0.5})">θ(t) → ω, α, rim point</button>
+            <button class="btn btn-sm" onclick="presetDf({dfKind:'phi',dfF:'0.02*sin(100*t)',dfT:0,dfN:50})">Φ(t) → emf, 50 turns</button>
+          </div>
+        <div class="out-box" id="dfOut"></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head">
+          <h2 class="card-title">Accelerate from Rest, then Brake to Rest</h2>
+          <span class="card-sub">Two constant-acceleration phases; know one of total time, total distance or max speed</span>
+        </div>
+          <div class="form-grid">
+            <div class="field"><label>Acceleration $a_1$ <span class="unit">m/s²</span></label><input id="abA1" type="number" step="any" value="1" /></div>
+            <div class="field"><label>Braking $a_2$ (magnitude) <span class="unit">m/s²</span></label><input id="abA2" type="number" step="any" value="2" /></div>
+            <div class="field"><label>Known quantity</label><select id="abKnown" onchange="calcAccelBrake()"><option value="T" selected>Total time T</option><option value="D">Total distance d</option><option value="v">Max speed v_max</option></select></div>
+            <div class="field"><label id="abValL">Total time (s)</label><input id="abVal" type="number" step="any" value="3" /></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="calcAccelBrake()">Solve</button>
+            <button class="btn btn-sm" onclick="presetAb()">Aug 2017 Q1: a, 2a, time T</button>
+          </div>
+        <div class="out-box" id="abOut"></div>
+      </div>
     </section>
 

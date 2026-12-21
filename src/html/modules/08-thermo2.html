@@ -293,5 +293,44 @@ D, 2, 2</textarea>
           </div>
         </div>
       </details>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head">
+          <h2 class="card-title">First Law Solver — Q, W, ΔU for Any Ideal-Gas Process</h2>
+          <span class="card-sub">Give one change (or two of $Q,W,\Delta U$ in general mode); $\Delta U = Q - W$, $W$ done BY the gas</span>
+        </div>
+          <div class="form-grid" id="flGas" style="margin-bottom:8px">
+            <div class="field"><label>Gas</label><select id="flD" onchange="calcFirstLaw()"><option value="5" selected>Diatomic (C_V = 5R/2)</option><option value="3">Monatomic (C_V = 3R/2)</option><option value="6">Polyatomic (C_V = 3R)</option></select></div>
+            <div class="field"><label>Custom $C_V$ <span class="unit">J/(mol·K)</span></label><input id="flCv" type="number" step="any" placeholder="opt" /></div>
+            <div class="field"><label>Moles $n$ <span class="unit">mol</span></label><input id="flN" type="number" step="any" value="1" /></div>
+            <div class="field"><label>Unit of $T_1, T_2$</label><select id="flTu" onchange="calcFirstLaw()"><option value="K" selected>K</option><option value="C">°C</option></select></div>
+            <div class="field"><label>$T_1$</label><input id="flT1" type="number" step="any" value="300" /></div>
+            <div class="field"><label>$T_2$</label><input id="flT2" type="number" step="any" placeholder="blank" /></div>
+            <div class="field"><label>$\Delta T$ <span class="unit">K</span></label><input id="flDT" type="number" step="any" placeholder="blank" /></div>
+            <div class="field"><label>Unit of $p$</label><select id="flPu" onchange="calcFirstLaw()"><option value="1" selected>Pa</option><option value="1000">kPa</option><option value="101325">atm</option></select></div>
+            <div class="field"><label>$p_1$</label><input id="flP1" type="number" step="any" placeholder="opt" /></div>
+            <div class="field"><label>$p_2$</label><input id="flP2" type="number" step="any" placeholder="blank" /></div>
+            <div class="field"><label>Unit of $V$</label><select id="flVu" onchange="calcFirstLaw()"><option value="1" selected>m³</option><option value="0.001">L</option><option value="0.000001">cm³</option></select></div>
+            <div class="field"><label>$V_1$</label><input id="flV1" type="number" step="any" placeholder="opt" /></div>
+            <div class="field"><label>$V_2$</label><input id="flV2" type="number" step="any" placeholder="blank" /></div>
+            <div class="field"><label>$V_2/V_1$</label><input id="flR" type="number" step="any" placeholder="blank" /></div>
+            <div class="field"><label>Molar mass <span class="unit">g/mol (opt)</span></label><input id="flM" type="number" step="any" placeholder="for v_rms" /></div>
+            <div class="field"><label>$v_{rms,1}$ <span class="unit">m/s (gives $T_1$)</span></label><input id="flVrms" type="number" step="any" placeholder="opt" /></div>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label>Process</label><select id="flProc" onchange="calcFirstLaw()"><option value="isobaric" selected>Isobaric (constant p)</option><option value="isochoric">Isochoric (constant V)</option><option value="isothermal">Isothermal (constant T)</option><option value="adiabatic">Adiabatic (Q = 0)</option><option value="general">General: two of Q, W, ΔU</option><option value="cycle">Full cycle (ΔU = 0)</option></select></div>
+            <div class="field"><label>Unit of $Q,W,\Delta U$</label><select id="flEu" onchange="calcFirstLaw()"><option value="1" selected>J</option><option value="1000">kJ</option></select></div>
+            <div class="field"><label>Heat into gas $Q$</label><input id="flQ" type="number" step="any" value="500" placeholder="blank" /></div>
+            <div class="field"><label>Work by gas $W$</label><input id="flW" type="number" step="any" placeholder="blank" /></div>
+            <div class="field"><label>$\Delta U$</label><input id="flDU" type="number" step="any" placeholder="blank" /></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="calcFirstLaw()">Solve</button>
+            <button class="btn btn-sm" onclick="presetFl({flProc:'isobaric',flD:'5',flN:1,flT1:300,flQ:500})">Isobaric diatomic +500 J</button>
+            <button class="btn btn-sm" onclick="presetFl({flProc:'isochoric',flD:'3',flN:3,flM:4,flVrms:900,flQ:2400})">3 mol He, v_rms 900, +2400 J (L e26_02)</button>
+            <button class="btn btn-sm" onclick="presetFl({flProc:'general',flQ:600,flW:90})">General: Q = 600, W = 90</button>
+          </div>
+        <div class="out-box" id="flOut"></div>
+      </div>
     </section>
 

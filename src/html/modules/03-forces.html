@@ -230,5 +230,31 @@
           </div>
         </div>
       </details>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head">
+          <h2 class="card-title">Weight on Two Cables / Rod Held by a Horizontal Force</h2>
+          <span class="card-sub">Static equilibrium: $\sum F_x = 0$, $\sum F_y = 0$, $\sum\tau = 0$</span>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Set-up</label><select id="tcbMode" onchange="calcCables()"><option value="cables" selected>Weight hung from two cables</option><option value="rod">Hinged rod held by horizontal force</option></select></div>
+          <div class="field"><label>Mass $m$ <span class="unit">kg</span></label><input id="tcbM" type="number" step="any" value="20" /></div>
+        </div>
+        <div class="form-grid" id="tcbCableFields" style="margin-top:8px">
+          <div class="field"><label>Cable 1 angle $\theta_1$ <span class="unit">° from horizontal</span></label><input id="tcbTh1" type="number" step="any" value="22" /></div>
+          <div class="field"><label>Cable 2 angle $\theta_2$ <span class="unit">° from horizontal</span></label><input id="tcbTh2" type="number" step="any" value="22" /></div>
+        </div>
+        <div class="form-grid" id="tcbRodFields" style="margin-top:8px; display:none">
+          <div class="field"><label>Rod angle $\theta$ <span class="unit">° from vertical</span></label><input id="tcbTh" type="number" step="any" value="30" /></div>
+          <div class="field"><label>Rod length $L$ <span class="unit">m (opt)</span></label><input id="tcbL" type="number" step="any" placeholder="1" /></div>
+          <div class="field"><label>Force at distance $d$ from hinge <span class="unit">m (opt)</span></label><input id="tcbD" type="number" step="any" placeholder="L (tip)" /></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="calcCables()">Solve</button>
+          <button class="btn btn-sm" onclick="presetTcb({tcbMode:'cables',tcbM:20,tcbTh1:22,tcbTh2:22})">Bag on rope, 22° (L5)</button>
+          <button class="btn btn-sm" onclick="presetTcb({tcbMode:'rod',tcbM:1,tcbTh:30,tcbL:'',tcbD:''})">Aug 2017 Q10: stick held by finger</button>
+        </div>
+        <div class="out-box" id="tcbOut"></div>
+      </div>
     </section>
 

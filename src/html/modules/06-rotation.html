@@ -381,5 +381,51 @@ D, 1, 1, -1, 0, 1.41421356, 1.41421356, 0</textarea>
           </div>
         </div>
       </details>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head">
+          <h2 class="card-title">Swinging Rigid Body — ω, α and Pivot Force</h2>
+          <span class="card-sub">Physical pendulum released from rest: energy gives $\omega$, torque gives $\alpha$, $\vec F_{pivot} = M\vec a_{cm} - M\vec g$</span>
+        </div>
+          <div class="form-grid">
+            <div class="field"><label>Body</label><select id="swgBody" onchange="calcSwing()"><option value="custom" selected>Given I about pivot and d</option><option value="rodEnd">Rod pivoted at one end</option><option value="rod">Rod, pivot d from its centre</option><option value="disk">Disk pivoted at its rim</option><option value="point">Point mass on string</option></select></div>
+            <div class="field"><label>Mass $M$ <span class="unit">kg</span></label><input id="swgM" type="number" step="any" value="1" /></div>
+            <div class="field" id="swgLField"><label id="swgLL">Length L (m)</label><input id="swgL" type="number" step="any" value="1" /></div>
+            <div class="field" id="swgDField"><label>Pivot–CM distance $d$ <span class="unit">m</span></label><input id="swgD" type="number" step="any" value="0.83333" /></div>
+            <div class="field" id="swgIField"><label>$I$ about pivot <span class="unit">kg·m²</span></label><input id="swgI" type="number" step="any" value="0.7037" /></div>
+            <div class="field"><label>$\theta$ measured from</label><select id="swgRef" onchange="calcSwing()"><option value="down" selected>Hanging (downward vertical)</option><option value="up">Upright (upward vertical)</option></select></div>
+            <div class="field"><label>Released from</label><select id="swgMode" onchange="calcSwing()"><option value="h" selected>Height h of CM above lowest</option><option value="th">Angle θ₀</option></select></div>
+            <div class="field"><label id="swgValL">Release height h of CM (m)</label><input id="swgVal" type="number" step="any" value="0.2" /></div>
+            <div class="field"><label>Evaluate at $\theta$ <span class="unit">° (opt)</span></label><input id="swgTh" type="number" step="any" value="10" /></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="calcSwing()">Solve</button>
+            <button class="btn btn-sm" onclick="presetSwg({swgM:1,swgD:0.8333333,swgI:0.7037037,swgVal:0.2})">Aug 2017 Q9: swing, I = 19ML²/27</button>
+            <button class="btn btn-sm" onclick="presetSwg({swgBody:'rodEnd',swgM:1,swgRef:'up',swgMode:'th',swgVal:0,swgTh:90})">Aug 2017 Q11: falling stick α(θ)</button>
+          </div>
+        <div class="out-box" id="swgOut"></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head">
+          <h2 class="card-title">Rod on an Off-Centre Pivot with an Applied Force — α &amp; Pivot Force</h2>
+          <span class="card-sub">Angles from the $+x$ axis, counter-clockwise ($-90^\circ$ = straight down); distances from end A</span>
+        </div>
+          <div class="form-grid">
+            <div class="field"><label>Rod length $L$ <span class="unit">m</span></label><input id="rodL" type="number" step="any" value="2" /></div>
+            <div class="field"><label>Mass $m$ <span class="unit">kg</span></label><input id="rodM" type="number" step="any" value="8" /></div>
+            <div class="field"><label>Pivot distance $a$ from A <span class="unit">m</span></label><input id="rodA" type="number" step="any" value="0.5" /></div>
+            <div class="field"><label>Force point $b$ from A <span class="unit">m</span></label><input id="rodB" type="number" step="any" value="0" /></div>
+            <div class="field"><label>Force $F$ <span class="unit">N</span></label><input id="rodF" type="number" step="any" value="100" /></div>
+            <div class="field"><label>Force direction <span class="unit">°</span></label><input id="rodGam" type="number" step="any" value="-90" /></div>
+            <div class="field"><label>Rod direction A→B <span class="unit">°</span></label><input id="rodBeta" type="number" step="any" value="-19.4712" /></div>
+            <div class="field"><label>Present $\omega$ <span class="unit">rad/s (opt)</span></label><input id="rodW" type="number" step="any" placeholder="0" /></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="calcRodPivot()">Solve</button>
+            <button class="btn btn-sm" onclick="presetRod()">Rod on triangle, F = 100 N (L e26_13)</button>
+          </div>
+        <div class="out-box" id="rodOut"></div>
+      </div>
     </section>
 

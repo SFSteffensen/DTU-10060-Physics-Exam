@@ -412,5 +412,35 @@
           </div>
         </div>
       </details>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head">
+          <h2 class="card-title">Flux Change → Average emf, Current &amp; Charge</h2>
+          <span class="card-sub">Flip, rotate, pull out or resize a coil: $\bar\varepsilon = -N\,\Delta\Phi/\Delta t$</span>
+        </div>
+          <div class="form-grid">
+            <div class="field"><label>Turns $N$</label><input id="flxN" type="number" step="any" value="100" /></div>
+            <div class="field"><label>Coil resistance $R$ <span class="unit">Ω (opt)</span></label><input id="flxR" type="number" step="any" value="10" /></div>
+            <div class="field"><label>Duration $\Delta t$ <span class="unit">(opt)</span></label><input id="flxDt" type="number" step="any" value="0.2" /></div>
+            <div class="field"><label>Time unit</label><select id="flxTu" onchange="calcFluxChange()"><option value="1" selected>s</option><option value="0.001">ms</option></select></div>
+            <div class="field"><label>Unit of $B$</label><select id="flxBu" onchange="calcFluxChange()"><option value="1" selected>T</option><option value="0.001">mT</option></select></div>
+            <div class="field"><label>Loop given by</label><select id="flxShape" onchange="calcFluxChange()"><option value="square" selected>Square side</option><option value="circle">Circle radius</option><option value="area">Area</option></select></div>
+            <div class="field"><label>Length unit</label><select id="flxLu" onchange="calcFluxChange()"><option value="0.01" selected>cm</option><option value="1">m</option><option value="0.001">mm</option></select></div>
+            <div class="field" style="display:none"><label>Area unit</label><select id="flxAu" onchange="calcFluxChange()"><option value="0.0001" selected>cm²</option><option value="1">m²</option></select></div>
+            <div class="field"><label>$B$ before</label><input id="flxB1" type="number" step="any" value="0.5" /></div>
+            <div class="field"><label>$B$ after</label><input id="flxB2" type="number" step="any" value="0.5" /></div>
+            <div class="field"><label id="flxS1L">Square side before</label><input id="flxS1" type="number" step="any" value="10" /></div>
+            <div class="field"><label id="flxS2L">Square side after</label><input id="flxS2" type="number" step="any" value="10" /></div>
+            <div class="field"><label>$\theta$ before <span class="unit">° (B to normal)</span></label><input id="flxTh1" type="number" step="any" value="0" /></div>
+            <div class="field"><label>$\theta$ after <span class="unit">°</span></label><input id="flxTh2" type="number" step="any" value="180" /></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="calcFluxChange()">Solve</button>
+            <button class="btn btn-sm" onclick="presetFlx('flip')">Flip 180°</button>
+            <button class="btn btn-sm" onclick="presetFlx('pull')">Pull out of field</button>
+            <button class="btn btn-sm" onclick="presetFlx('rotate')">Rotate 90°</button>
+          </div>
+        <div class="out-box" id="flxOut"></div>
+      </div>
     </section>
 

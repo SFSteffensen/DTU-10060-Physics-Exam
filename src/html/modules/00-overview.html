@@ -115,6 +115,24 @@
           Source errata preserved verbatim from <code>ordliste_fysik.pdf</code>: <em>bevægelsesmændemoment</em> (std: <em>bevægelsesmængdemoment</em>), <em>Isocor</em> (std: <em>Isokor</em>), and <em>Normal en skalar...</em> (std: <em>Normalt</em>).
         </div>
       </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head">
+          <h2 class="card-title">Solve-Any Formula Solver (leave one field blank)</h2>
+          <span class="card-sub">Pick a formula, fill all fields but one; the blank one is solved</span>
+        </div>
+        <div class="field"><label>Formula</label><select id="saF" onchange="saRender()"></select></div>
+        <div class="form-grid" id="saFields" style="margin-top:10px"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="calcSolveAny()">Solve</button>
+          <button class="btn btn-sm" onclick="saRender()">Reset example</button>
+          <button class="btn btn-sm" onclick="saSelect('velsel')">v = E/B</button>
+          <button class="btn btn-sm" onclick="saSelect('expL')">Expansion: find ΔT</button>
+          <button class="btn btn-sm" onclick="saSelect('wireRd')">Wire length for R</button>
+          <button class="btn btn-sm" onclick="saSelect('lorentz')">Angle from F = qvB sinθ</button>
+        </div>
+        <div class="out-box" id="saOut"></div>
+      </div>
     </section>
 
 
