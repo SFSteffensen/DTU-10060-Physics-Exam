@@ -14,7 +14,9 @@ function updateGravity() {
    calcRolling, calcHangRot, calcStaticEq, calcSpool,
    calcEFieldFall, calcEFieldMotion, calcChargedPendulum,
    calcMagBalance, calcInhomLoop,
-   calcSolveAny, calcSwing, calcRodPivot, calcCables].forEach(fn => fn());
+   calcSolveAny, calcSwing, calcRodPivot, calcCables,
+   runOde1D, calcGraphIntegral, calcRotColl, calcErrorProp, calcGenPotWork, calcDeriv].forEach(fn => fn());
+  if ($('projFamOut')?.innerHTML) calcProjectileFamily();
   if ($('mod-diagrams')?.classList.contains('active')) drawActiveDiagram();
 }
 
