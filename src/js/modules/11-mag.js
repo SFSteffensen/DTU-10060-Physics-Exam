@@ -528,7 +528,7 @@ function calcMagBalance() {
 
   const Fmag = N * I * l * B * sinT;
   setOut('mbOut', resGrid([
-    ['Symbolic', `$${sym}$`, true],
+    ['Symbolic', tex(sym), true],
     ['Current $I$', `${fmt(I, 5)} A`, solved === 'I'],
     [`Mass $m$ ($g =$ ${fmt(g, 5)} m/s²)`, `${fmt(m, 5)} kg (${fmt(m * 1e3, 4)} g)`, solved === 'm'],
     ['Wire Length $l$ / Field $B$', `l = ${fmt(l, 4)} m | B = ${fmt(B, 5)} T`, solved === 'l' || solved === 'B'],

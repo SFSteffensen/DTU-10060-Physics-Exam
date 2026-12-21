@@ -161,7 +161,8 @@ function calcPulley() {
     const vSign = dir === 'up' ? 1 : -1;
     const scale = num('pulScale');
     const fromScale = isNum(scale);
-    if (fromScale && !(scale >= 0 && m2 > 0)) { setOut('pulOut', 'A scale reading N ≥ 0 needs a person mass m > 0.', 'err'); return; }
+    if (fromScale && scale < 0) { setOut('pulOut', 'A scale reading cannot be negative.', 'err'); return; }
+    if (fromScale && !(m2 > 0)) { setOut('pulOut', 'A scale reading needs a person mass m > 0.', 'err'); return; }
     const a = fromScale ? scale / m2 - g : sense === 'const' ? 0 : (sense === 'speed' ? vSign : -vSign) * aMag;
     if (!isNum(m1) || !isNum(m2) || m1 < 0 || m2 < 0) { setOut('pulOut', 'Enter non-negative masses M_cab and m_person.', 'err'); return; }
     const T1 = (m1 + m2) * (g + a), T2 = (m1 + 2 * m2) * (g + a), N = m2 * (g + a);
@@ -222,6 +223,7 @@ function calcDrag() {
   const m2 = num('drgM2'), vt1 = isNum(num('drgVt1')) ? num('drgVt1') : vt;
   const scaled = m2 > 0 && vt1 > 0
     ? [['Same $\\rho C_D A$, new mass $m_2$: $v_{t2} = v_{t1}\\sqrt{m_2/m}$', `${fmt(vt1 * Math.sqrt(m2 / m))} m/s (from ${fmt(vt1)} m/s at ${fmt(m)} kg)`, true]] : [];
+  if (scaled.length && Math.abs(vt1 / vt - 1) > 0.01) scaled.push(['Note', 'The entered $v_{t1}$ differs from the $v_t$ above: the $m_2$ row uses your $v_{t1}$, the other rows use $\\rho$, $C_D$ and $A$']);
   setOut('drgOut', resGrid([
     ['Drag Coefficient $D = \\frac{1}{2}\\rho C_D A$', `${fmt(D)} kg/m`],
     [`Drag Force at $v = ${v}$ m/s`, `${fmt(Fd)} N`],

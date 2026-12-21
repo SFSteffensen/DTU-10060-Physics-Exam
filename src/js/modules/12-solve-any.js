@@ -80,6 +80,11 @@ function saRoots(g, dom) {
   }
   const ys = xs.map(g);
   const finite = ys.filter(Number.isFinite);
+  // sin 180° is 1e-16 in floating point: without this, zero torque or force would miss that angle
+  if (dom === 'a' || dom === 'c') {
+    const eps = 1e-12 * Math.max(...finite.map(Math.abs), 0);
+    for (let i = 0; i < ys.length; i++) if (Math.abs(ys[i]) <= eps) ys[i] = 0;
+  }
   if (finite.length && finite.filter(y => y === 0).length > finite.length / 2) return null;
   const roots = [];
   const add = x => { if (!roots.some(r => Math.abs(r - x) <= 1e-6 * Math.max(Math.abs(r), Math.abs(x)))) roots.push(x); };
@@ -120,7 +125,8 @@ function saSolve(f, si) {
   if (blank.length !== 1) return { err: `Leave exactly one field blank (now ${blank.length}).` };
   const [key, , , , dom = '+'] = blank[0];
   for (const v of f.vars) {
-    if (v !== blank[0] && (v[4] || '+') === '+' && si[v[0]] < 0) return { err: `$${v[1]}$ cannot be negative.` };
+    if (v !== blank[0] && (v[4] || '+') === '+' && si[v[0]] < 0) return { err: tex(v[1]) + ' cannot be negative.' };
+    if (v !== blank[0] && v[4] === 'c' && !(si[v[0]] >= 0 && si[v[0]] <= 360)) return { err: tex(v[1]) + ' must be between 0° and 360°.' };
   }
   const lhs = f.vars[0][0];
   const g = x => { const s = { ...si, [key]: x }; return f.expr(s) - s[lhs]; };
@@ -130,7 +136,7 @@ function saSolve(f, si) {
     sols = isNum(y) && (dom !== '+' || y >= 0) ? [y] : [];
   } else sols = saRoots(g, dom);
   if (sols === null) return { err: 'Every value satisfies the equation — the given numbers do not fix this quantity.' };
-  if (!sols.length) return { err: 'No physical solution for these numbers (check signs and units; $\\sin\\theta$ and $\\cos\\theta$ cannot exceed 1).' };
+  if (!sols.length) return { err: 'No physical solution for these numbers (check signs and units' + (f.vars.some(v => v[4] === 'a') ? '; $\\sin\\theta$ and $\\cos\\theta$ cannot exceed 1' : '') + ').' };
   return { key, sols };
 }
 
@@ -144,7 +150,7 @@ function saRender() {
     const val = ex == null ? '' : +ex.toPrecision(6);
     const input = `<input id="sa_${key}" type="number" step="any" value="${val}" placeholder="blank = solve" oninput="calcSolveAny()" />`;
     const sel = units ? `<select id="sa_${key}_u" onchange="calcSolveAny()">${units.map(x => `<option${x[0] === u.name ? ' selected' : ''}>${x[0]}</option>`).join('')}</select>` : '';
-    return `<div class="field"><label>$${sym}$${units ? '' : ` <span class="unit">${kind}</span>`}</label>${units ? `<div class="input-unit-row">${input}${sel}</div>` : input}</div>`;
+    return `<div class="field"><label>${tex(sym)}${units ? '' : ` <span class="unit">${kind}</span>`}</label>${units ? `<div class="input-unit-row">${input}${sel}</div>` : input}</div>`;
   }).join('');
   renderMath($('saFields'));
   calcSolveAny();
@@ -164,9 +170,9 @@ function calcSolveAny() {
   const rows = res.sols.slice(0, 4).map((x, i) => {
     const shown = `${fmt((x - u.off) / u.k)} ${unit}`;
     const siName = SA_UNITS[kind] ? SA_UNITS[kind][0][0] : '';
-    return [`$${sym}$${res.sols.length > 1 ? ` — solution ${i + 1}` : ''}`, siName && siName !== u.name ? `${shown} = ${fmt(x)} ${siName}` : shown, true];
+    return [`${tex(sym)}${res.sols.length > 1 ? ` — solution ${i + 1}` : ''}`, siName && siName !== u.name ? `${shown} = ${fmt(x)} ${siName}` : shown, true];
   });
-  rows.push(['Formula', `$${f.tex}$`]);
+  rows.push(['Formula', tex(f.tex)]);
   if (res.key === 'e' && res.sols.some(x => x > 1)) rows.push(['Warning', 'Emissivity above 1 is not physical.']);
   setOut('saOut', resGrid(rows) + (f.note ? `<div class="f-note">${f.note}</div>` : ''), res.sols.length > 1 ? 'warn' : 'ok');
 }

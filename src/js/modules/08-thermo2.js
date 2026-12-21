@@ -193,7 +193,8 @@ function calcPvBuilder() {
     }
     const Tmax = Math.max(...temps), Tmin = Math.min(...temps);
     summaryItems.push(['$T_{\\max}$ / $T_{\\min}$ in cycle', `${fmt(Tmax, 4)} K / ${fmt(Tmin, 4)} K`]);
-    summaryItems.push(['Carnot $e_C = 1 - T_{\\min}/T_{\\max}$', `${fmt((1 - Tmin / Tmax) * 100, 4)}% (${fmt(1 - Tmin / Tmax, 4)})`, true]);
+    if (Wtot >= 0) summaryItems.push(['Carnot $e_C = 1 - T_{\\min}/T_{\\max}$', `${fmt((1 - Tmin / Tmax) * 100, 4)}% (${fmt(1 - Tmin / Tmax, 4)})`, true]);
+    else if (Tmax > Tmin) summaryItems.push(['Carnot fridge $K_C = T_{\\min}/(T_{\\max}-T_{\\min})$', fmt(Tmin / (Tmax - Tmin), 4), true]);
   } else {
     summaryItems.push(['Topology', isChained ? 'OPEN CHAIN (non-looping path)' : 'BRANCHING / COMPARISON PATHS (e.g. Dec 2025 Q13!)', true]);
     summaryItems.push(['Start State ' + name0, `V=${fmt(V0, 4)} m³, p=${fmt(p0, 4)} Pa, T=${fmt(T0, 4)} K`]);

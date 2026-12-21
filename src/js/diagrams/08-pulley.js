@@ -49,7 +49,7 @@ function drawDgPulley() {
     setOut('dgPulOut', resGrid([
       ['Before Reversal (t < t_stop)', `a₁ = ${fmt(a1, 4)} m/s²`, true],
       ['After Reversal (t > t_stop)', `a₂ = ${fmt(a2, 4)} m/s²`, true],
-      ['Dec 2024 Q5 Match', (a1 < 0 && a2 < 0 && Math.abs(a1) > Math.abs(a2)) ? 'Both NEGATIVE, smaller |a| after stop → Graph D!' : 'Check sign & magnitude on plot']
+      ['Graph shape', `${a1 < 0 && a2 < 0 ? 'Both negative' : a1 > 0 && a2 > 0 ? 'Both positive' : 'Different signs'}, ${Math.abs(a1) > Math.abs(a2) ? 'smaller' : Math.abs(a1) < Math.abs(a2) ? 'larger' : 'same'} |a| after the stop`]
     ]), 'ok');
     return;
   }

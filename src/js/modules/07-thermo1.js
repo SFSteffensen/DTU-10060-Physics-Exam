@@ -364,6 +364,7 @@ function calcHeatTransfer() {
       );
     }
   }
+  if (k2raw && k2raw.split(/[,\s]+/).filter(Boolean).length < 2) items.push(['Second layer', 'Not used: enter both $k_2$ and $d_2$, e.g. <code>0.04, 0.1</code>']);
   const t = num('htTime'), Lm = num('htLatent');
   if (t > 0) {
     const Q = Math.abs(Pflow) * t;

@@ -30,7 +30,7 @@ function drawDgEfield() {
     ['$|E|$ at C, D (denser lines = stronger)', `$E_C ${eCD === '<' ? '\\lt' : eCD === '>' ? '\\gt' : '='} E_D$`, true],
     ['Potential (drops along $\\vec{E}$)', `$V_C ${toRight ? '\\gt' : '\\lt'} V_D$, and $V_A = V_B$`, true],
     ['Force on $+q$ / $-q$', `+q accelerates ${dir.toUpperCase()} • −q accelerates ${toRight ? 'LEFT' : 'RIGHT'}`]
-  ]) + '<div class="callout" style="margin:8px 0 0">Direction: a $+q$ released from rest moves along $\\vec{E}$. June 2025 Q22: it moves right from P, so the field points right.</div>', 'ok');
+  ]) + '<div class="callout" style="margin:8px 0 0">Direction: a $+q$ released from rest moves along $\\vec{E}$.</div>', 'ok');
 }
 
 function drawDgThermo() {

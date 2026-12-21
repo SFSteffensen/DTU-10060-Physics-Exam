@@ -224,7 +224,7 @@ function calcHangRot() {
     [mode === 'pulley' ? 'Pulley $\\omega$ after $d$' : 'Rolling body $\\omega$ after $d$', `${fmt(w)} rad/s`],
     ['Rope tension $T = m(g - a)$', `${fmt(T)} N`],
     ['Formula', mode === 'pulley' ? '$a = \\frac{mg}{m + cM}$' : '$a = \\frac{g(m - M\\sin\\theta)}{m + M(1 + c)}$ — independent of $r$'],
-    ['$\\omega$ vs distance $y$', '$\\omega = \\sqrt{2ay}/r \\propto \\sqrt{y}$ — concave-down, steep at $y = 0$ (Summer 2024 Q12 ⇒ C)']
+    ['$\\omega$ vs distance $y$', '$\\omega = \\sqrt{2ay}/r \\propto \\sqrt{y}$ — concave-down, steep at $y = 0$']
   ];
   setOut('hrOut', resGrid(rows), 'ok');
   const pts = [];

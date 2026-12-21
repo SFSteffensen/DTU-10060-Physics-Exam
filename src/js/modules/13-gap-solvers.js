@@ -25,8 +25,9 @@ function flSolve(o) {
   const gam = 1 + R / cv;
   let { n, T1, p1, V1 } = o;
   for (const [x, name] of [[n, 'n'], [T1, 'T_1'], [p1, 'p_1'], [V1, 'V_1'], [o.V2, 'V_2'], [o.T2, 'T_2'], [o.p2, 'p_2'], [o.r, 'V_2/V_1']]) {
-    if (has(x) && x <= 0) return { err: `$${name}$ must be positive (absolute temperature in K).` };
+    if (has(x) && x <= 0) return { err: tex(name) + ' must be positive (absolute temperature in K).' };
   }
+  if (has(T1) && has(o.vrms) && o.M > 0 && Math.abs(o.M * o.vrms ** 2 / (3 * R * T1) - 1) > 0.01) return { err: `Inconsistent: this $v_{rms}$ needs $T_1=$ ${fmt(o.M * o.vrms ** 2 / (3 * R))} K.` };
   if (!has(T1) && has(o.vrms) && has(o.M) && o.M > 0) T1 = o.M * o.vrms ** 2 / (3 * R);
   if (!has(T1) && has(p1) && has(V1) && has(n)) T1 = p1 * V1 / (n * R);
   if (!has(n) && has(p1) && has(V1) && has(T1)) n = p1 * V1 / (R * T1);
@@ -123,7 +124,10 @@ function calcFirstLaw() {
     opt('$\\Delta S$ of gas', res.dS, 'J/K');
     opt('$v_{rms,1}$', res.vrms1, 'm/s'); opt('$v_{rms,2}$', res.vrms2, 'm/s', true);
   }
-  setOut('flOut', resGrid(rows) + gsNote('Course sign convention: $\\Delta U=Q-W$, $Q\\gt 0$ into the gas, $W\\gt 0$ done BY the gas. Ideal gas, quasi-static.'), 'ok');
+  const unused = general && FL_IDS.some(id => !['flQ', 'flW', 'flDU', 'flCv'].includes(id) && isNum(num(id)));
+  const notes = (unused ? gsNote('Only $Q$, $W$ and $\\Delta U$ are used here. Pick the process to use the temperatures, pressures and volumes.') : '') +
+    (!general && isNum(num('flCv')) ? gsNote('Your own $C_V$ is used instead of the one for the chosen gas.') : '');
+  setOut('flOut', resGrid(rows) + notes + gsNote('Course sign convention: $\\Delta U=Q-W$, $Q\\gt 0$ into the gas, $W\\gt 0$ done BY the gas. Ideal gas, quasi-static.'), 'ok');
 }
 function presetFl(v) {
   clearInputs(FL_IDS);
@@ -197,7 +201,9 @@ function dfStationary(f, a, b) {
   const h = (b - a) * 1e-6;
   const d = t => (f(t + h) - f(t - h)) / (2 * h);
   const n = 2000, roots = [];
-  let t0 = a, d0 = d(a), zeros = d0 === 0 ? 1 : 0;
+  let t0 = a, d0 = d(a), zeros = d0 === 0 ? 1 : 0, dPrev = NaN;
+  // Close to a real zero the slope is small; at a pole or a kink it is not
+  const small = (x, ref) => Math.max(Math.abs(d(x - 20 * h)), Math.abs(d(x + 20 * h))) <= 0.5 * ref;
   if (d0 === 0) roots.push(a);
   for (let i = 1; i <= n; i++) {
     const t1 = a + (b - a) * i / n, d1 = d(t1);
@@ -206,9 +212,15 @@ function dfStationary(f, a, b) {
       let lo = t0, hi = t1;
       for (let k = 0; k < 60; k++) { const m = (lo + hi) / 2; if ((d(m) < 0) === (d0 < 0)) lo = m; else hi = m; }
       const x = (lo + hi) / 2;
-      if (Math.abs(d(x)) <= Math.max(Math.abs(d0), Math.abs(d1))) roots.push(x); // skip poles
+      if (small(x, Math.max(Math.abs(d0), Math.abs(d1)))) roots.push(x);
+    } else if (d0 !== 0 && dPrev !== 0 && Math.abs(d0) < Math.abs(dPrev) && Math.abs(d0) < Math.abs(d1) && (dPrev < 0) === (d1 < 0)) {
+      // f' touches zero without changing sign (t^3 at t = 0)
+      let lo = t0 - (b - a) / n, hi = t1;
+      for (let k = 0; k < 80; k++) { const p = lo + (hi - lo) / 3, q = hi - (hi - lo) / 3; if (Math.abs(d(p)) < Math.abs(d(q))) hi = q; else lo = p; }
+      const x = (lo + hi) / 2;
+      if (Math.abs(d(x)) <= 1e-4 * Math.min(Math.abs(dPrev), Math.abs(d1))) roots.push(x);
     }
-    t0 = t1; d0 = d1;
+    t0 = t1; dPrev = d0; d0 = d1;
   }
   return zeros > n / 2 ? null : roots.map(x => Math.abs(x) < 1e-9 * (b - a) ? 0 : Number(x.toPrecision(8)));
 }
@@ -225,7 +237,7 @@ function calcDeriv() {
   catch (_) { return gsErr('dfOut', 'Could not read the expression. Write every product with <code>*</code> and powers with <code>^</code>, e.g. <code>4*t^3 - 2*sin(3*t)</code>.'); }
   if (![v, v1, v2].every(isNum)) return gsErr('dfOut', '$f$ or a derivative is undefined at this $t$.');
   const L = { f: ['f(t)', "f'(t)", "f''(t)"], x: ['x(t)', 'v=\\dot x', 'a=\\ddot x'], theta: ['\\theta(t)', '\\omega=\\dot\\theta', '\\alpha=\\ddot\\theta'], phi: ['\\Phi(t)', "\\Phi'(t)", "\\Phi''(t)"] }[kind];
-  const rows = [[`$${L[0]}$`, fmt(v)], [`$${L[1]}$`, fmt(v1), true], [`$${L[2]}$`, fmt(v2), true]];
+  const rows = [[tex(L[0]), fmt(v)], [tex(L[1]), fmt(v1), true], [tex(L[2]), fmt(v2), true]];
   if (kind === 'theta') {
     const R = num('dfR');
     if (isNum(R) && R >= 0) {
@@ -399,6 +411,7 @@ function calcCables() {
   $('tcbRodFields').style.display = rod ? '' : 'none';
   const m = num('tcbM');
   if (rod) {
+    if (!isNum(num('tcbL')) && isNum(num('tcbD'))) return gsErr('tcbOut', 'Enter the rod length $L$: the force depends on $d/L$.');
     const L = isNum(num('tcbL')) ? num('tcbL') : 1, d = isNum(num('tcbD')) ? num('tcbD') : L;
     const r = rodHoldSolve(m, num('tcbTh'), L, d);
     if (r.err) return gsErr('tcbOut', r.err);
