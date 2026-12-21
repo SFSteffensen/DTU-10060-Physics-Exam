@@ -485,6 +485,32 @@ test.describe('bilingual paste states every number twice', () => {
   });
 });
 
+test('stkOut: a block tied to a wall and resting on another is the tied top block', () => {
+  for (const q of ['A 2.0 kg block tied to a wall by a horizontal rope rests on a 5.0 kg block on a rough floor. The friction coefficient is 0.30 at both surfaces.',
+    'En 2,0 kg klods, der er bundet til en væg, ligger på en 5,0 kg klods.']) {
+    const p = plan('stkOut', q), f = fills(p);
+    assert.equal(sels(p).stkWhich, 'tied');
+    assert.deepEqual([f.stkMt, f.stkMb], [2, 5]);
+  }
+});
+
+test('stkOut: one coefficient at both surfaces; a tied lower block is not solved', () => {
+  const f = fills(plan('stkOut', 'A 2.0 kg block tied to a wall by a rope rests on a 5.0 kg block on a rough floor. The friction coefficient is 0.30 at both surfaces.'));
+  assert.deepEqual([f.stkMus, f.stkMuk, f.stkMuf], [0.3, 0.3, 0.3]);
+  assert.equal(plan('stkOut', 'A 3.0 kg block sits on a 6.0 kg block. The lower block is tied to a wall. The upper block is pulled with 20 N.').filledCount, 0);
+});
+
+test('flOut: "énatomig" is monatomic, and an unstated gas is asked for', () => {
+  assert.equal(sels(plan('flOut', 'En gas udvider sig isobart, og der tilføres 700 J varme til 0,50 mol énatomig gas.')).flD, '3');
+  assert.match(plan('flOut', 'A gas expands at constant pressure while 700 J of heat is added. How much work does it do?').message, /Gas box/);
+});
+
+test('swgOut: "om sin ene ende" is a rod about its end', () => {
+  const p = plan('swgOut', 'En tynd stang med længden 1,2 m og massen 3,0 kg kan dreje om sin ene ende. Den slippes fra vandret.');
+  assert.equal(sels(p).swgBody, 'rodEnd');
+  assert.equal(fills(p).swgL, 1.2);
+});
+
 test.describe('banner labels', () => {
   test('a short symbol from the label, else the label text', () => {
     assert.equal(QRP.shortFieldLabel('Static $\\mu_s$'), 'μ_s');

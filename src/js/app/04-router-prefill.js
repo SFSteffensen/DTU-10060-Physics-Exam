@@ -1288,7 +1288,7 @@ const QRPrefill = (() => {
         const cvM = low.match(/\bc_?([vp])\s*=\s*\(?\s*(?:[td]?frac\s*)?([357])\s*\/?\s*2\s*\)?\s*\*?\s*r\b/) ||
           low.match(/\bc_?([vp])\s*=\s*([357])\s*\*?\s*r\s*\/\s*2\b/);
         const cvD = cvM ? String(Number(cvM[2]) - (cvM[1] === 'p' ? 2 : 0)) : null;
-        if (cvD === '3' || /\b(?:monatomic|monoatomic|monoatomisk|en-?atomig|helium|argon|neon|krypton|xenon)\b/.test(low)) {
+        if (cvD === '3' || /(?<![a-zæøå])(?:mono?atomic|mono?atomisk|[eé]n-?atomig|helium|argon|neon|krypton|xenon)\b/.test(low)) {
           selects.push({ id: f.id, value: '3', label: 'Monatomic (d=3)' });
         } else if (cvD === '5' || /\b(?:diatomic|diatomisk|to-?atomig|air|luft|nitrogen|oxygen|hydrogen|n2|o2|h2)\b/.test(low)) {
           selects.push({ id: f.id, value: '5', label: 'Diatomic (d=5)' });
@@ -2716,6 +2716,9 @@ const QRPrefill = (() => {
     const two = p.fills.filter(f => /^fl(?:Q|W|DU)$/.test(f.id)).length >= 2;
     const proc = found.length === 1 ? found[0] : (!found.length && two ? 'general' : null);
     setSelect(p, 'flProc', proc, proc);
+    // At constant pressure the split into W and ΔU depends on the gas, and an adiabat needs γ
+    const needsGas = proc === 'isobaric' && !two || proc === 'adiabatic' && !p.fills.some(f => /^fl(?:W|DU)$/.test(f.id));
+    if (needsGas && !p.selects.some(x => x.id === 'flD') && !p.fills.some(f => f.id === 'flCv')) p.message = 'The question does not say if the gas is monatomic or diatomic: pick it in the Gas box, then press Solve.';
     if (!proc) p.message = 'Process not recognised from the question: pick it in the Process box, then press Solve.';
     return p;
   }
@@ -2805,7 +2808,7 @@ const QRPrefill = (() => {
     const rod = /\b(?:rod|stick|ruler|bar|beam|stang\w*|lineal\w*)\b/.test(low);
     const disk = /\b(?:disk|disc|skive\w*)\b/.test(low);
     const extra = rod && /\b(?:ball|sphere|bob|disk|disc|point\s+mass|kugle\w*|lod\b)/.test(low);
-    const endRe = /\b(?:(?:at|about|around|through|from)\s+(?:one|its|the|an?)\s+(?:\w+\s+)?end(?:point)?\b|one\s+end|(?:i|om|ved)\s+(?:den\s+)?ene\s+ende)/;
+    const endRe = /\b(?:(?:at|about|around|through|from)\s+(?:one|its|the|an?)\s+(?:\w+\s+)?end(?:point)?\b|one\s+end|(?:i|om|ved|omkring)\s+(?:den\s+|sin\s+)?ene\s+ende)/;
     const offEnd = lens.find(q => /^\s*(?:from|fra)\s+(?:(?:its|one|the|an?|den\s+ene)\s+)?(?:end|ende)/.test(c.after(q)));
     const offCm = lens.find(q => /^\s*(?:from|fra)\s+(?:(?:its|the)\s+)?(?:cent(?:er|re)|cm\b|midt\w*|massemidt\w*|tyngdepunkt\w*)/.test(c.after(q)));
     const length = lens.find(q => q !== offEnd && q !== offCm);
@@ -3189,7 +3192,15 @@ const QRPrefill = (() => {
     const c = textCtx(rawQuestion), low = c.low;
     const TOP = /(?<![a-zæøå])(?:top|upper|øverste|øvre)\b/, BOTTOM = /\b(?:bottom|lower|nederste|nedre|underste)\b/;
     const tied = /(?<![a-zæøå])(?:top|upper|øverste|øvre)\b(?:[^.?]|\.\d){0,60}\b(?:tied|attached|fastened|anchored|connected|held|fixed|bundet|fastgjort|fastholdt|holdes)\b(?:[^.?]|\.\d){0,50}\b(?:wall|væg\w*)\b|\b(?:wall|væg\w*)\b(?:[^.?]|\.\d){0,40}\b(?:tied|attached|connected|bundet|fastgjort)\b(?:[^.?]|\.\d){0,30}(?<![a-zæøå])(?:top|upper|øverste|øvre)\b/.test(low);
-    if (tied) {
+    // "a 2 kg block tied to a wall rests on a 5 kg block": the tied block is the one resting on the other
+    const W = String.raw`(?:[^.?]|\.\d)`;
+    const rests = new RegExp(String.raw`\b(?:tied|attached|fastened|connected|bundet|fastgjort)\b${W}{0,30}\b(?:wall|væg\w*)\b${W}{0,50}\b(?:rests?|sits?|lies|is\s+placed|stands|hviler|ligger|står)\s+(?:on|oven\s*på|på)(?![a-zæøå])`).test(low) && !BOTTOM.test(low.split(/\b(?:tied|attached|fastened|connected|bundet|fastgjort)\b/)[0]);
+    // A wall tie on the lower block (or one not understood) is a setup this card cannot solve
+    if (!tied && !rests && /\b(?:tied|attached|fastened|anchored|bundet|fastgjort)\b(?:[^.?]|\.\d){0,40}\b(?:wall|væg\w*)\b/.test(low)) return emptyPlan(card);
+    if (tied || rests) {
+      // One coefficient "at both surfaces" is also the floor's; the example values must not stand in for it
+      const mus = p.fills.find(f => f.id === 'stkMus' || f.id === 'stkMuk'), all = /\b(?:both|all|each|every|begge|alle)\s+(?:\w+\s+)?(?:surfaces?|contacts?|interfaces?|overflader|flader|kontaktflader)\b/.test(low);
+      if (mus && all) for (const [id, label] of [['stkMus', 'μ_s'], ['stkMuk', 'μ_k'], ['stkMuf', 'μ floor']]) if (!p.fills.some(f => f.id === id)) setFill(p, id, mus.numValue, label, '', 'mu', mus.rawText, 'same coefficient');
       setSelect(p, 'stkCount', '2', '2 blocks');
       setSelect(p, 'stkWhich', 'tied', 'top tied to wall');
     }
