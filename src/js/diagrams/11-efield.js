@@ -67,6 +67,6 @@ function drawDgThermo() {
     ['1st Law (Q_H = Q_C + W)', law1 ? 'SATISFIED ✓' : `VIOLATED! (${QH} ≠ ${QC}+${W})`, law1],
     ['2nd Law (ΔS_univ ≥ 0)', ok2 ? (rev ? 'REVERSIBLE CARNOT (ΔS=0)' : `POSSIBLE (ΔS=${fmt(dSuniv, 4)} kJ/K)`) : `IMPOSSIBLE! (ΔS=${fmt(dSuniv, 4)} < 0)`, ok2],
     ['Efficiency / COP', metric]
-  ]), (law1 && ok2) ? 'ok' : 'err');
+  ].concat(dev === 'engine' ? [] : [['Heat pump / fridge signs', '$Q_H = Q_C + W$ ⇒ $Q_H \\gt Q_C$ and $Q_H \\gt W$ always; $Q_C$ vs $W$ can be $\\lt$, $=$ or $\\gt$']])), (law1 && ok2) ? 'ok' : 'err');
 }
 

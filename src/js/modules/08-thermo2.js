@@ -184,6 +184,16 @@ function calcPvBuilder() {
     summaryItems.push(['Net Work $W_{\\text{net}} = Q_{\\text{net}}$', `${fmt(Wtot, 5)} J (Q_in = ${fmt(Qin, 5)} J)`, true]);
     summaryItems.push([Wtot >= 0 ? 'Thermal Efficiency $e = W_{\\text{net}}/Q_{\\text{in}}$' : 'Fridge COP $K_R = Q_{\\text{in}}/|W_{\\text{net}}|$', Wtot >= 0 ? `${fmt(eff, 4)}%` : fmt(copR, 4), true]);
     summaryItems.push(['Cycle Checks ($\\Delta E_{\\text{cyc}}, \\Delta S_{\\text{cyc}}$)', `ΔE = ${fmt(dEtot, 3)} J | ΔS = ${fmt(dStot, 3)} J/K`]);
+    const temps = stateOrder.map(k => states[k].T);
+    for (const sg of solvedSegs.filter(s => s.type === 'linear')) {
+      // T ∝ pV can peak inside a straight p-V line
+      const dp = sg.s2.p - sg.s1.p, dV = sg.s2.V - sg.s1.V;
+      const f = -(sg.s1.p * dV + sg.s1.V * dp) / (2 * dp * dV);
+      if (f > 0 && f < 1) temps.push((sg.s1.p + f * dp) * (sg.s1.V + f * dV) / nR);
+    }
+    const Tmax = Math.max(...temps), Tmin = Math.min(...temps);
+    summaryItems.push(['$T_{\\max}$ / $T_{\\min}$ in cycle', `${fmt(Tmax, 4)} K / ${fmt(Tmin, 4)} K`]);
+    summaryItems.push(['Carnot $e_C = 1 - T_{\\min}/T_{\\max}$', `${fmt((1 - Tmin / Tmax) * 100, 4)}% (${fmt(1 - Tmin / Tmax, 4)})`, true]);
   } else {
     summaryItems.push(['Topology', isChained ? 'OPEN CHAIN (non-looping path)' : 'BRANCHING / COMPARISON PATHS (e.g. Dec 2025 Q13!)', true]);
     summaryItems.push(['Start State ' + name0, `V=${fmt(V0, 4)} m³, p=${fmt(p0, 4)} Pa, T=${fmt(T0, 4)} K`]);
@@ -580,6 +590,7 @@ function calcEngines() {
     items.push(['Carnot Heat Pump $K_{P,\\text{Carnot}}$', fmt(kpC, 4)]);
   }
 
+  items.push(['Signs ($Q_H = Q_C + W$, all positive)', '$Q_H \\gt Q_C$ and $Q_H \\gt W$ always; $Q_C$ vs $W$ can be $\\lt$, $=$ or $\\gt$']);
   let secondLawMsg = '';
   let secondLawViolation = false;
   if (hasActual) {
@@ -807,6 +818,7 @@ function calcEngineCycle() {
       items.push(['Stirling $Q_H$ / $W_{\\text{net}}$ (regen)', `${fmt(Qh_stir / 1e3, 4)} kJ / ${fmt(W_stir / 1e3, 4)} kJ`]);
     }
   }
+  items.push(['Otto cycle in a $T$–$S$ diagram', 'adiabats: $S$ constant (vertical lines with $T$ up); isochores: rising curves, $dS = nC_V\\,dT/T$. Heat added → $S$ increases; heat removed → $S$ decreases.']);
   setOut('ocOut', resGrid(items), 'ok');
 }
 
