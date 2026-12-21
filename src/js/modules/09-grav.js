@@ -35,12 +35,19 @@ function calcGrav() {
   ]), 'ok');
 }
 
+// the ellipse card has its own central body; a typed mass switches it to "custom" (no radius, so no altitude)
+const ELL_BODIES = { earth: [5.9722e24, 6.371e6], sun: [1.9885e30, 6.957e8] };
+function applyEllBody() {
+  const body = ELL_BODIES[$('ellBody').value];
+  if (body) $('ellM').value = body[0];
+  calcElliptical();
+}
 function calcElliptical() {
-  const M = num('grM'), rp = num('ellRp'), ra = num('ellRa');
+  const M = num('ellM'), rp = num('ellRp'), ra = num('ellRa');
   const Traw = num('ellT'), Tu = $('ellTu') ? parseFloat($('ellTu').value) : 1;
   const Ttarget = isNum(Traw) ? Traw * Tu : NaN;
   if (![M, rp, ra].every(isNum) || M <= 0 || rp <= 0 || ra <= 0 || rp > ra) {
-    setOut('ellOut', 'Enter positive M, r_p, r_a with r_p ≤ r_a.', 'err');
+    setOut('ellOut', 'Enter positive $M$, $r_p$, $r_a$ with $r_p \\le r_a$.', 'err');
     return;
   }
   const a = 0.5 * (rp + ra);
@@ -50,13 +57,16 @@ function calcElliptical() {
   const va = Math.sqrt(PHYS.G * M * (2 / ra - 1 / a));
   const Tell = 2 * Math.PI * Math.pow(a, 1.5) / Math.sqrt(PHYS.G * M);
   const rFromT = (isNum(Ttarget) && Ttarget > 0) ? Math.cbrt(PHYS.G * M * Ttarget * Ttarget / (4 * Math.PI * Math.PI)) : NaN;
+  const R = ELL_BODIES[$('ellBody').value]?.[1];
+  const alt = rFromT > R ? `, alt ${fmt((rFromT - R) / 1e3, 4)} km` : '';
   setOut('ellOut', resGrid([
+    ['Central Mass $M$ used', `${fmt(M, 5)} kg`],
     ['Semi-major $a$ / Eccentricity $e$', `${fmt(a, 4)} m | e = ${fmt(ecc, 4)}`],
     ['Perigee Speed $v_p$ (FASTEST!)', `${fmt(vp, 5)} m/s`, true],
     ['Apogee Speed $v_a$ (SLOWEST)', `${fmt(va, 5)} m/s`],
     ['Speed Ratio $v_p / v_a = r_a / r_p$', `${fmt(vp / va, 4)}`],
     ['Elliptical Period $T$', `${fmt(Tell / 3600, 4)} h (${fmt(Tell, 4)} s)`],
-    ['Radius for Target $T$ (Kepler 3)', isNum(rFromT) ? `${fmt(rFromT, 5)} m (${fmt(rFromT / 1e3, 4)} km, alt ${fmt((rFromT - num('grR')) / 1e3, 4)} km)` : '—', true]
+    ['Radius for Target $T$ (Kepler 3)', isNum(rFromT) ? `${fmt(rFromT, 5)} m (${fmt(rFromT / 1e3, 4)} km${alt})` : '—', true]
   ]), 'ok');
 
   const b = a * Math.sqrt(1 - ecc * ecc);

@@ -116,14 +116,35 @@ function drawDgBtraj() {
   setOut('dgBtOut', resGrid(items), 'ok');
   calcBBox();
 }
+// Ion enters mid-height on the left edge moving right. Circle: x = r sinθ, |y| = r(1 − cosθ); the first edge reached wins.
 function calcBBox() {
   const m = num('dgBoxM') * PHYS.u, v = num('dgBoxV'), B = num('dgBoxB');
-  const wh = $('dgBoxWH').value.split(/[,\s]+/).filter(Boolean).map(Number);
-  if (![m, v, B].every(isNum) || B <= 0 || wh.length < 2) return;
+  const [W, H] = $('dgBoxWH').value.split(/[,\s]+/).filter(Boolean).map(x => Number(x) / 100);
+  if (![m, v, B, W, H].every(x => x > 0)) { setOut('dgBoxOut', 'Enter mass, speed, $B$ and box $W$, $H$ (all positive).', 'err'); return; }
   const r = m * v / (PHYS.e * B);
-  const [W, H] = wh.map(x => x * 1e-2);
-  const verdict = r * 2 <= H && r <= W ? 'Turns back to entry edge!' : (W < r ? `Exits far side (W=${fmt(W * 100, 2)} cm < r=${fmt(r * 100, 2)} cm)!` : 'Curves sharply inside box');
-  setOut('dgBoxOut', resGrid([['Cyclotron Radius r', `${fmt(r * 100, 4)} cm (${fmt(r, 4)} m)`, true], ['Box Outcome', verdict]]), 'ok');
+  const way = ($('dgBoxQ').value === 'neg' ? -1 : 1) * ($('dgBoxBd').value === 'in' ? 1 : -1) > 0 ? 'UP' : 'DOWN';
+  const cm = x => `${fmt(x * 100, 3)} cm`;
+  const thFar = r > W ? Math.asin(W / r) : Infinity;
+  const thSide = 2 * r > H / 2 ? Math.acos(1 - H / (2 * r)) : Infinity;
+  let edge, where;
+  if (thSide === Infinity && thFar === Infinity) {
+    edge = 'ENTRY (left) edge, after a half circle';
+    where = `$2r =$ ${cm(2 * r)} ${way === 'UP' ? 'above' : 'below'} the entry point`;
+  } else if (thSide < thFar) {
+    edge = way === 'UP' ? 'TOP edge' : 'BOTTOM edge';
+    const x = r * Math.sin(thSide);
+    where = `$x =$ ${cm(x)} from the entry edge; straight-line distance from entry ${cm(Math.hypot(x, H / 2))}`;
+  } else {
+    edge = 'FAR (right) edge';
+    const y = r * (1 - Math.cos(thFar));
+    where = `$y =$ ${cm(y)} ${way === 'UP' ? 'above' : 'below'} entry height; straight-line distance from entry ${cm(Math.hypot(W, y))}`;
+  }
+  setOut('dgBoxOut', resGrid([
+    ['Cyclotron Radius $r = mv/(eB)$', `${fmt(r * 100, 4)} cm`, true],
+    ['Bends', `${way} (entering to the right)`, true],
+    ['Leaves through', edge, true],
+    ['Exit point', where, true]
+  ]), 'ok');
 }
 function presetDgBt2025Q21() {
   $('dgBtV').value = 'up'; $('dgBtKnow').value = 'B1_in'; $('dgBtC1').value = 'left';
@@ -140,6 +161,7 @@ function presetDgBt2024Q21() {
 function presetDgBtTrainQ20() {
   $('dgBtV').value = 'right'; $('dgBtKnow').value = 'q_neg'; $('dgBtC1').value = 'right';
   $('dgBtC2').value = 'none';
+  $('dgBoxQ').value = 'neg'; $('dgBoxBd').value = 'in';
   $('dgBoxM').value = '35'; $('dgBoxV').value = '2.76e4'; $('dgBoxB').value = '1.0'; $('dgBoxWH').value = '5, 10';
   drawDgBtraj();
 }

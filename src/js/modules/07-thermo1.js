@@ -350,8 +350,13 @@ function calcHeatTransfer() {
       const R1 = d / (k * A), R2 = d2 / (k2 * A);
       const Pser = (ThK - TcK) / (R1 + R2);
       const Tj = ThK - Pser * R1;
-      items.push(['Series 2-Layer Heat Flow $P_{\\text{series}}$', `${fmt(Pser, 5)} W (R_th = ${fmt(R1 + R2, 4)} K/W)`, true]);
-      items.push(['Junction Temperature $T_{\\text{junction}}$', `${fmt(Tj, 5)} K (${fmt(Tj - 273.15, 4)} °C)`, true]);
+      // the series answer leads; the single-layer rows stay, relabelled so they are not read as the answer
+      items[0] = ['Layer 1 alone (full $\\Delta T$ across it)', items[0][1]];
+      items[1][2] = items[1][2] && solvedTag !== 'dT';
+      items.unshift(
+        ['Series 2-Layer Heat Flow $P_{\\text{series}}$', `${fmt(Pser, 5)} W (R_th = ${fmt(R1 + R2, 4)} K/W)`, true],
+        ['Junction Temperature $T_{\\text{junction}}$ (layer 1 on the hot side)', `${fmt(Tj, 5)} K (${fmt(Tj - 273.15, 4)} °C)`, true]
+      );
     }
   }
   setOut('htOut', resGrid(items), 'ok');

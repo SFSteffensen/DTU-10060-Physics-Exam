@@ -9,8 +9,9 @@ function drawDgInduct() {
     const t = i / N * 4; ts.push(t);
     if (preset === 'sin2024') { Bs.push(Math.sin(Math.PI * t / 2)); Is.push(-Math.cos(Math.PI * t / 2) * (outPos ? 1 : -1)); }
     else if (preset === 'pulse2025') {
-      const I = (t > 0.5 && t < 1.5) ? 1 : (t > 2.5 && t < 3.5) ? -1 : 0;
-      Is.push(I); Bs.push((i === 0 ? 0 : Bs[i - 1]) - I * (4 / N) * (outPos ? 1 : -1));
+      // exam figure: tall positive peak, then a smaller trough, so ∫I dt > 0 and B does not return to 0
+      const I = Math.exp(-(((t - 1.5) / 0.35) ** 2)) - 0.45 * Math.exp(-(((t - 2.3) / 0.35) ** 2));
+      Bs.push(i === 0 ? 0 : Bs[i - 1] - (Is[i - 1] + I) / 2 * (4 / N) * (outPos ? 1 : -1)); Is.push(I);
     } else if (preset === 'ramp2025') { Bs.push(0.4 + 0.6 * t); Is.push(-0.6 * (outPos ? 1 : -1)); }
     else { Bs.push(Math.cos(Math.PI * t / 2)); Is.push(Math.sin(Math.PI * t / 2) * (outPos ? 1 : -1)); }
   }
@@ -29,13 +30,19 @@ function drawDgInduct() {
       const idx = Math.round(t / 4 * N);
       ctx.fillStyle = col.ink; ctx.textAlign = 'center'; ctx.fillText(txt, sx(t), sy(arr[idx]) - 8);
     });
+    if (preset !== 'pulse2025') return;
+    // red dot = current minimum, green triangle = final state (as in the exam figure)
+    const iMin = Is.indexOf(Math.min(...Is)), iEnd = Math.round(N * 0.92);
+    ctx.fillStyle = col.err; ctx.beginPath(); ctx.arc(sx(ts[iMin]), sy(arr[iMin]), 5, 0, Math.PI * 2); ctx.fill();
+    const x = sx(ts[iEnd]), y = sy(arr[iEnd]);
+    ctx.fillStyle = col.ok; ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x + 6, y + 4); ctx.lineTo(x - 6, y + 4); ctx.fill();
   };
   drawBand(Bs, 0, `External B(t) [${outPos ? '+ = ⊙ OUT' : '+ = ⊗ INTO'}]`, col.accent, preset === 'sin2024' ? [[1, 'A (peak)'], [2, 'B (B=0!)'], [3.5, 'C (rising)']] : null);
   drawBand(Is, 1, 'Induced Current I(t) [+ = CCW ↺, − = CW ↻]', col.err, preset === 'sin2024' ? [[1, '0'], [2, 'CCW ↺'], [3.5, 'CW ↻']] : null);
   const msg = preset === 'sin2024'
     ? '<strong>Dec 2024 Q26:</strong> A (peak, dB/dt=0) ⇒ <strong>I = 0</strong> • B (dB/dt &lt; 0) ⇒ <strong>CCW ↺</strong> • C (dB/dt &gt; 0) ⇒ <strong>CW ↻</strong>!'
     : preset === 'pulse2025'
-      ? '<strong>June 2025 Q24:</strong> Positive constant I ⇒ B slopes down linearly; I = 0 ⇒ B holds flat plateau; Negative I ⇒ B slopes back up to 0!'
+      ? '<strong>June 2025 Q24</strong> ($I \\gt 0$ is CCW, $B(0) = 0$, so $B_{\\text{out}} \\propto -\\int I\\,dt$):<br>• <strong>Final</strong> (green triangle): the positive area is larger than the negative, so $B \\ne 0$, <strong>INTO</strong> the page ⇒ <strong>B</strong><br>• <strong>Current minimum</strong> (red dot): $B$ still <strong>INTO</strong> the page ⇒ <strong>E</strong>, and $|B|$ is <strong>decreasing</strong> ⇒ <strong>H</strong>'
       : preset === 'ramp2025'
         ? '<strong>Dec 2025 Q23–24:</strong> Linearly increasing B(t) ⇒ CONSTANT induced current I (switch +B to INTO for CCW!).'
         : '<strong>EM W5 Ex 4:</strong> I(t) = I₀cos(ωt) ⇒ induced EMF is sinusoidal I_ind ∝ sin(ωt) (90° out of phase!).';
