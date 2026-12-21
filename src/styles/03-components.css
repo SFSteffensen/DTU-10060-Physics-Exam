@@ -192,6 +192,5 @@
   }
 
   /* Question router banner: example values still in the card */
-  .qr-prefill-ex { display: block; margin-top: 2px; color: var(--warn); }
+  .qr-prefill-ex { display: block; margin-top: 4px; padding-left: 7px; border-left: 3px solid var(--warn); color: var(--ink); }
   .qr-prefill-bar.qr-prefill-none { border-color: var(--warn); }
-  .qr-prefill-bar.qr-prefill-none strong { color: var(--warn); }

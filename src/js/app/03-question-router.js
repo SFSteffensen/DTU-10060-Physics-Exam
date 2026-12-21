@@ -1234,6 +1234,8 @@ const QR = (() => {
     // The meeting card compares two moving objects
     if (key === 'meetOut' && !/\b(?:two|both|another|second|other|catch\w*|caught|meets?|meeting|overtak\w*|pass(?:es)?|same\s+(?:place|position|time|height)|collid\w*|to|begge|anden|andet|indhent\w*|moedes?|overhal\w*|samme|passerer|foerste|first|a\s+and\s+b)\b/.test(q.normBody)) m *= 0.35;
     // Bullet through blocks needs something that is shot
+    // Kinetic energy of a car or a ball: not the accelerator or the gas card
+    if ((key === 'ew3Out' || key === 'ktOut') && /\b(?:kinetic\s+energy|kinetiske?\s+energi)\b/.test(q.normBody) && /\b(?:car|truck|lorry|ball|train|bike|cyclist|runner|block|cart|bil\w*|lastbil\w*|bold\w*|tog\w*|cykl\w*|loeber\w*|klods\w*|vogn\w*)\b/.test(q.normBody)) m *= 0.4;
     if (key === 'blkOut' && !/\b(?:bullet|projectile|pellet|shot|fired|penetrat\w*|kugle\w*|projektil\w*|skud\w*|skydes)\b/.test(q.normBody)) m *= 0.4;
     // Accelerate-then-brake starts from rest, speeds up and then brakes: all three must be in the text
     if (key === 'abOut' && !(/\b(?:brak\w*|decelerat\w*|slow\w*|stops?|stopped|stations?|to\s+(?:a\s+)?(?:rest|halt|standstill)|brems\w*|opbrems\w*|standse\w*|stopper|stationer\w*)\b/.test(q.normBody) &&

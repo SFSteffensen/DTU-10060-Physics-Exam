@@ -27,6 +27,13 @@ test('typed formulas: decimal comma, leading minus, stray comma', () => {
   near(ctx.dfFunc('0,5*t^2')(2), 2, 'f(2)');
 });
 
+test('kinetic energy of a car or a ball goes to the energy card', () => {
+  const QR = lib.loadRouter();
+  const route = QR.makeFieldRouter(lib.makeDocs([...CARDS.values()], QR.PROFILES));
+  for (const q of ['En bil på 1.200 kg kører med 25 m/s. Hvad er den kinetiske energi?', 'A 1200 kg car moves at 25 m/s. What is its kinetic energy?',
+    'En bold på 0,40 kg har farten 12 m/s. Find den kinetiske energi.']) assert.equal(route(q)[0].key, 'enOut', q);
+});
+
 test('thousands separators', () => {
   for (const [q, want] of [
     ['En vogn m1 = 2,0 kg og en vogn m2 = 1.000 g der står stille.', [['mass', 2], ['mass', 1]]],
