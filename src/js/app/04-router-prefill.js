@@ -91,6 +91,8 @@ const QRPrefill = (() => {
     //   …and any other unit: "from 3.0 to 1.2 kg·m²" -> "from 3.0 kg·m² to 1.2 kg·m²"
     s = s.replace(/\b(from|fra|between|mellem)\s+(-?\d+(?:\.\d+)?(?:e[-+]?\d+)?)\s+(to|til|and|og)\s+(-?\d+(?:\.\d+)?(?:e[-+]?\d+)?)\s*([a-zA-Zμ°Ω][A-Za-z0-9μΩ°·\/^²³]*(?:\s*\*\s*[A-Za-zμΩ][A-Za-z0-9\/^²³]*)*)/g,
       (all, a, x, b, y, u) => (/^(?:the|a|an|of|in|at|and|times|percent|per)$/i.test(u) ? all : `${a} ${x} ${u} ${b} ${y} ${u}`));
+    // "8500 times the acceleration of gravity" is an acceleration of 8500 g
+    s = s.replace(/(\d(?:\.\d*)?(?:e[-+]?\d+)?)\s*(?:times|gange|\*)\s+(?:the\s+)?(?:acceleration\s+(?:of|due\s+to)\s+gravity|gravitational\s+acceleration|gravity(?:'s)?\s+acceleration|tyngdeaccelerationen)/gi, '$1 g acceleration');
     return s.replace(/\s+/g, ' ').trim();
   }
 
@@ -273,6 +275,7 @@ const QRPrefill = (() => {
     [String.raw`pm\b(?!\s*[/*^])`, 'pos', v => v * 1e-12, 'pm', ''],
     [String.raw`AU\b`, 'pos', v => v * 1.495978707e11, 'au', ''],
     [String.raw`m\b(?!\s*(?:\/|\^|\*\s*s))`, 'pos', v => v, 'm', ''],
+    [String.raw`(?:meters|metres)\b(?!\s*(?:\/|per\b))`, 'pos', v => v, 'm', 'i'],
     // Time (includes Danish "sekunder"/"sek")
     [String.raw`ms\b(?!\s*\/)`, 'time', v => v * 1e-3, 'ms', ''],
     [String.raw`[μu]s\b(?!\s*\/)`, 'time', v => v * 1e-6, 'us', ''],
@@ -313,6 +316,15 @@ const QRPrefill = (() => {
     else if ((dim === 'energy' || dim === 'power') && /\bdelivers?\b/.test(befLow)) {
       if (/\b(?:of\s+)?heat\b|\bvarme\b/.test(after.toLowerCase())) roles.add('hot');
       else roles.add('work_out');
+    }
+    if (dim === 'power' || dim === 'energy') {
+      if (/\b(?:uses?|consum\w*|draws?|bruger|forbruger)\s*(?:an?\s+)?(?:power\s+of\s+)?$/.test(befLow) && !/^\s*(?:of\s+)?(?:heat|varme)\b/.test(after.toLowerCase())) roles.add('work_out');
+      else if (/\b(?:cools|cooling|køler)\s+(?:at|with|med)\s*$/.test(befLow)) roles.add('cold');
+    }
+    // A speed "at impact" / on landing is the end state, whatever came before it
+    if (dim === 'vel' && (/^\s*(?:at|on|upon)\s+(?:impact|landing)\b/i.test(after) ||
+        /\b(?:lands?|landing|impact|strikes?|hits?\s+the)\b[^.?!]{0,60}\b(?:with\s+(?:a\s+)?(?:speed|velocity)\s+of|at)\s*$/.test(s.slice(Math.max(0, start - 90), start).toLowerCase()))) {
+      roles.add('final'); roles.delete('initial');
     }
     if (dim === 'mass') {
       const nearM = s.slice(Math.max(0, start - 22), Math.min(s.length, end + 16)).toLowerCase();
@@ -468,13 +480,16 @@ const QRPrefill = (() => {
       [/(?:μ_?k|mu_?k)\s*(?:=|≈|is)?\s*(\d+(?:\.\d*)?)(?![eE][-+]?\d)/gi, 'mu', 'muk', ['kinetic']],
       [/\bstatic\s+friction(?:\s+coeff(?:icient)?)?(?:\s+(?:is|of|=|på))?\s*(\d+(?:\.\d*)?)/gi, 'mu', 'mus', ['static']],
       [/\bkinetic\s+friction(?:\s+coeff(?:icient)?)?(?:\s+(?:is|of|=|på))?\s*(\d+(?:\.\d*)?)/gi, 'mu', 'muk', ['kinetic']],
+      // "kinematic friction coefficient between snow and skis is 0.100", "kinetic coefficient of friction ... is 0.1"
+      [/\b(?:kine(?:tic|matic)\s+(?:friction[\s-]+coefficient|coefficient\s+of\s+friction)|kinetisk\w*\s+(?:friktions|gnidnings)koefficient\w*)[^.;?\d]{0,60}?(?:\bis\b|\ber\b|=)\s*(\d+(?:\.\d*)?)(?![eE][-+]?\d)/gi, 'mu', 'muk', ['kinetic']],
+      [/\b(?:static\s+(?:friction[\s-]+coefficient|coefficient\s+of\s+friction)|statisk\w*\s+(?:friktions|gnidnings)koefficient\w*)[^.;?\d]{0,60}?(?:\bis\b|\ber\b|=)\s*(\d+(?:\.\d*)?)(?![eE][-+]?\d)/gi, 'mu', 'mus', ['static']],
       [/(?:(?:coefficient\s+of\s+(?:static\s+)?friction|friction\s+coefficient|friktionskoefficient\w*)\s*(?:is|of|=|på|er)?\s*|(?:^|[^A-Za-z])μ\s*(?:=|≈)\s*)(\d+(?:\.\d*)?)(?![eE][-+]?\d)/gi, 'mu', 'mu', []],
       [/(?:γ|gamma)\s*(?:=|≈)\s*(\d+(?:\.\d*)?)/gi, 'gamma', 'gamma', []],
       [/(?:C_?D|drag\s+coeff(?:icient)?)\s*(?:=|≈|is|of)?\s*(\d+(?:\.\d*)?)/gi, 'cd', 'cd', []],
       [/\bemissivity\s*(?:e\s*)?(?:=|≈|is|of)?\s*(\d+(?:\.\d*)?)/gi, 'emiss', 'e', []],
       [/\b(?:restitution\s*(?:coeff(?:icient)?)?\s*(?:e\s*)?(?:=|≈|is|of)?)\s*(0(?:\.\d+)?|1(?:\.0+)?)(?!\.\d)/gi, 'restitution', 'e', []],
       [/\b(?:efficien\w*|virkningsgrad\w*)\s*(?:e\s*)?(?:=|≈|is|of|på)?\s*(0\.\d+)(?!\.\d|%)/gi, 'cop', 'eff', ['eff_frac']],
-      [/\b(?:COP|K_?[RP])\s*(?:=|≈|is|of|på)?\s*(\d+(?:\.\d*)?)(?!\.\d)/gi, 'cop', 'cop', []],
+      [/\b(?:COP|K_?[RP])(?:\s+K_?[RP])?\s*(?:=|≈|is|of|på)?\s*(\d+(?:\.\d*)?)(?!\.\d)/gi, 'cop', 'cop', []],
       [/\bcompression\s+ratio\s*(?:r\s*)?(?:=|≈|is|of)?\s*(\d+(?:\.\d*)?)/gi, 'comp_r', 'r', []],
       [/\bcutoff\s+ratio\s*(?:r_?c\s*)?(?:=|≈|is|of)?\s*(\d+(?:\.\d*)?)/gi, 'cutoff_rc', 'rc', []],
       [/(?:χ|chi|susceptibility)\s*(?:=|≈|is|of)?\s*(-?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)/gi, 'chi', 'chi', []],
@@ -501,7 +516,11 @@ const QRPrefill = (() => {
 
     // 3. Implicit physics zeros & keywords from prose
     const low = s.toLowerCase();
-    if (/\b(?:starts?\s+from\s+rest|from\s+rest|initially\s+at\s+rest|released\s+from\s+rest|is\s+stationary|står\s+stille|fra\s+hvile|start(?:er)?\s+fra\s+hvile|dropped\s+from)\b/.test(low)) {
+    // "dropped from a plane flying at speed v" does not start at rest
+    const carried = /\b(?:speed|velocity|fart|hastighed(?:en)?)\s+(?:of\s+)?v(?:_?0)?\b(?!\s*(?:=|≈|is\b)\s*\d)/.test(low) ||
+      /\bdropped\s+from\s+(?:a|an|the)\s+(?:(?:moving|flying)\s+)?(?:plane|air ?plane|aircraft|helicopter|drone|car|truck|train)\b/.test(low);
+    if (/\b(?:starts?\s+from\s+rest|from\s+rest|initially\s+at\s+rest|released\s+from\s+rest|is\s+stationary|står\s+stille|fra\s+hvile|start(?:er)?\s+fra\s+hvile|starts?\s+(?:\w+\s+){0,3}?at\s+rest)\b/.test(low) ||
+        (!carried && /\bdropped\s+from\b/.test(low))) {
       out.push({ dim: 'vel', siVal: 0, rawVal: 0, rawUnit: 'm/s', tempC: null, unc: null, rawSymbol: 'v0', symbol: 'v0', roles: new Set(['initial']), implicit: true, pos: 99990, rawText: 'from rest (0 m/s)' });
       out.push({ dim: 'angvel', siVal: 0, rawVal: 0, rawUnit: 'rad/s', tempC: null, unc: null, rawSymbol: 'ω0', symbol: 'ω0', roles: new Set(['initial']), implicit: true, pos: 99990, rawText: 'from rest (0 rad/s)' });
     }
@@ -511,7 +530,13 @@ const QRPrefill = (() => {
     }
     // Zero friction stated in prose: "friktionen mellem dæk og vej er nul", "friction is negligible", "se bort fra friktion"
     const ZERO_FRICTION = /\b(?:friction|friktion(?:en)?|gnidning(?:en)?)\b[^.;?]{0,40}?\b(?:is\s+|er\s+)?(?:zero|nul|0(?![.,]\d)|negligible|neglected|ignored|ignoreres|negligeres|kan\s+ses\s+bort\s+fra)\b|\b(?:neglect(?:ing)?|ignor(?:e|ing)|se\s+bort\s+fra|ignorer)\s+(?:all\s+|any\s+)?(?:the\s+)?(?:friction|friktion(?:en)?|gnidning(?:en)?)\b/;
-    if (/\b(?:frictionless|smooth|glat|gnidningsfri\w*|friktionsfri\w*|(?:no|zero|without|ingen|uden)\s+(?:friction|friktion|gnidning))\b/.test(low) || ZERO_FRICTION.test(low)) {
+    const PART = String.raw`(?:pulleys?|axles?|bearings?|pivots?|trisser?n?e?|aksel|akslen|leje(?:t|r)?)`;
+    const surfaces = low
+      .replace(new RegExp(String.raw`\b(?:frictionless|smooth|glat(?:te)?|gnidningsfri\w*|friktionsfri\w*)(?:\s*(?:,|and|og)\s*(?:massless|light|ideal|masseløs\w*|let))*\s+(?:(?:massless|light|ideal|small|fixed|movable)\s+)*${PART}`, 'g'), ' ')
+      .replace(new RegExp(String.raw`\b${PART}\s+(?:is|are|er)\s+(?:(?:massless|light|ideal)\s+and\s+)?(?:frictionless|smooth|gnidningsfri\w*|friktionsfri\w*)`, 'g'), ' ');
+    // A rough surface or a friction coefficient elsewhere in the text overrides a part's "frictionless"
+    const rough = surfaces !== low && /\brough\b|\bru\s+(?:overflade|bord|underlag)|\b(?:friction[\s-]+coefficient|coefficient\s+of\s+(?:\w+\s+)?friction|friktionskoefficient\w*|gnidningskoefficient\w*)/.test(low);
+    if (!rough && (/\b(?:frictionless|smooth|glat|gnidningsfri\w*|friktionsfri\w*|(?:no|zero|without|ingen|uden)\s+(?:friction|friktion|gnidning))\b/.test(surfaces) || ZERO_FRICTION.test(surfaces))) {
       // "frictionless wall" / "glat væg" only zeroes the wall's friction (and "smooth floor" only the floor's)
       const FR = String.raw`(?:frictionless|smooth|glat(?:te)?|gnidningsfri[a-zæøå]*|friktionsfri[a-zæøå]*)`;
       const surf = [...low.matchAll(new RegExp(String.raw`\b${FR}\s+(?:vertical\s+|lodrette?\s+)?([a-zæøå]+)|\b([a-zæøå]+)\s+(?:is|er)\s+(?:completely\s+|helt\s+)?${FR}`, 'g'))].map(m =>
@@ -655,6 +680,7 @@ const QRPrefill = (() => {
     u = u.replace(/(?<!\/)\s*\([^)]*\)/g, ' ').replace(/\bopt(?:ional)?\b.*$/i, '').replace(/→.*$/, '').trim();
     if (!u) return null;
     const tests = [
+      [/^(?:u|amu)$/i, 'mass', 'u'],
       [/^Pa\*?m\^6\/mol\^2$/i, 'vdw_a', 'pam6/mol2'],
       [/^m\^3\/mol$/i, 'vdw_b', 'm3/mol'],
       [/^W\s*\/\s*\(?m\*?K\)?$/i, 'thermcond', 'w/mk'],
@@ -1038,6 +1064,191 @@ const QRPrefill = (() => {
     return out;
   }
 
+  const BOIL_RE = /\b(?:boil|boils|boiled|boiling|kog|koge|koger|kogt)\b(?!\s+point)/;
+  const VAPORISE_RE = /\b(?:boil\w*\s+(?:\w+\s+){0,2}?(?:away|off|dry)|evaporat\w*|vapori[sz]\w*|fordamp\w*|(?:in)?to\s+(?:steam|vapou?r)|til\s+damp|(?:koger|koge|kogt)\s+(?:\w+\s+)?(?:væk|tør)\w*)\b/;
+
+  // Which coefficient of performance the given number is: its own symbol first, then the device
+  function copKind(q, low) {
+    const t = q ? q.rawText.toLowerCase() : '';
+    if (/k_?p\b/.test(t)) return 'kp';
+    if (/k_?r\b/.test(t)) return 'kr';
+    if (q && /\b(?:heat\s+pump|varmepumpe\w*)\b/.test(low)) return 'kp';
+    if (/\b(?:k_?r|fridge|freezer|refrigerator|køleskab|fryser)\b/.test(low)) return 'kr';
+    return null;
+  }
+
+  // Sentence of the prepped text around a position
+  function sentenceAt(s, pos) {
+    let a = 0;
+    for (const m of s.matchAll(/[.!?]\s+(?=[A-ZÆØÅ])/g)) {
+      if (m.index >= pos) return s.slice(a, m.index + 1);
+      a = m.index + m[0].length;
+    }
+    return s.slice(a);
+  }
+
+  // "10 m/s, 11 m/s or 12 m/s", "40°, 50° and 60°", "20.1 g, 20.2 g and 19.8 g": one list, not one value
+  const LIST_UNITS = { vel: String.raw`km\/h|m\/s`, angle: String.raw`°|degrees|grader`, mass: String.raw`kg|g\b`, pos: String.raw`cm\b|mm\b|m\b(?!\/)`, time: String.raw`s\b` };
+  function findLists(s) {
+    const out = [];
+    for (const [dim, u] of Object.entries(LIST_UNITS)) {
+      const item = String.raw`(?<![\d.A-Za-z_])\d+(?:\.\d+)?(?:\s*(?:${u}))?`;
+      const re = new RegExp(String.raw`(?:${item}\s*,\s*)*${item}\s*,?\s*\b(or|and|eller|og)\s+\d+(?:\.\d+)?\s*(${u})`, 'g');
+      for (const m of s.matchAll(re)) {
+        const values = (m[0].match(/\d+(?:\.\d+)?/g) || []).map(Number);
+        if (values.length >= 3 || (values.length === 2 && /^(?:or|eller)$/.test(m[1]))) {
+          out.push({ dim, unit: m[2], values, start: m.index, end: m.index + m[0].length });
+        }
+      }
+    }
+    return out;
+  }
+
+  // Remove "[Diagram: ...]" notes, which may nest brackets and sit mid-line in a pasted one-liner
+  function stripDiagrams(text) {
+    let s = String(text || ''), i;
+    while ((i = s.indexOf('[Diagram:')) >= 0) {
+      let depth = 0, j = i;
+      for (; j < s.length; j++) {
+        if (s[j] === '[') depth++;
+        else if (s[j] === ']' && !--depth) break;
+      }
+      s = s.slice(0, i) + ' ' + s.slice(j + 1);
+    }
+    return s;
+  }
+
+  const emptyPlan = card => ({ key: card.key, fills: [], textFills: [], selects: [], clearIds: [], filledCount: 0, totalVars: 0, summary: '' });
+  const textPlan = (card, textFills, clearIds, totalVars) => ({ key: card.key, fills: [], textFills, selects: [], clearIds, filledCount: textFills.length, totalVars,
+    summary: textFills.map(t => `${t.label} = ${t.value}`).join(', ') });
+
+  // ---- Measurement series (statOut): the list is the data, a lone "new" value is the one to test ----
+  function planStatPrefill(rawQuestion, card) {
+    const s = prepStem(rawQuestion);
+    const list = findLists(s).filter(l => l.values.length >= 3).sort((a, b) => b.values.length - a.values.length)[0];
+    if (!list) return emptyPlan(card);
+    const textFills = [{ id: 'statData', label: 'Data', value: list.values.join(', ') }];
+    const rest = extractQuantities(rawQuestion).filter(q => q.dim === list.dim && !q.implicit && (q.pos < list.start || q.pos >= list.end));
+    if (rest.length === 1 && /\b(?:new|another|ny|nyt)\b/i.test(s)) textFills.push({ id: 'statNew', label: 'x_new', value: String(rest[0].rawVal) });
+    return textPlan(card, textFills, textFills.length > 1 ? [] : ['statNew'], 2);
+  }
+
+  // ---- Curve fit (fitOut): "k = np.array([...])" / "T = [...]" blocks; first (or x) is the independent one ----
+  function planFitPrefill(rawQuestion, card) {
+    const arrays = new Map();
+    for (const m of String(rawQuestion || '').matchAll(/([A-Za-z_]\w*)\s*=\s*(?:(?:np|numpy)\s*\.\s*)?(?:array\s*\(\s*)?\[([-+\d.eE,;\s]+)\]/g)) {
+      const vals = m[2].split(/[,;\s]+/).filter(Boolean).map(Number);
+      if (vals.length >= 2 && vals.every(Number.isFinite) && !arrays.has(m[1])) arrays.set(m[1], vals);
+    }
+    let list = [...arrays];
+    if (arrays.has('x') && arrays.has('y')) list = [['x', arrays.get('x')], ['y', arrays.get('y')]];
+    if (list.length !== 2 || list[0][1].length !== list[1][1].length) return emptyPlan(card);
+    return textPlan(card, [
+      { id: 'fitX', label: `x (${list[0][0]})`, value: list[0][1].join(', ') },
+      { id: 'fitY', label: `y (${list[1][0]})`, value: list[1][1].join(', ') },
+    ], [], 2);
+  }
+
+  // ---- Meeting of a dropped body and a thrown one (meetOut): two objects, both with a = -g ----
+  function planFreeFallMeet(rawQuestion, card) {
+    const s = prepStem(rawQuestion), low = s.toLowerCase();
+    const DROP = /\b(?:dropped|released|let\s+(?:go|fall)|falls?\s+from\s+rest|slippes|slippe|tabes|falder\s+fra\s+hvile)\b/;
+    const UP = /\b(?:thrown|shot|launched|fired|kicked|tossed)\s+(?:(?:vertically|straight|directly)\s+)*(?:up(?:wards?)?\b|vertically\s+from\s+the\s+(?:ground|floor))|\bkastes\s+(?:lodret\s+)?op(?:ad)?\b/;
+    if (!DROP.test(low) || !UP.test(low)) return null;
+    const all = extractQuantities(rawQuestion).filter(q => !q.isGravity && !q.implicit);
+    const hs = all.filter(q => q.dim === 'pos'), vs = all.filter(q => q.dim === 'vel');
+    // Anything else (two heights, a slanted throw, a delay) is not this setup: fill nothing rather than guess
+    if (hs.length !== 1 || vs.length !== 1 || all.some(q => q.dim === 'angle' || q.dim === 'time')) return emptyPlan(card);
+    const g = extractGravity(rawQuestion);
+    const F = (id, label, v, unit, note) => ({ id, label, value: cleanNum(v), numValue: Number(cleanNum(v)), unit, unitSelectId: null, unitSelectVal: null, rawText: note, implicit: false, note });
+    const acc = id => ({ ...F(id, 'a', -(g != null ? g : 9.82), 'm/s²', 'free fall'), useG: g == null });
+    const fills = [F('m1X0', 'thrown x₀', 0, 'm', 'ground'), F('m1V0', 'thrown v₀', Math.abs(vs[0].siVal), 'm/s', vs[0].rawText), acc('m1A'),
+      F('m2X0', 'dropped x₀', hs[0].siVal, 'm', hs[0].rawText), F('m2V0', 'dropped v₀', 0, 'm/s', 'dropped'), acc('m2A')];
+    return { key: card.key, fills, textFills: [], selects: [], checks: [], clearIds: [], filledCount: 6, totalVars: 6, gravity: g, followUp: false,
+      summary: fills.map(f => `${f.label} = ${f.value} ${f.unit}`).join(', ') };
+  }
+
+  // ---- Card-specific wording rules applied to the quantities before they are paired with fields ----
+  function refineQuantities(key, rawQuestion, qs) {
+    const s = prepStem(rawQuestion), low = s.toLowerCase();
+    const sent = q => sentenceAt(s, q.pos).toLowerCase();
+
+    // "2 engines, each providing 200 kN": forces (and, for a single accelerating body, masses) add up
+    if (key === 'suvOut' && !qs.some(q => q.dim === 'angle')) {
+      const N = { two: 2, three: 3, four: 4, five: 5, six: 6, eight: 8, to: 2, tre: 3, fire: 4, fem: 5, seks: 6 };
+      const W = String.raw`(two|three|four|five|six|eight|to|tre|fire|fem|seks|\d+)`;
+      const re = new RegExp(String.raw`(?:\b${W}\s+(?:(?:identical|ens)\s+)?[a-zæøå]{3,}[.,]?\s*(?:(?:der|som|that|and|which|og|of\s+which)\s+)?(?:each|hver)\b|\beach\s+of\s+(?:the\s+|its\s+)?${W}\s+[a-zæøå]{3,})[^.;?]{0,45}$`);
+      for (const q of qs) {
+        if ((q.dim !== 'force' && q.dim !== 'mass') || q.implicit) continue;
+        const m = low.slice(Math.max(0, q.pos - 110), q.pos).match(re);
+        const n = m ? (N[m[1] || m[2]] || Number(m[1] || m[2])) : 0;
+        if (n > 1) { q.siVal *= n; q.rawVal *= n; q.rawText = `${n} × ${q.rawText}`; }
+      }
+    }
+
+    // Planet data is astronomical (>= 1 km) and only an orbit has a period
+    if (key === 'grOut') {
+      return qs.filter(q => !(q.dim === 'pos' && q.siVal < 1e3) &&
+        !(q.dim === 'time' && !/\b(?:period|orbit\w*|revolution\w*|omløb\w*|kredsløb\w*|circles?)\b/.test(sent(q))));
+    }
+    if (key === 'rcOut') {
+      const total = /\b(?:total|combined|samlede)\s+(?:mass|masse)\b/.test(low);
+      const particle = /\b(?:bullet|projectile|particle|pellet|ball|clay|putty|child|kugle\w*|projektil\w*|partikel\w*)\b/g;
+      const body = /\b(?:cylinder\w*|disc|disk|rod|wheel|door|platform|merry|beam|skive\w*|stang\w*|hjul\w*|dør\w*)\b/g;
+      const last = (re, t) => { let i = -1; for (const m of t.matchAll(re)) i = m.index; return i; };
+      return qs.filter(q => {
+        // ω after the collision is the result, not the body's initial ω0
+        if (q.dim === 'angvel' && !q.implicit && /\b(?:after|following|efter)\s+(?:the\s+)?(?:collision|impact|stødet|sammenstødet)\b/.test(sent(q))) return false;
+        if (q.dim !== 'mass' || total) return true;
+        const before = low.slice(Math.max(0, q.pos - 70), q.pos);
+        return last(body, before) <= last(particle, before);
+      });
+    }
+    if (key === 'incOut' && /\b(?:horizontal|level|flat|vandret)\s+(?:surface|floor|table|ground|road|track|overflade|bord|gulv|underlag|vej)\b/.test(low) &&
+        !/\b(?:incline|inclined|ramp|slope|hill|skråplan|skråning|bakke)\b/.test(low)) {
+      // Level ground: an angle belongs to the pulling force, the incline angle is 0
+      const phi = qs.find(q => q.dim === 'angle' && !q.implicit);
+      const out = qs.filter(q => q.dim !== 'angle');
+      const zero = { dim: 'angle', siVal: 0, rawVal: 0, rawUnit: 'deg', unc: null, rawSymbol: null, symbol: null, roles: new Set(), implicit: true, pos: 99996, rawText: 'level surface (0°)' };
+      out.push(zero);
+      if (phi && qs.some(q => q.dim === 'force')) out.push({ ...phi, dim: 'phi', siVal: phi.roles.has('neg_sign') ? -Math.abs(phi.siVal) : phi.siVal });
+      return out;
+    }
+
+    // Rolling up or down a hill: the height difference belongs to the end that is higher
+    if (key === 'enOut') {
+      const hs = qs.filter(q => q.dim === 'pos' && !q.implicit);
+      const verb = String.raw`\b(?:rolls?|coasts?|slides?|rides?|goes|moves?|runs?|climbs?|drives?|cycles?|continues?|skis?)\s+(?:\w+\s+){0,2}?`;
+      const up = new RegExp(verb + String.raw`(?:up|uphill)\b|\b(?:ruller|kører|glider|triller)\b[^.]{0,30}\bop\s+(?:ad|over)\b`).test(low);
+      const down = new RegExp(verb + String.raw`(?:down|downhill)\b`).test(low) || /\bm(?:eters?|etres?)?\s+(?:below|lower|further\s+down)\b/.test(low);
+      if (hs.length === 1 && up !== down) {
+        const h = hs[0];
+        const about = low.slice(Math.max(0, h.pos - 70), h.pos + h.rawText.length + 30);
+        if (/\b(?:height|altitude|higher|lower|below|above|højde\w*|højere|lavere)\b|højdeforskel/.test(about)) {
+          h.dim = up ? 'y2' : 'y1';
+          qs.push({ ...h, dim: up ? 'y1' : 'y2', siVal: 0, rawVal: 0, roles: new Set(), implicit: true, rawText: 'lower point (y = 0)' });
+        }
+      }
+    }
+    return qs;
+  }
+
+  // Product masses of a fusion / alpha decay, in mass numbers, from the particles the text names
+  function decayMasses(rawQuestion) {
+    const low = prepStem(rawQuestion).toLowerCase()
+      .replace(/\b(?:consisting\s+of|made\s+(?:up\s+)?of|bestående\s+af)\b[^).;]*/g, ' ');
+    if (!/\b(?:fusion\w*|fuse[sd]?|decay\w*|henfald\w*|fission\w*)\b/.test(low)) return null;
+    const found = [[/\b(?:helium|he-?4|alpha|alfa)\b|α/, 4, 'He-4'], [/\bneutron/, 1, 'neutron'], [/\bproton/, 1, 'proton']]
+      .map(([re, A, name]) => ({ A, name, at: low.search(re) })).filter(p => p.at >= 0);
+    if (found.length === 1 && found[0].A === 4) {
+      const d = [...low.matchAll(/\b(?:uranium|thorium|radium|radon|polonium|lead|bismuth|americium|plutonium|neptunium)[- ](\d{2,3})\b/g)].map(m => Number(m[1]));
+      // alpha decay: the daughter is 4 lighter than the parent
+      const pair = d.find(x => d.includes(x + 4)) || (d.length === 1 && /\b(?:into|to|daughter)\b/.test(low) ? d[0] : null);
+      if (pair) found.push({ A: pair, name: 'daughter', at: 1e9 });
+    }
+    return found.length === 2 ? found.sort((a, b) => a.at - b.at) : [];
+  }
+
   // Plan <select> switches from question keywords (gas atomicity, thermo process, pulley, drag, incline, Faraday, EM, units)
   function planSelects(rawQuestion, classifiedFields, quantities) {
     const low = prepStem(rawQuestion).toLowerCase();
@@ -1102,15 +1313,19 @@ const QRPrefill = (() => {
           selects.push({ id: 'engMetricType', value: 'epct', label: 'Engine e (%)' });
         } else if (quantities.some(q => q.dim === 'cop' && q.roles.has('eff_frac')) && optVals.has('e')) {
           selects.push({ id: 'engMetricType', value: 'e', label: 'Engine e (0-1)' });
-        } else if (/\b(?:k_?r|fridge|freezer|refrigerator|køleskab|fryser)\b/.test(low) && optVals.has('kr')) {
-          selects.push({ id: 'engMetricType', value: 'kr', label: 'Fridge K_R' });
+        } else {
+          const kind = copKind(quantities.find(q => q.dim === 'cop'), low);
+          if (kind && optVals.has(kind)) selects.push({ id: 'engMetricType', value: kind, label: kind === 'kp' ? 'Heat Pump K_P' : 'Fridge K_R' });
         }
       }
 
       // Calorimetry phase selector (calPhase)
       if (f.id === 'calPhase') {
-        if (/\b(?:boil|boils|boiling|steam|vaporiz\w*|kog\w*|fordamp\w*)\b/.test(low) && optVals.has('boil')) {
+        // Bringing water to the boil stops at 100 °C; only boiling it away adds the vaporisation heat
+        if (VAPORISE_RE.test(low) && optVals.has('boil')) {
           selects.push({ id: 'calPhase', value: 'boil', label: 'Boil' });
+        } else if (BOIL_RE.test(low) && optVals.has('auto')) {
+          selects.push({ id: 'calPhase', value: 'auto', label: 'Heat to 100 °C' });
         } else if (/\b(?:freeze|freezes|freezing|frys\w*)\b/.test(low) && optVals.has('freeze')) {
           selects.push({ id: 'calPhase', value: 'freeze', label: 'Freeze' });
         } else if (/\b(?:melt|melts|melting|smelt\w*)\b/.test(low) && optVals.has('melt')) {
@@ -1127,7 +1342,8 @@ const QRPrefill = (() => {
       }
       if (f.id === 'entMode') {
         if (/\b(?:melt|freeze|boil|latent|smelt|frys|kog)\w*\b/.test(low) && optVals.has('phase')) selects.push({ id: 'entMode', value: 'phase', label: 'Phase Change' });
-        else if (/\b(?:reservoir|isothermal\s+reservoir)\b/.test(low) && optVals.has('iso')) selects.push({ id: 'entMode', value: 'iso', label: 'Isothermal Reservoir' });
+        else if ((/\b(?:reservoir|isothermal\s+reservoir)\b/.test(low) || (quantities.some(q => q.dim === 'energy') &&
+            /\bisothermal\w*|\bisoterm\w*|temperature\b[^.?!]{0,30}?(?:does\s+not\s+change|(?:is\s+)?(?:constant|unchanged)|remains?\s+(?:the\s+)?(?:constant|same)|stays?\s+(?:constant|the\s+same))|constant\s+temperature|temperaturen\s+(?:ikke\s+ændres|ændres\s+ikke|er\s+konstant)/.test(low))) && optVals.has('iso')) selects.push({ id: 'entMode', value: 'iso', label: 'Isothermal Reservoir' });
         else if (quantities.some(q => q.dim === 'specheat') && optVals.has('heat')) selects.push({ id: 'entMode', value: 'heat', label: 'Solid/Liquid Heating' });
       }
       if (f.id === 'eqMode') {
@@ -1270,7 +1486,10 @@ const QRPrefill = (() => {
       if (f.id === 'farMode') {
         const bCount = quantities.filter(q => q.dim === 'bfield').length;
         const hasTime = quantities.some(q => q.dim === 'time' && q.siVal > 0);
-        if ((quantities.some(q => q.dim === 'dbdt') || (bCount >= 2 && hasTime)) && optVals.has('dbdt')) {
+        // B(t) = B0 (c + ω t) is linear in t even though it is written with an ω
+        if (/\bb\s*\(\s*t\s*\)\s*=\s*[^=;?]{0,40}?\(\s*\d+(?:\.\d+)?\s*\+\s*(?:ω|omega)\s*\*?\s*t\s*\)/.test(low) && optVals.has('lin')) {
+          selects.push({ id: 'farMode', value: 'lin', label: 'Linear B(t)' });
+        } else if ((quantities.some(q => q.dim === 'dbdt') || (bCount >= 2 && hasTime)) && optVals.has('dbdt')) {
           selects.push({ id: 'farMode', value: 'dbdt', label: 'dB/dt' });
         } else if (quantities.some(q => q.dim === 'vel' && !q.implicit) && /\b(?:rail|rod|bar|sliding|motional|stang)\b/.test(low) && optVals.has('rail')) {
           selects.push({ id: 'farMode', value: 'rail', label: 'Motional EMF' });
@@ -1279,6 +1498,30 @@ const QRPrefill = (() => {
         } else if (quantities.some(q => q.dim === 'freq' || q.dim === 'angvel') && /\b(?:ac|generator|rotating|oscillat)\w*\b/.test(low) && optVals.has('ac')) {
           selects.push({ id: 'farMode', value: 'ac', label: 'AC Generator' });
         }
+      }
+
+      // Stacked blocks: how many, and which one the force acts on
+      if (f.id === 'stkCount') {
+        const m = low.match(/\b(two|three|to|tre|2|3)\s+(?:(?:identical|ens)\s+)?(?:blocks|boxes|crates|books|klodser|kasser)\b/);
+        const n = m && (/^(?:three|tre|3)$/.test(m[1]) ? '3' : '2');
+        if (n && optVals.has(n)) selects.push({ id: 'stkCount', value: n, label: `${n} blocks` });
+      }
+      if (f.id === 'stkWhich') {
+        const WHICH = String.raw`(top|upper|middle|bottom|lower|øverste|midterste|nederste)`;
+        const BOX = String.raw`(?:box|block|crate|one|klods\w*|kasse\w*)`;
+        const m = low.match(new RegExp(String.raw`\b${WHICH}\s+${BOX}\s+(?:is\s+(?:being\s+)?|bliver\s+)?(?:pulled|pushed|trækkes|skubbes)`)) ||
+          low.match(new RegExp(String.raw`(?:pull|push|force\b[^.?]{0,30}?\b(?:on|to)|trækk?es?\s+i|skubbe\w*)\w*\s+(?:on\s+)?(?:the\s+|den\s+)?${WHICH}`));
+        const v = m && (/^(?:top|upper|øverste)$/.test(m[1]) ? 'top' : /^(?:middle|midterste)$/.test(m[1]) ? 'middle' : 'bottom');
+        if (v && optVals.has(v)) selects.push({ id: 'stkWhich', value: v, label: `F on ${v}` });
+      }
+      if (f.id === 'graphMode') {
+        const overT = q => new RegExp(String.raw`\b(?:${q})\b[^.?!]{0,60}?\b(?:as\s+a\s+function\s+of|versus|vs\.?|against|som\s+funktion\s+af)\s+(?:the\s+)?(?:time|tid(?:en)?)\b|\b(?:${q})[- ](?:time|tid)\b`).test(low);
+        if ((overT('velocity|hastighed(?:en)?') || /\bv\s*\(\s*t\s*\)\s*(?:graph|curve|plot|graf)/.test(low)) && optVals.has('vt')) selects.push({ id: 'graphMode', value: 'vt', label: 'v(t)' });
+        else if (overT('acceleration(?:en)?') && optVals.has('at')) selects.push({ id: 'graphMode', value: 'at', label: 'a(t)' });
+      }
+      if (f.id === 'mpMode' && optVals.has('mu') &&
+          /(?:\b(?:what|find|determine|calculate|compute)\b[^.?!]{0,50}(?:friction\s+coefficient|coefficient\s+of\s+(?:\w+\s+)?friction|μ)|\b(?:hvad|bestem|beregn|find)\b[^.?!]{0,50}(?:friktionskoefficient|gnidningskoefficient|μ))/.test(low)) {
+        selects.push({ id: 'mpMode', value: 'mu', label: 'Friction μ' });
       }
 
       // Magnetic force mode (mfMode)
@@ -1324,6 +1567,7 @@ const QRPrefill = (() => {
       dimMatch = true;
     }
     if (!dimMatch) return null;
+    if (f.needsDiameter && !q.roles.has('diameter') && !q.roles.has('radius')) return null;
 
     let score = 10;
 
@@ -1416,7 +1660,7 @@ const QRPrefill = (() => {
 
   function extractUnitlessUncs(s) {
     const out = [];
-    const re = /(?:([A-Za-zμθφωαγρσ](?:_[A-Za-z0-9]{1,3}|[012])?)\s*(?:=|≈|is)\s*)?(-?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)\s*±\s*(\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)(?!\s*[A-Za-z°μΩ/])/g;
+    const re = /(?:([A-Za-zμθφωαγρσ](?:_[A-Za-z0-9]{1,3}|[012])?)\s*(?:=|≈|is)\s*)?(-?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)\s*±\s*(\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)/g;
     let m;
     while ((m = re.exec(s)) !== null) {
       const val = parseFloat(m[2]), unc = parseFloat(m[3]);
@@ -1466,11 +1710,68 @@ const QRPrefill = (() => {
     return used ? out.trim() : null;
   }
 
+  // A formula written as maths, "$R = \rho \frac{l}{A}$" or "F = m a", as { rhs tokens }
+  function latexFormulas(raw) {
+    const out = [];
+    for (const m of String(raw || '').matchAll(/\$([^$]*)\$/g)) {
+      let t = m[1];
+      for (let i = 0; i < 3; i++) t = t.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, ' (($1)/($2)) ');
+      t = t.replace(/\\(?:cdot|times)(?![A-Za-z])/g, ' * ').replace(/\\sqrt\s*\{([^{}]*)\}/g, ' sqrt($1) ')
+        .replace(/\\(?:left|right|,|;|!)/g, ' ').replace(/\\(rho|theta|phi|omega|alpha|gamma|sigma|mu|eta|tau|pi)(?![A-Za-z])/g, ' $1 ')
+        .replace(/\^\s*\{(\d+)\}/g, '^$1').replace(/_\s*\{?([A-Za-z0-9]+)\}?/g, '$1');
+      const f = t.match(/^\s*[A-Za-z]\w*\s*=\s*([A-Za-z0-9_\s+\-*/^().]+?)\s*[.,]?\s*$/);
+      if (!f || !/[A-Za-z]/.test(f[1])) continue;
+      const toks = f[1].match(/\d+(?:\.\d+)?|[A-Za-z_]\w*|[-+*/^()]/g) || [];
+      // "((l)/(A))" -> "(l/A)": drop brackets around a lone symbol
+      for (let i = toks.length - 3; i >= 0; i--) if (toks[i] === '(' && toks[i + 2] === ')' && /^\w+$/.test(toks[i + 1])) toks.splice(i, 3, toks[i + 1]);
+      out.push(toks);
+    }
+    return out;
+  }
+  const ERR_FUNCS = new Set(['sqrt', 'sin', 'cos', 'tan', 'ln', 'log', 'exp', 'abs']);
+  const formulaVars = toks => [...new Set(toks.filter(t => /^[A-Za-z_]/.test(t) && t !== 'pi' && !ERR_FUNCS.has(t)))];
+  function joinFormula(toks) {
+    let out = '', prev = '';
+    for (const t of toks) {
+      if (prev && !ERR_FUNCS.has(prev) && /[\dA-Za-z_)]$/.test(prev) && /^[\dA-Za-z_(]/.test(t)) { out += ' *'; }
+      const tight = !prev || prev === '(' || ERR_FUNCS.has(prev) || t === ')' || t === '^' || prev === '^';
+      out += (tight ? '' : ' ') + t;
+      prev = t;
+    }
+    return out;
+  }
+
+  // Relative uncertainties given by name: which formula symbol does each percentage belong to?
+  const SYMBOL_WORDS = {
+    rho: 'resistivity|resistiviteten|density|densiteten', l: 'length|længden?', L: 'length|længden?', A: 'area|arealet|areal', m: 'mass|massen?', M: 'mass|massen?',
+    v: 'speed|velocity|farten?|hastigheden?', t: 'time|tiden?', T: 'period|temperature|temperaturen?', r: 'radius|radien', R: 'radius|resistance|radien|resistansen|modstanden', d: 'diameter(?:en)?|distance|thickness',
+    h: 'height|højden?', V: 'voltage|volume|spændingen|volumenet', U: 'voltage|spændingen', I: 'current|strømmen', F: 'force|kraften', a: 'acceleration(?:en)?',
+  };
+  // Returns symbols in the order the percentages appear, or null when any of them is unclear
+  function pctSymbols(rawQuestion, vars, count) {
+    if (vars.length !== count) return null;
+    const s = prepStem(rawQuestion);
+    const pos = s.indexOf('%');
+    if (pos < 0) return null;
+    const sentence = sentenceAt(s, pos);
+    const at = vars.map(v => {
+      const words = SYMBOL_WORDS[v] ? `(?:${SYMBOL_WORDS[v]})` : null;
+      let m = words && sentence.match(new RegExp(String.raw`(?<![A-Za-zæøå])${words}(?![A-Za-zæøå])`, 'i'));
+      if (!m) m = sentence.match(new RegExp(String.raw`(?<![A-Za-z])${v}(?![A-Za-z])`));
+      return { v, i: m ? m.index : -1 };
+    });
+    if (at.some(x => x.i < 0) || new Set(at.map(x => x.i)).size !== at.length) return null;
+    return at.sort((a, b) => a.i - b.i).map(x => x.v);
+  }
+
   function inferErrFormula(low, varNames, s = low) {
     const has = k => varNames.includes(k);
     const stated = statedErrFormula(s, varNames);
     if (stated) return stated;
     const tSub = periodSubst(s, varNames);
+    if (has('m') && has('a') && /\b(?:what|find|determine|calculate|compute|hvad|bestem|beregn)\b[^.?!]{0,60}\b(?:force|kraft\w*)\b/.test(low)) {
+      return 'm * a';
+    }
     if (has('L') && !has('g') && (has('T') || tSub) && /\b(?:pendul\w*|svingningstid)\b/.test(low)) {
       return has('T') ? '4 * pi^2 * L / T^2' : `4 * pi^2 * L / (${tSub})^2`;
     }
@@ -1537,8 +1838,10 @@ const QRPrefill = (() => {
         // Relative % uncertainties with named variables (e.g. "resistivity rho: 1%, length l: 2%, area A: 2%")
         const pctQs = qs.filter(q => q.dim === 'pct' && q.siVal > 0);
         if (pctQs.length >= 2) {
-          for (const q of pctQs) {
-            const name = makeVarName(q, used);
+          const stated = latexFormulas(rawQuestion).find(t => formulaVars(t).length === pctQs.length);
+          const named = stated && pctSymbols(rawQuestion, formulaVars(stated), pctQs.length);
+          for (const [i, q] of pctQs.entries()) {
+            const name = named ? named[i] : makeVarName(q, used);
             varNames.push(name);
             lines.push(`${name} = ?, ${cleanNum(q.siVal)}%`);
           }
@@ -1549,13 +1852,17 @@ const QRPrefill = (() => {
       }
       const textFills = [{ id: 'errVars', label: 'Variables', value: lines.join('\n') }];
       const clearIds = [];
-      const expr = inferErrFormula(low, varNames, s);
+      const known = new Set([...varNames, 'g', 'G', 'eps0', 'mu0', 'kB', 'NA']);
+      const stated = latexFormulas(rawQuestion).find(t => formulaVars(t).every(v => known.has(v)) && formulaVars(t).some(v => varNames.includes(v)));
+      const expr = stated ? joinFormula(stated) : inferErrFormula(low, varNames, s);
       if (expr) textFills.push({ id: 'errExpr', label: 'Formula', value: expr });
       else clearIds.push('errExpr');
+      // No formula: say so instead of solving a blank one into a syntax error
+      const message = expr ? null : 'No formula was found in your question. Type it in the Formula box using the variable names above, then press Calculate.';
       const filledCount = varNames.length + (expr ? 1 : 0);
       const totalVars = varNames.length + 1; // vars + formula
       const summary = lines.join('; ') + (expr ? ` | f = ${expr}` : '');
-      return { key: card.key, fills: [], textFills, selects: [], clearIds, filledCount, totalVars, summary };
+      return { key: card.key, fills: [], textFills, selects: [], clearIds, filledCount, totalVars, summary, message };
     }
 
     if (card.key === 'cmpOut') {
@@ -1728,6 +2035,12 @@ const QRPrefill = (() => {
     if (card.key === 'hcOut') {
       return planHeatCurvePrefill(rawQuestion, card);
     }
+    if (card.key === 'statOut') return planStatPrefill(rawQuestion, card);
+    if (card.key === 'fitOut') return planFitPrefill(rawQuestion, card);
+    if (card.key === 'meetOut') {
+      const ff = planFreeFallMeet(rawQuestion, card);
+      if (ff) return ff;
+    }
     if (card.key === 'errOut' || card.key === 'cmpOut') {
       return planUncertaintyPrefill(rawQuestion, card);
     }
@@ -1743,7 +2056,12 @@ const QRPrefill = (() => {
     }
 
     // Filter out g = 9.82 ± 0.01 m/s² on non-uncertainty cards so g never leaks into acceleration fields!
-    const quantities = extractQuantities(rawQuestion).filter(q => !q.isGravity);
+    // Values listed in a figure description (axis ticks, impact points) are not the throw's data
+    const isProj = card.key === 'projOut' || card.key === 'projFamOut';
+    const qText = isProj ? stripDiagrams(rawQuestion) : rawQuestion;
+    const lists = isProj ? findLists(prepStem(qText)).filter(l => l.dim === 'vel' || l.dim === 'angle') : [];
+    const listed = new Set(lists.map(l => l.dim));
+    const quantities = extractQuantities(qText).filter(q => !q.isGravity && !listed.has(q.dim));
     const gravity = extractGravity(rawQuestion);
     // Follow-up questions ("the same gas…", "in the previous question") build on values already in the card
     const followUp = /(?:^|[.?!:]\s+)(?:the\s+)?same\s+\w+|\b(?:the\s+)?same\s+(?:gas|setup|situation|system|throw|ball|car|block|bob|yo-?yo|potential|engine|circuit|wire|spring|container|tank)\b|\bprevious\s+(?:question|part)\b|\bas\s+(?:before|above)\b|(?:^|[.?!]\s+)(?:den|det|de)\s+samme\b|\bforrige\b/i.test(rawQuestion);
@@ -1762,7 +2080,15 @@ const QRPrefill = (() => {
     const numFields = classified.filter(f => f.isNumeric && !hiddenIds.has(f.id) && (!f.hidden || revealedIds.has(f.id)));
 
     // Dynamic field-dim remapping driven by planned mode selects
+    const entIso = card.key === 'entOut' && selects.some(x => x.id === 'entMode' && x.value === 'iso');
     for (const f of numFields) {
+      // With the area given, a rod length must not land in the circle-diameter box
+      if (card.key === 'htOut' && f.id === 'htDiam') f.needsDiameter = quantities.some(q => q.dim === 'area');
+      // Isothermal reservoir: the first box is the heat Q into the gas
+      if (entIso && f.id === 'entA') { f.dim = 'energy'; f.targetUnit = 'j'; f.label = 'Q_sys'; f.symbols = new Set(); f.rawSymbols = new Set(); }
+      // Level-ground pull and the height of the higher end are routed to their own field (refineQuantities)
+      if (card.key === 'incOut' && f.id === 'incPhi') { f.dim = 'phi'; f.targetUnit = 'deg'; }
+      if (card.key === 'enOut' && (f.id === 'enY1' || f.id === 'enY2') && /\b(?:up|uphill|down|downhill|below|lower|op)\b/i.test(rawQuestion)) f.altDim = f.id === 'enY1' ? 'y1' : 'y2';
       if (card.key === 'pulOut' && f.id === 'pulMu') {
         if (!pulTypeSel || pulTypeSel.value !== 'elevator') { f.dim = 'mu'; f.targetUnit = ''; }
       }
@@ -1798,7 +2124,35 @@ const QRPrefill = (() => {
     // Special physics ordering: T_H > T_C when a card has both hot & cold temp fields and 2+ unlabelled temps
     const hasHotField = fillableFields.some(f => f.dim === 'temp' && f.roles.has('hot'));
     const hasColdField = fillableFields.some(f => f.dim === 'temp' && f.roles.has('cold'));
-    const workQs = quantities.map(q => ({ ...q, roles: new Set(q.roles) }));
+    let workQs = quantities.map(q => ({ ...q, roles: new Set(q.roles) }));
+    workQs = refineQuantities(card.key, rawQuestion, workQs);
+    // The hidden force angle is revealed only when the text gave one
+    if (card.key === 'incOut' && workQs.some(q => q.dim === 'phi')) {
+      const phiF = classified.find(f => f.id === 'incPhi');
+      if (phiF) {
+        phiF.dim = 'phi'; phiF.targetUnit = 'deg';
+        if (!fillableFields.includes(phiF)) fillableFields.push(phiF);
+        if (!numFields.includes(phiF)) numFields.push(phiF);
+        revealedIds.add('incPhi');
+        const i = selects.findIndex(x => x.id === 'incFMode');
+        if (i >= 0) selects.splice(i, 1);
+        selects.push({ id: 'incFMode', value: 'custom', label: 'Custom angle φ' });
+      }
+    }
+    if (card.key === 'enOut') {
+      for (const f of fillableFields) if (f.altDim && workQs.some(q => q.dim === 'y1' || q.dim === 'y2')) { f.dim = f.altDim; f.targetUnit = 'm'; }
+    }
+    // Entropy: heat leaving the gas (compression at constant T) is negative; with no clear sign, leave Q blank
+    if (entIso) {
+      const low = prepStem(rawQuestion).toLowerCase();
+      const out = /\b(?:compress\w*|push\w*\s+(?:\w+\s+){0,3}?in\b|work\b[^.?!]{0,30}\bdone\s+on|(?:gives?|given)\s+off|releases?d?|rejects?|removed|sammentryk\w*|sammenpres\w*|afgiv\w*)\b/.test(low);
+      const into = /\b(?:expan\w*|absorbs?|absorbed|takes?\s+in|added\s+to|work\b[^.?!]{0,30}\bdone\s+by|udvid\w*|optag\w*|tilfør\w*)\b/.test(low);
+      for (let i = workQs.length - 1; i >= 0; i--) {
+        if (workQs[i].dim !== 'energy') continue;
+        if (out === into) workQs.splice(i, 1);
+        else workQs[i].siVal = (out ? -1 : 1) * Math.abs(workQs[i].siVal);
+      }
+    }
     // RC circuits: the source emf / V0 is the initial voltage; only a voltage after until/reach/drop/før/indtil is a target V_C
     if (card.key === 'ohmOut' && selects.some(sl => sl.id === 'ohmMode' && sl.value !== 'dc')) {
       const st = prepStem(rawQuestion).toLowerCase();
@@ -1904,9 +2258,10 @@ const QRPrefill = (() => {
         } else if (q.roles.has('eff_frac')) {
           unitSelectId = 'engMetricType'; unitSelectVal = 'e'; displayUnit = '';
           selects.push({ id: 'engMetricType', value: 'e', label: 'Engine e (0-1)' });
-        } else if (/\b(?:k_?r|fridge|freezer|refrigerator|køleskab|fryser)\b/.test(lowQ)) {
-          unitSelectId = 'engMetricType'; unitSelectVal = 'kr'; displayUnit = '';
-          selects.push({ id: 'engMetricType', value: 'kr', label: 'Fridge K_R' });
+        } else if (copKind(q, lowQ)) {
+          const kind = copKind(q, lowQ);
+          unitSelectId = 'engMetricType'; unitSelectVal = kind; displayUnit = '';
+          if (!selects.some(x => x.id === 'engMetricType')) selects.push({ id: 'engMetricType', value: kind, label: kind === 'kp' ? 'Heat Pump K_P' : 'Fridge K_R' });
         }
       }
 
@@ -1952,7 +2307,7 @@ const QRPrefill = (() => {
         label: f.label,
         value: valStr,
         numValue: Number(valStr),
-        unit: displayUnit,
+        unit: f.dim === 'y1' || f.dim === 'y2' ? 'm' : f.dim === 'phi' ? '°' : displayUnit,
         unitSelectId,
         unitSelectVal,
         dim: f.dim,
@@ -2026,7 +2381,7 @@ const QRPrefill = (() => {
         fills.push({ id: 'calCop', label: 'COP / K_R', value: '1', numValue: 1, unit: '', unitSelectId: null, unitSelectVal: null, dim: 'cop', rawText: 'heater (COP=1)', implicit: true, note: '', isOptExtra: false });
       }
       if (!filledIdSet.has('calT2') && calPhaseSel) {
-        if (calPhaseSel.value === 'boil') fills.push({ id: 'calT2', label: 'T_final', value: '100', numValue: 100, unit: '°C', unitSelectId: null, unitSelectVal: null, dim: 'temp', rawText: 'boil (100 °C)', implicit: true, note: '', isOptExtra: false });
+        if (calPhaseSel.value === 'boil' || calPhaseSel.value === 'auto') fills.push({ id: 'calT2', label: 'T_final', value: '100', numValue: 100, unit: '°C', unitSelectId: null, unitSelectVal: null, dim: 'temp', rawText: 'boil (100 °C)', implicit: true, note: '', isOptExtra: false });
         else if (calPhaseSel.value === 'freeze') fills.push({ id: 'calT2', label: 'T_final', value: '0', numValue: 0, unit: '°C', unitSelectId: null, unitSelectVal: null, dim: 'temp', rawText: 'freeze (0 °C)', implicit: true, note: '', isOptExtra: false });
       }
     }
@@ -2103,19 +2458,56 @@ const QRPrefill = (() => {
       }
     }
 
+    const putFill = (id, label, v, dim, note, extra) => {
+      const i = fills.findIndex(x => x.id === id);
+      const fl = { id, label, value: cleanNum(v), numValue: Number(cleanNum(v)), unit: '', unitSelectId: null, unitSelectVal: null, dim, rawText: note, implicit: true, note, isOptExtra: false, ...extra };
+      if (i >= 0) fills[i] = fl; else fills.push(fl);
+    };
+    // "the cylinder has the same mass as the block"
+    if (card.key === 'hrOut' && /\b(?:same\s+mass\s+as|samme\s+masse\s+som)\b/i.test(rawQuestion)) {
+      const m = fills.find(x => x.id === 'hrm') || fills.find(x => x.id === 'hrM');
+      if (m) for (const id of ['hrm', 'hrM']) if (id !== m.id) putFill(id, id === 'hrM' ? 'M' : 'm', m.numValue, 'mass', 'same mass', { unit: 'kg' });
+    }
+    const forceClear = [];
+    if (card.key === 'srOut') {
+      const parts = decayMasses(rawQuestion);
+      if (parts && parts.length === 2) {
+        putFill('srMA', `m_A (${parts[0].name})`, parts[0].A, 'mass', 'mass number', { unit: 'u', unitSelectId: 'srMu', unitSelectVal: 'u' });
+        putFill('srMB', `m_B (${parts[1].name})`, parts[1].A, 'mass', 'mass number', { unit: 'u' });
+      } else if (parts) forceClear.push(...['srMA', 'srMB'].filter(id => !fills.some(x => x.id === id)));
+    }
+    // A listed value is a set of candidates, not the single input
+    if (card.key === 'projOut') {
+      if (listed.has('vel')) forceClear.push('projV0');
+      if (listed.has('angle')) forceClear.push('projAng');
+    }
+    const textFills = [];
+    if (card.key === 'projFamOut') {
+      for (const [dim, id, label] of [['vel', 'projMultiV0', 'v₀ list'], ['angle', 'projMultiAng', 'θ₀ list']]) {
+        const l = lists.find(x => x.dim === dim);
+        if (l) textFills.push({ id, label, value: l.values.join(', ') });
+      }
+    }
+    if (entIso && !fills.some(x => x.id === 'entA')) forceClear.push('entA');
+    // The graph itself cannot be read from text: the example vertices must not pass for the question's graph
+    if (card.key === 'graphOut' && (fills.length || selects.length)) forceClear.push('graphPts');
+
     // Checkbox controls (e.g. Carnot / Reversible on engOut)
     const checks = [];
     if (card.key === 'engOut') {
       const isCarnot = /\b(?:carnot|reversible|reversibel|ideal\s+(?:heat\s+engine|refrigerator|heat\s+pump)|max(?:imum)?\s+(?:possible\s+)?efficiency)\b/i.test(rawQuestion);
       // Only ever tick the box: an unticked plan would undo a box the user set
-      if (isCarnot) checks.push({ id: 'engCarnot', checked: true, label: 'Carnot' });
+      // "compared to a Carnot refrigerator" asks about a real machine: two measured flows must not be forced reversible
+      const compares = /\b(?:compar\w*|relative\s+to|sammenlign\w*|i\s+forhold\s+til)\b/i.test(rawQuestion) &&
+        fills.filter(x => x.id === 'engQh' || x.id === 'engQc' || x.id === 'engW').length >= 2;
+      if (isCarnot && !compares) checks.push({ id: 'engCarnot', checked: true, label: 'Carnot' });
     }
 
     // Count denominator Y ("Fills X of Y vars"):
     const reqNumCount = numFields.filter(f => !f.isOptExtra).length;
     const filledOptCount = fills.filter(fl => fl.isOptExtra).length;
-    const totalVars = Math.max(fills.length, reqNumCount + filledOptCount);
-    const filledCount = fills.length;
+    const totalVars = Math.max(fills.length + textFills.length, reqNumCount + filledOptCount);
+    const filledCount = fills.length + textFills.length;
 
     // Clear unfilled blank-by-default fields on ALL cards so a leftover preset/previous value never hijacks
     // the solver; also clear unfilled demo defaults on blank-to-solve cards and conditional inverse targets.
@@ -2145,6 +2537,8 @@ const QRPrefill = (() => {
       }
     }
 
+    for (const id of forceClear) if (!clearIds.includes(id)) clearIds.push(id);
+
     // Blank-to-solve: the quantity the question ASKS for must be empty, even if the card ships a demo
     // default there (e.g. mbOut mass 0.05 kg would otherwise block "what mass can it hold?").
     const askT = askTarget(rawQuestion);
@@ -2165,11 +2559,12 @@ const QRPrefill = (() => {
       }
     }
 
-    const summary = fills.map(fl => `${fl.label.split('(')[0].trim()} = ${fl.value}${fl.unit ? ' ' + fl.unit : ''}`).join(', ');
+    const summary = [...fills.map(fl => `${fl.label.split('(')[0].trim()} = ${fl.value}${fl.unit ? ' ' + fl.unit : ''}`),
+      ...textFills.map(t => `${t.label} = ${t.value}`)].join(', ');
     return {
       key: card.key,
       fills,
-      textFills: [],
+      textFills,
       selects,
       checks,
       clearIds,
@@ -2235,7 +2630,7 @@ const QRPrefill = (() => {
     [/\bpressure\b/, 'press', 'final'],
     [/\bvolume\b/, 'vol', 'final'],
     [/\bcurrent\b/, 'current', null],
-    [/\bresistance\b/, 'resist', null],
+    [/(?<!\b(?:air|wind|drag)\s)\bresistance\b/, 'resist', null],
     [/\bvoltage\b|\bpotential\s+difference\b|\bemf\b/, 'voltage', null],
     [/\bcharge\b/, 'charge', null],
     [/\bmagnetic\s+field\b|\bfield\s+strength\b/, 'bfield', null],
@@ -2402,6 +2797,8 @@ const QRPrefill = (() => {
 
     // 3. Fill matched numeric inputs + companion unit selects
     for (const fl of (plan.fills || [])) {
+      // free fall with no g in the question follows the global g selector
+      if (fl.useG && typeof PHYS !== 'undefined') fl.value = String(-PHYS.g);
       if (fl.unitSelectId && fl.unitSelectVal !== null) {
         const uEl = document.getElementById(fl.unitSelectId);
         if (uEl) uEl.value = fl.unitSelectVal;
@@ -2468,6 +2865,6 @@ const QRPrefill = (() => {
     else host.prepend(bar);
   }
 
-  return { prepStem, extractQuantities, classifyField, planPrefill, applyPrefill, planTouchedIds, snapshotFields, restoreSnapshot, shortFieldLabel, labelList };
+  return { prepStem, extractQuantities, classifyField, planPrefill, applyPrefill, shortFieldLabel, labelList, findLists, planTouchedIds, snapshotFields, restoreSnapshot };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = QRPrefill;
