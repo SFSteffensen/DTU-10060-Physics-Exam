@@ -3,6 +3,23 @@
  "_format": "{suite: [{set, id, text, targets: [out-box id, ...]}]}; an item counts as a hit at rank r when any target is ranked r.",
  "exams": [
   {
+   "set": "reworded",
+   "id": "R:stacked",
+   "text": "Three crates are placed on top of each other on a rough floor. The bottom crate is pushed by a force F and they move together. How many forces affect the top crate?",
+   "targets": [
+    "stkOut"
+   ]
+  },
+  {
+   "set": "reworded",
+   "id": "R:piecewise",
+   "text": "A trolley starts from rest and has an acceleration of 2.0 m/s^2 for 3.0 s. Then it has an acceleration of 0.50 m/s^2 for 4.0 s. The graph shows the acceleration as a function of time. How far has it moved?",
+   "targets": [
+    "graphOut",
+    "suvOut"
+   ]
+  },
+  {
    "set": "202405",
    "id": "202405:Q1",
    "text": "A stone is thrown vertically into the air from a height $1.60 \\pm 0.05\\text{ m}$ above ground and with an initial speed of $4.20 \\pm 0.05\\text{ m/s}$. The gravitational acceleration is $9.82 \\pm 0.01\\text{ m/s}^2$. The uncertainties are independent.\n\nAt what time, $t$, does the rock hit the ground?\n\n- A) $t = 1.14 \\pm 0.01\\text{ s}$\n- B) $t = 0.73 \\pm 0.21\\text{ s}$\n- C) $t = 0.66 \\pm 0.04\\text{ s}$\n- D) $t = 1.063 \\pm 0.035\\text{ s}$\n- E) $t = 1.2 \\pm 0.3\\text{ s}$\n- F) $t = -0.286 \\pm 0.007\\text{ s}$\n- G) $t = 1.06 \\pm 0.0.04\\text{ s}$\n- H) $t = 0.94 \\pm 0.08\\text{ s}$\n- I) $t = 1.141 \\pm 0.011\\text{ s}$\n- J) Do not know",
@@ -990,6 +1007,7 @@
    "id": "202512:Q2",
    "text": "*Spørgsmål/Question 2. SINGLE ANSWER*\n\nEt legeme starter fra hvile og har i $1.00\\text{ s}$ en acceleration på $1.00\\text{ m/s}^2$. Derefter har legemet accelerationen $0.500\\text{ m/s}^2$ i $1.00\\text{ s}$.\n\nA body starts from rest and has an acceleration of $1.00\\text{ m/s}^2$ for $1.00\\text{ s}$. Then the body has an acceleration of $0.500\\text{ m/s}^2$ for $1.00\\text{ s}$.\n\n[Diagram: Cartesian plot of acceleration $a\\text{ (m/s}^2)$ on the vertical axis (ticks from $0.0$ to $1.0$ in steps of $0.2$) versus time $t\\text{ (s)}$ on the horizontal axis (ticks from $0.00$ to $2.00$ in steps of $0.25$) with light grid lines. A blue piecewise-constant curve stays at $a = 1.0\\text{ m/s}^2$ from $t = 0.00\\text{ s}$ to $t = 1.00\\text{ s}$, drops vertically at $t = 1.00\\text{ s}$ to $a = 0.5\\text{ m/s}^2$, and stays at $a = 0.5\\text{ m/s}^2$ from $t = 1.00\\text{ s}$ to $t = 2.00\\text{ s}$.]\n\nHvor langt bevæger legemet sig i løbet af de $2.00\\text{ s}$?\n\nHow far does the object move during the $2.00\\text{ s}$?\n\n- A) $0.75\\text{ m}$\n- B) $1.00\\text{ m}$\n- C) $1.25\\text{ m}$\n- D) $1.50\\text{ m}$\n- E) $1.75\\text{ m}$\n- F) $2.00\\text{ m}$\n- G) $2.25\\text{ m}$\n- H) $2.50\\text{ m}$\n\n**Correct answer:** E\n\n**Explanation:** Use kinematic formulas for the two time intervals or determine the area under the $v(t)$ graph.\n\n[Diagram: Small solution plot of velocity $v\\text{ (m/s)}$ on the vertical axis (ticks from $0.0$ to $1.4$ in steps of $0.2$) versus time $t\\text{ (s)}$ on the horizontal axis (ticks from $0.00$ to $2.00$ in steps of $0.25$). A blue piecewise-linear curve starts at $(0.00\\text{ s}, 0.0\\text{ m/s})$, increases linearly with slope $1.0\\text{ m/s}^2$ to $(1.00\\text{ s}, 1.0\\text{ m/s})$, and then increases linearly with slope $0.5\\text{ m/s}^2$ to $(2.00\\text{ s}, 1.5\\text{ m/s})$.]",
    "targets": [
+    "graphOut",
     "suvOut"
    ]
   },
@@ -2200,6 +2218,7 @@
    "id": "202512:Q2",
    "text": "*Spørgsmål/Question 2. SINGLE ANSWER*\n\nEt legeme starter fra hvile og har i $1.00\\text{ s}$ en acceleration på $1.00\\text{ m/s}^2$. Derefter har legemet accelerationen $0.500\\text{ m/s}^2$ i $1.00\\text{ s}$.\n\nA body starts from rest and has an acceleration of $1.00\\text{ m/s}^2$ for $1.00\\text{ s}$. Then the body has an acceleration of $0.500\\text{ m/s}^2$ for $1.00\\text{ s}$.\n\n[Diagram: Cartesian plot of acceleration $a\\text{ (m/s}^2)$ on the vertical axis (ticks from $0.0$ to $1.0$ in steps of $0.2$) versus time $t\\text{ (s)}$ on the horizontal axis (ticks from $0.00$ to $2.00$ in steps of $0.25$) with light grid lines. A blue piecewise-constant curve stays at $a = 1.0\\text{ m/s}^2$ from $t = 0.00\\text{ s}$ to $t = 1.00\\text{ s}$, drops vertically at $t = 1.00\\text{ s}$ to $a = 0.5\\text{ m/s}^2$, and stays at $a = 0.5\\text{ m/s}^2$ from $t = 1.00\\text{ s}$ to $t = 2.00\\text{ s}$.]\n\nHvor langt bevæger legemet sig i løbet af de $2.00\\text{ s}$?\n\nHow far does the object move during the $2.00\\text{ s}$?",
    "targets": [
+    "graphOut",
     "suvOut"
    ]
   },

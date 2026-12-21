@@ -253,3 +253,21 @@ test.describe('learned re-ranker', () => {
     assert.equal(r[0].key, 'engOut');
   });
 });
+
+// g. Ranking cases where a neighbouring solver used to win or nearly win.
+test.describe('target: neighbouring solvers', () => {
+  const order = [
+    ['stacked boxes, number of forces -> stkOut before dgFbdOut', 'stkOut', 'dgFbdOut',
+      'Three crates are placed on top of each other on a rough floor. The bottom crate is pushed by a force F and they move together. How many forces affect the top crate?'],
+    ['two constant accelerations in turn -> graphOut before suvOut', 'graphOut', 'suvOut',
+      'A trolley starts from rest and has an acceleration of 2.0 m/s^2 for 3.0 s. Then it has an acceleration of 0.50 m/s^2 for 4.0 s. The graph shows the acceleration as a function of time. How far has it moved?'],
+    ['202506 Q16 cycle statements -> cycOut before pvbOut', 'cycOut', 'pvbOut',
+      L.loadSuites(L.DEV_JSON).exams.find(x => x.id === '202506:Q16').text],
+  ];
+  for (const [name, first, second, q] of order) {
+    test(name, () => {
+      const keys = rank(q).map(r => r.key);
+      assert.ok(keys.indexOf(first) >= 0 && keys.indexOf(first) < keys.indexOf(second), `top 4: [${keys.slice(0, 4).join(', ')}]`);
+    });
+  }
+});
