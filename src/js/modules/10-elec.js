@@ -163,7 +163,7 @@ function presetCp2024Q20() {
 function presetCpHorizG() {
   $('cpMode').value = 'eg_horiz'; $('cpQ').value = '20'; $('cpQu').value = '1e-6';
   $('cpE').value = '3000'; $('cpM').value = '10'; $('cpMu').value = '1e-3';
-  $('cpL').value = '0.8'; $('cpTh0').value = '60'; $('cpTh').value = '0';
+  $('cpL').value = '0.8'; $('cpTh0').value = '0'; $('cpTh').value = '30';
   calcChargedPendulum();
 }
 
