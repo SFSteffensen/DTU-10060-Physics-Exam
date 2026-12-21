@@ -2050,7 +2050,7 @@ const QRPrefill = (() => {
   }
 
   // ---- Stage 3: Plan prefill for (question, card) — pure, deterministic, Node-testable ----
-  function planPrefill(rawQuestion, card) {
+  function basePlan(rawQuestion, card) {
     if (!card) {
       return { key: null, fills: [], textFills: [], selects: [], clearIds: [], filledCount: 0, totalVars: 0, summary: '' };
     }
@@ -2604,6 +2604,656 @@ const QRPrefill = (() => {
     };
   }
 
+  // ---- Card-specific corrections for cards where generic unit/role matching gives believable wrong values ----
+  const lastAt = (re, t) => { let i = -1; for (const m of t.matchAll(new RegExp(re.source, 'g'))) i = m.index; return i; };
+  function textCtx(rawQuestion) {
+    const s = prepStem(rawQuestion), low = s.toLowerCase();
+    const qs = extractQuantities(rawQuestion).filter(q => !q.isGravity && !q.implicit);
+    const end = q => q.pos + q.rawText.length;
+    const before = (q, n = 60) => low.slice(Math.max(0, q.pos - n), q.pos);
+    const after = (q, n = 60) => low.slice(end(q), end(q) + n);
+    // The part of the text around q up to the nearest boundary on each side
+    const span = (q, re) => {
+      let a = 0, b = low.length;
+      for (const m of low.matchAll(re)) {
+        if (m.index + m[0].length <= q.pos) a = m.index + m[0].length;
+        else if (m.index >= end(q)) { b = m.index; break; }
+      }
+      return [low.slice(a, q.pos), low.slice(end(q), b)];
+    };
+    const sentence = q => span(q, /[.?!;](?=\s|$)/g);
+    const clause = q => span(q, /[.,;?!](?=\s|$)|\b(?:and|while|whereas|when|but|mens|og|men|samtidig)\b/g);
+    return { s, low, qs, of: (...dims) => qs.filter(q => dims.includes(q.dim)), before, after, sentence, clause };
+  }
+  const mkFill = (id, label, v, unit, dim, rawText, note = '') => ({ id, label, value: cleanNum(v), numValue: Number(cleanNum(v)), unit,
+    unitSelectId: null, unitSelectVal: null, dim, rawText, implicit: !!note, note, isOptExtra: false });
+  function finishPlan(p) {
+    const textFills = p.textFills || [];
+    const filledCount = p.fills.length + textFills.length;
+    const summary = [...p.fills.map(f => `${f.label.split('(')[0].trim()} = ${f.value}${f.unit ? ' ' + f.unit : ''}`),
+      ...textFills.map(t => `${t.label} = ${t.value}`)].join(', ') + (p.gravity != null ? `, g = ${p.gravity} m/s²` : '');
+    const ids = new Set([...p.fills, ...textFills].map(f => f.id));
+    return { ...p, textFills, filledCount, totalVars: Math.max(filledCount, p.totalVars || 0),
+      clearIds: [...new Set(p.clearIds)].filter(id => !ids.has(id)), summary };
+  }
+  // A card planned from scratch: every input it lists is either filled or blank
+  function ownPlan(rawQuestion, card, inputs, fills, selects = [], textFills = []) {
+    const any = fills.length + textFills.length > 0;
+    return finishPlan({ key: card.key, fills, textFills, selects: any ? selects : [], checks: [], clearIds: any ? inputs : [],
+      totalVars: fills.length + textFills.length, gravity: extractGravity(rawQuestion), followUp: false });
+  }
+  // Change one fill of a base plan: v = null leaves the box blank
+  function setFill(p, id, v, label, unit, dim, rawText, note) {
+    p.fills = p.fills.filter(f => f.id !== id);
+    p.clearIds = p.clearIds.filter(x => x !== id);
+    if (v == null) p.clearIds.push(id);
+    else p.fills.push(mkFill(id, label, v, unit, dim, rawText, note));
+  }
+  const setSelect = (p, id, value, label) => {
+    p.selects = p.selects.filter(x => x.id !== id);
+    if (value != null) p.selects.push({ id, value, label });
+  };
+
+  // ---- First law (flOut): process, and the signs "Q into the gas" / "W done BY the gas" ----
+  const FL_PROC = [
+    ['isochoric', /\b(?:isochoric\w*|isovolumetric\w*|isokor\w*|constant[\s-]+volume|volume\s+(?:is\s+|remains?\s+|stays?\s+|held\s+|kept\s+)*(?:constant|fixed|unchanged)|konstant\s+(?:volumen|rumfang)|(?:volumen|rumfang)(?:et)?\s+(?:er\s+|holdes\s+)?konstant|rigid|sealed\s+(?:steel\s+)?(?:tank|container)|stiv\s+beholder)\b/],
+    ['isobaric', /\b(?:isobar\w*|constant[\s-]+pressure|pressure\s+(?:is\s+|remains?\s+|stays?\s+|held\s+|kept\s+)*(?:constant|fixed|unchanged)|konstant\s+tryk|tryk(?:ket)?\s+(?:er\s+|holdes\s+)?konstant)\b/],
+    ['isothermal', /\b(?:isotherm\w*|isoterm\w*|constant[\s-]+temperature|temperature\s+(?:is\s+|remains?\s+|stays?\s+|held\s+|kept\s+)*(?:constant|unchanged)|konstant\s+temperatur|temperaturen\s+(?:er\s+|holdes\s+)?konstant)\b/],
+    ['adiabatic', /\b(?:adiabat\w*|thermally\s+(?:insulated|isolated)|no\s+heat\s+(?:is\s+)?(?:exchanged|transferred|flows)|varmeisoleret|uden\s+varmeudveksling)\b/],
+    ['cycle', /\b(?:cycle|cyclic|kredsproces\w*)\b/],
+  ];
+  const FL_INPUTS = ['flCv', 'flN', 'flT1', 'flT2', 'flDT', 'flP1', 'flP2', 'flV1', 'flV2', 'flR', 'flM', 'flVrms', 'flQ', 'flW', 'flDU'];
+  function flEnergy(c, q) {
+    const [pre, post] = c.clause(q), t = `${pre} # ${post}`;
+    const sym = (q.rawSymbol || '').toLowerCase();
+    const [sPre, sPost] = c.sentence(q);
+    let kind = sym === 'q' ? 'flQ' : sym === 'w' ? 'flW' : /^(?:δu|Δu|deltau)$/i.test(sym) ? 'flDU' : null;
+    if (kind) return { kind, v: q.siVal };
+    if (/\b(?:internal\s+energy|indre\s+energi)\b/.test(t)) kind = 'flDU';
+    else if (/\b(?:work|arbejde\w*)\b/.test(t)) kind = 'flW';
+    else if (/\b(?:heat\w*|varme\w*|absorb\w*|supplied|added|tilfør\w*|optag\w*|afgiv\w*)\b/.test(t)) kind = 'flQ';
+    else return null;
+    let pos, neg;
+    if (kind === 'flDU') {
+      pos = /\b(?:increase\w*|rises?|gains?|stiger|øges|vokser)\b/.test(t);
+      neg = /\b(?:decrease\w*|drops?|falls?|loses?|reduced|falder|aftager|mindskes)\b/.test(t);
+    } else if (kind === 'flW') {
+      const tiers = [
+        [/\bon\s+(?:the\s+(?:\w+\s+)?gas|it)\b|\bpå\s+(?:gassen|den)\b/, /\bby\s+(?:the\s+(?:\w+\s+)?gas|it)\b|\baf\s+gassen\b|\budfører\s+(?:gassen|den)\b/],
+        [/\bcompress\w*|\bkomprimer\w*|\bsammen(?:tryk|pres)\w*/, /\bexpan\w*|\budvid\w*|\bdoes\b|\bperforms\b|\budfører\b/],
+      ];
+      for (const s of [t, `${sPre} ${sPost}`]) {
+        for (const [on, by] of tiers) {
+          neg = on.test(s); pos = by.test(s);
+          if (neg || pos) break;
+        }
+        if (neg || pos) break;
+      }
+    } else {
+      neg = /\b(?:removed?|releas\w*|gives?\s+(?:off|up|away)|given\s+off|rejects?|rejected|loses?|lost|extract\w*|leav\w*|out\s+of|flows?\s+out|transferred\s+from\s+the\s+gas|afgiv\w*|fjern\w*|bortføre\w*|bortled\w*|taber|mister)\b/.test(t);
+      pos = /\b(?:add\w*|absorb\w*|suppli\w*|receiv\w*|takes?\s+in|into|transferred\s+to|given\s+to|delivered\s+to|heated|tilfør\w*|optag\w*|modtag\w*|opvarm\w*)\b/.test(t);
+    }
+    if (pos === neg) return { kind, v: null };
+    return { kind, v: (neg ? -1 : 1) * Math.abs(q.siVal) };
+  }
+  function fixFirstLaw(rawQuestion, card, p) {
+    const c = textCtx(rawQuestion);
+    const energies = c.of('energy').map(q => ({ q, r: flEnergy(c, q) }));
+    for (const id of ['flQ', 'flW', 'flDU']) {
+      const hits = energies.filter(e => e.r && e.r.kind === id);
+      const v = hits.length === 1 ? hits[0].r.v : null;
+      p.fills = p.fills.filter(f => f.id !== id);
+      if (v != null) p.fills.push(mkFill(id, { flQ: 'Q into gas', flW: 'W by gas', flDU: 'ΔU' }[id], v, 'J', 'energy', hits[0].q.rawText));
+    }
+    // All three boxes share one unit select: they are filled in J
+    if (p.fills.some(f => /^fl(?:Q|W|DU)$/.test(f.id))) setSelect(p, 'flEu', '1', 'J');
+    // The gas is compressed or expands to a multiple of its volume
+    const mult = c.low.match(/\b(?:to|til)\s+(twice|double|three\s+times|thrice|det\s+dobbelte|det\s+tredobbelte)\b[^.?]{0,25}?(?:volume|volumen|rumfang)/);
+    if (mult && !p.fills.some(f => f.id === 'flR')) p.fills.push(mkFill('flR', 'V₂/V₁', /three|thrice|tredobbelte/.test(mult[1]) ? 3 : 2, '', 'vratio', mult[0]));
+    if (!p.fills.length) return p;
+    p.clearIds = [...FL_INPUTS];
+    const found = FL_PROC.filter(([, re]) => re.test(c.low)).map(([v]) => v);
+    const two = p.fills.filter(f => /^fl(?:Q|W|DU)$/.test(f.id)).length >= 2;
+    const proc = found.length === 1 ? found[0] : (!found.length && two ? 'general' : null);
+    setSelect(p, 'flProc', proc, proc);
+    if (!proc) p.message = 'Process not recognised from the question: pick it in the Process box, then press Solve.';
+    return p;
+  }
+
+  // ---- Flux change (flxOut) ----
+  const FLX_INPUTS = ['flxN', 'flxR', 'flxDt', 'flxB1', 'flxB2', 'flxS1', 'flxS2', 'flxTh1', 'flxTh2'];
+  function planFluxPrefill(rawQuestion, card) {
+    const c = textCtx(rawQuestion), low = c.low;
+    const fills = [], selects = [];
+    const put = (id, label, v, unit, dim, raw, note) => fills.push(mkFill(id, label, v, unit, dim, raw, note));
+    const one = (dim, id, label, unit) => { const l = c.of(dim); if (l.length === 1) put(id, label, l[0].siVal, unit, dim, l[0].rawText); };
+    one('count', 'flxN', 'N', '');
+    one('resist', 'flxR', 'R', 'Ω');
+    one('time', 'flxDt', 'Δt', 's');
+
+    const areas = c.of('area'), lens = c.of('pos');
+    let shape = null, sizes = [];
+    if (areas.length) { shape = 'area'; sizes = areas.map(q => q.siVal); }
+    else if (lens.length === 2 && /^\s*(?:by|x|\*|gange)\s*$/.test(c.s.slice(lens[0].pos + lens[0].rawText.length, lens[1].pos))) { shape = 'area'; sizes = [lens[0].siVal * lens[1].siVal]; }
+    else if (/\b(?:radius|diameter|radien)\b/.test(low)) { shape = 'circle'; sizes = lens.map(q => q.siVal * 100 / (/\bdiameter\b/.test(low) ? 2 : 1)); }
+    else if (/\b(?:square|side|sides|kvadrat\w*|sidelængde\w*|side\s*længde)\b/.test(low)) { shape = 'square'; sizes = lens.map(q => q.siVal * 100); }
+    const sizeChanges = /\b(?:area|radius|side)\b[^.?]{0,25}\b(?:shrinks?|grows?|halved|doubled|increas\w*|decreas\w*|collaps\w*)|\b(?:stretched|squeezed|collapsed)\b/.test(low);
+    if (shape && (sizes.length === 2 || (sizes.length === 1 && !sizeChanges))) {
+      const unit = shape === 'area' ? 'm²' : 'cm';
+      put('flxS1', `${shape === 'area' ? 'A' : shape === 'circle' ? 'r' : 'side'} before`, sizes[0], unit, 'pos', 'size');
+      put('flxS2', `${shape === 'area' ? 'A' : shape === 'circle' ? 'r' : 'side'} after`, sizes[sizes.length - 1], unit, 'pos', 'size');
+      selects.push({ id: 'flxShape', value: shape, label: shape }, shape === 'area' ? { id: 'flxAu', value: '1', label: 'm²' } : { id: 'flxLu', value: '0.01', label: 'cm' });
+    }
+
+    const bs = c.of('bfield').map(q => q.siVal);
+    const toZero = /\b(?:removed?\s+(?:\w+\s+){0,2}?from|pulled\s+(?:\w+\s+){0,2}?(?:out|from)|taken\s+out|withdrawn|leaves\s+the\s+field|out\s+of\s+the\s+(?:magnetic\s+)?field|switched\s+off|turned\s+off|(?:drops?|falls?|decreases?|reduced|goes?|ramped\s+down)\b(?:[^.?]|\.\d){0,30}?\bto\s+(?:zero|0(?![.\d]))|fjernes|trækkes\s+(?:helt\s+)?ud|slukkes|til\s+nul)\b/.test(low);
+    const fromZero = /\b(?:from\s+(?:zero|0(?![.\d]))|switched\s+on|turned\s+on|fra\s+nul|tændes)\b/.test(low);
+    const rotated = /\b(?:flip\w*|rotat\w*|(?<!\d )turn(?:ed|s)\b|turned\s+over|quarter[\s-]+turn|half[\s-]+turn|drej\w*|roter\w*|vendes|vendt)\b/.test(low);
+    const fieldReversed = /\b(?:field|b)\b[^.?]{0,20}\b(?:is\s+)?revers\w*|\bfeltet\b[^.?]{0,20}\bvendes/.test(low);
+    let B1 = null, B2 = null;
+    if (bs.length === 2) [B1, B2] = bs;
+    else if (bs.length === 1) {
+      if (toZero) [B1, B2] = [bs[0], 0];
+      else if (fromZero) [B1, B2] = [0, bs[0]];
+      else if (fieldReversed) [B1, B2] = [bs[0], -bs[0]];
+      else { B1 = bs[0]; if (rotated || sizeChanges) B2 = bs[0]; }
+    }
+    if (B1 != null) put('flxB1', 'B before', B1, 'T', 'bfield', 'B');
+    if (B2 != null) put('flxB2', 'B after', B2, 'T', 'bfield', 'B');
+
+    // θ is measured between B and the loop normal
+    const angles = c.of('angle');
+    const ORIENT = [
+      [0, /\b(?:plane\b[^.,?]{0,30}?perpendicular\s+to|(?:lies|is|held|starts?|initially)\s+perpendicular\s+to|normal\b[^.,?]{0,30}?parallel\s+(?:to|with)|planet?\b[^.,?]{0,30}?vinkelret\s+på|(?:ligger|står)\s+vinkelret\s+på|with\s+its\s+plane\s+perpendicular)/g],
+      [90, /\b(?:plane\b[^.,?]{0,30}?parallel\s+(?:to|with)|(?:lies|is|held|initially)\s+parallel\s+(?:to|with)|normal\b[^.,?]{0,30}?perpendicular\s+to|planet?\b[^.,?]{0,30}?parallelt?\s+med)/g],
+    ];
+    let start = null, stop = null;
+    for (const [th, re] of ORIENT) for (const m of low.matchAll(re)) {
+      if (/(?:until|so\s+that|such\s+that|ends?\b|final\w*|indtil|så\b|til\s+at)[^.?]{0,30}$/.test(low.slice(Math.max(0, m.index - 45), m.index)) || /\bbliver\b/.test(m[0])) stop = th;
+      else start = th;
+    }
+    let rot = null;
+    const flips = /\b(?:flip\w*|turned\s+over|half[\s-]+(?:turn|revolution)|vendes|vendt)\b/.test(low);
+    if (angles.length === 2 && /\b(?:from|fra)\b/.test(c.before(angles[0], 40))) { start = angles[0].siVal; stop = angles[1].siVal; }
+    else if (rotated && angles.length === 1 && !/\b(?:angle|vinkel\w*)\b/.test(c.before(angles[0], 25))) rot = angles[0].siVal;
+    else if (rotated && !angles.length) rot = flips ? 180 : /\bquarter[\s-]+(?:turn|revolution)\b/.test(low) ? 90 : null;
+    else if (angles.length === 1) start = angles[0].siVal;
+    const unread = start == null && /\b(?:parallel\w*|perpendicular|vinkelret|normal|angle|vinkel\w*)\b/.test(low.replace(/\b(?:average|perpendicular\s+distance)\b/g, ''));
+    let th1 = start, th2 = stop, assumed = '';
+    if (th1 == null && !unread && angles.length < 2 && (rot != null || toZero || fromZero || bs.length === 2)) { th1 = 0; assumed = 'assumed: field straight through at start'; }
+    if (th1 != null && th2 == null) th2 = rot != null ? th1 + rot : rotated ? null : th1;
+    if (th1 != null) put('flxTh1', 'θ before', th1, '°', 'angle', 'θ', assumed);
+    if (th2 != null) put('flxTh2', 'θ after', th2, '°', 'angle', 'θ');
+    if (fills.some(f => /flxB/.test(f.id))) selects.push({ id: 'flxBu', value: '1', label: 'T' });
+    selects.push({ id: 'flxTu', value: '1', label: 's' });
+    return ownPlan(rawQuestion, card, FLX_INPUTS, fills, selects);
+  }
+
+  // ---- Swinging rigid body (swgOut) ----
+  const SWG_INPUTS = ['swgM', 'swgL', 'swgD', 'swgI', 'swgVal', 'swgTh'];
+  function planSwingPrefill(rawQuestion, card) {
+    const c = textCtx(rawQuestion), low = c.low;
+    const fills = [];
+    const put = (id, label, v, unit, dim, raw, note) => fills.push(mkFill(id, label, v, unit, dim, raw, note));
+    let lens = c.of('pos');
+    const isHeight = q => /\b(?:height|højde\w*)\b[^.\d]{0,30}$/.test(c.before(q)) || /^\s*(?:(?:vertically\s+)?(?:above|higher)|over\b|højere)/.test(c.after(q));
+    const hq = lens.find(isHeight);
+    lens = lens.filter(q => q !== hq);
+    const masses = c.of('mass'), moi = c.of('moi');
+    if (masses.length === 1) put('swgM', 'M', masses[0].siVal, 'kg', 'mass', masses[0].rawText);
+
+    const rod = /\b(?:rod|stick|ruler|bar|beam|stang\w*|lineal\w*)\b/.test(low);
+    const disk = /\b(?:disk|disc|skive\w*)\b/.test(low);
+    const extra = rod && /\b(?:ball|sphere|bob|disk|disc|point\s+mass|kugle\w*|lod\b)/.test(low);
+    const endRe = /\b(?:(?:at|about|around|through|from)\s+(?:one|its|the|an?)\s+(?:\w+\s+)?end(?:point)?\b|one\s+end|(?:i|om|ved)\s+(?:den\s+)?ene\s+ende)/;
+    const offEnd = lens.find(q => /^\s*(?:from|fra)\s+(?:(?:its|one|the|an?|den\s+ene)\s+)?(?:end|ende)/.test(c.after(q)));
+    const offCm = lens.find(q => /^\s*(?:from|fra)\s+(?:(?:its|the)\s+)?(?:cent(?:er|re)|cm\b|midt\w*|massemidt\w*|tyngdepunkt\w*)/.test(c.after(q)));
+    const length = lens.find(q => q !== offEnd && q !== offCm);
+    let body = 'custom';
+    if (!extra && rod && (offEnd || offCm)) {
+      const d = offCm ? offCm.siVal : length ? Math.abs(length.siVal / 2 - offEnd.siVal) : null;
+      body = 'rod';
+      if (length) put('swgL', 'L', length.siVal, 'm', 'pos', length.rawText);
+      if (d != null) put('swgD', 'd', d, 'm', 'pos', (offCm || offEnd).rawText, offCm ? '' : '|L/2 − x|');
+    } else if (!extra && rod && endRe.test(low)) {
+      body = 'rodEnd';
+      if (length) put('swgL', 'L', length.siVal, 'm', 'pos', length.rawText);
+    } else if (!extra && disk && /\b(?:rim|edge|circumference|periphery|kant\w*|periferi\w*)\b/.test(low)) {
+      body = 'disk';
+      if (lens.length === 1) put('swgL', 'R', lens[0].siVal * (/\bdiameter\b/.test(low) ? 0.5 : 1), 'm', 'pos', lens[0].rawText);
+    } else if (!rod && !disk && /\b(?:simple\s+pendulum|matematisk\s+pendul\w*|bob|point\s+mass|string|thread|snor\w*)\b/.test(low)) {
+      body = 'point';
+      if (lens.length === 1) put('swgL', 'L', lens[0].siVal, 'm', 'pos', lens[0].rawText);
+    } else {
+      if (moi.length === 1) put('swgI', 'I', moi[0].siVal, 'kg·m²', 'moi', moi[0].rawText);
+      const dq = offCm || (lens.length === 1 && /\b(?:pivot|axis|cm|cent(?:er|re)|d\s*=|omdrejning\w*|massemidt\w*)\b/.test(c.sentence(lens[0]).join(' ')) ? lens[0] : null);
+      if (dq) put('swgD', 'd', dq.siVal, 'm', 'pos', dq.rawText);
+    }
+
+    const angles = c.of('angle');
+    const evalQ = angles.find(q => /(?:\bwhen\b|\bnår\b|at\s+the\s+(?:instant|moment)|θ\s*=)[^.]{0,30}$/.test(c.before(q, 45)) && !/\breleas\w*|slippes/.test(c.before(q, 45)));
+    const rel = angles.filter(q => q !== evalQ);
+    let mode = null, ref = 'down';
+    if (hq) { mode = 'h'; put('swgVal', 'h', hq.siVal, 'm', 'pos', hq.rawText); }
+    else if (rel.length === 1) {
+      const t = c.sentence(rel[0]).join(' ');
+      if (!/\b(?:horizontal|vandret)\b/.test(t)) {
+        mode = 'th';
+        if (/\b(?:upward\s+vertical|upright|inverted|opadgående\s+lodret)\b/.test(t)) ref = 'up';
+        put('swgVal', 'θ₀', rel[0].siVal, '°', 'angle', rel[0].rawText);
+      }
+    } else if (!rel.length && /\b(?:released|let\s+go|slippes|starts?)\b[^.?]{0,40}\b(?:horizontal(?:ly)?|vandret)\b/.test(low)) {
+      mode = 'th';
+      put('swgVal', 'θ₀', 90, '°', 'angle', 'horizontal', 'horizontal');
+    }
+    if (evalQ) put('swgTh', 'θ', evalQ.siVal, '°', 'angle', evalQ.rawText);
+    const selects = [{ id: 'swgBody', value: body, label: body }, { id: 'swgRef', value: ref, label: ref }];
+    if (mode) selects.push({ id: 'swgMode', value: mode, label: mode });
+    return ownPlan(rawQuestion, card, SWG_INPUTS, fills, selects);
+  }
+
+  // ---- Rod on an off-centre pivot (rodOut): distances are from end A ----
+  const ROD_INPUTS = ['rodL', 'rodM', 'rodA', 'rodB', 'rodF', 'rodGam', 'rodBeta', 'rodW'];
+  function planRodPrefill(rawQuestion, card) {
+    const c = textCtx(rawQuestion), low = c.low;
+    const fills = [];
+    const put = (id, label, v, unit, dim, raw, note) => fills.push(mkFill(id, label, v, unit, dim, raw, note));
+    const PIVOT = /\b(?:pivot\w*|hinge\w*|support\w*|knife|axle|axis|drej\w*|understøt\w*|ophæng\w*|aksel|akse)\b/;
+    const FORCE = /\b(?:force|push\w*|pull\w*|appli\w*|acts?|kraft\w*|skub\w*|træk\w*)\b/;
+    const FROM_END = /^\s*(?:away\s+)?(?:from|fra)\s+(?:(end|point|ende)\s+([ab])\b|(?:(?:its|one|the|an?|den\s+ene|dens)\s+)?(?:(left|right|other|far)\s+)?(?:end\b|ende))/;
+    const lens = c.of('pos');
+    const fromEnd = q => c.after(q).match(FROM_END);
+    const Lq = lens.filter(q => !fromEnd(q)).find(q => /^\s*(?:long\b|lang\b|(?:uniform\s+|homogen\w*\s+|thin\s+)*(?:rod|bar|beam|stang))/.test(c.after(q)) || /\b(?:length|længde\w*|l\s*=)\b[^.\d]{0,12}$/.test(c.before(q)));
+    const L = Lq ? Lq.siVal : null;
+    if (L != null) put('rodL', 'L', L, 'm', 'pos', Lq.rawText);
+    const masses = c.of('mass'), forces = c.of('force');
+    if (masses.length === 1) put('rodM', 'm', masses[0].siVal, 'kg', 'mass', masses[0].rawText);
+    if (forces.length === 1) put('rodF', 'F', forces[0].siVal, 'N', 'force', forces[0].rawText);
+    let a = null, b = null, aRaw = 'pivot', bRaw = 'force';
+    for (const q of lens) {
+      const m = fromEnd(q);
+      if (!m) continue;
+      const fromB = m[2] === 'b' || m[3] === 'right' || m[3] === 'other' || m[3] === 'far';
+      const x = fromB ? (L != null ? L - q.siVal : null) : q.siVal;
+      const pre = c.before(q);
+      if (lastAt(PIVOT, pre) > lastAt(FORCE, pre)) { a = x; aRaw = q.rawText; }
+      else if (lastAt(FORCE, pre) >= 0) { b = x; bRaw = q.rawText; }
+    }
+    if (a == null && L != null && /\b(?:pivot\w*|hinge\w*|drejes?)\s+(?:\w+\s+){0,2}?(?:at|about|in|i|om)\s+(?:its\s+|the\s+)?(?:cent(?:er|re)|middle|midpoint|midte\w*)/.test(low)) a = L / 2;
+    if (b == null) {
+      const at = low.match(/\b(?:force|push\w*|pull\w*|acts?|appli\w*|kraft\w*|skub\w*|træk\w*)\b[^.?]{0,45}?\b(?:at|on|to|i|på|ved)\s+(?:the\s+)?(end\s+[ab]\b|ende\s+[ab]\b|(?:other|far|opposite)\s+end\b|anden\s+ende\b|modsatte\s+ende\b)/) ||
+        low.match(/\bat\s+(end\s+[ab])\b[^.?]{0,40}?\b(?:force|push\w*|pull\w*|acts?|kraft\w*)\b/);
+      if (at) b = /\sa$/.test(at[1]) ? 0 : L;
+    }
+    if (a != null) put('rodA', 'a from A', a, 'm', 'pos', aRaw);
+    if (b != null) put('rodB', 'b from A', b, 'm', 'pos', bRaw);
+    const dirs = [[-90, /\b(?:downwards?|straight\s+down|vertically\s+down|pushes\s+down|pulls\s+down|nedad|lodret\s+ned)\b/], [90, /\b(?:upwards?|straight\s+up|vertically\s+up|pushes\s+up|pulls\s+up|opad|lodret\s+op)\b/]].filter(([, re]) => re.test(low));
+    if (dirs.length === 1) put('rodGam', 'force direction', dirs[0][0], '°', 'angle', 'direction');
+    if (!c.of('angle').length && /\b(?:rod|bar|beam)\s+(?:is\s+)?(?:\w+\s+)?horizontal\b|\bhorizontal\s+(?:\w+\s+)?(?:rod|bar|beam)\b|\b(?:held|is)\s+horizontal\b|\bvandret\b/.test(low)) put('rodBeta', 'rod direction', 0, '°', 'angle', 'horizontal', 'horizontal, A on the left');
+    const w = c.of('angvel');
+    if (w.length === 1) put('rodW', 'ω', w[0].siVal, 'rad/s', 'angvel', w[0].rawText);
+    return ownPlan(rawQuestion, card, ROD_INPUTS, fills);
+  }
+
+  // ---- Two cables / rod held by a horizontal force (tcbOut) ----
+  const TCB_INPUTS = ['tcbM', 'tcbTh1', 'tcbTh2', 'tcbTh', 'tcbL', 'tcbD'];
+  function planCablePrefill(rawQuestion, card) {
+    const c = textCtx(rawQuestion), low = c.low;
+    const fills = [];
+    const put = (id, label, v, unit, dim, raw, note) => fills.push(mkFill(id, label, v, unit, dim, raw, note));
+    const rodMode = /\b(?:rod|bar|stang\w*)\b/.test(low) && /\bhing\w*|\bhængsel\w*|\bhængslet/.test(low) && /\b(?:horizontal|vandret)\w*\s+(?:force|kraft)\b/.test(low);
+    const masses = c.of('mass');
+    if (masses.length === 1) put('tcbM', 'm', masses[0].siVal, 'kg', 'mass', masses[0].rawText);
+    const H = /\b(?:horizontal\w*|vandret\w*|ceiling|loft\w*)\b/, V = /\b(?:vertical\w*|lodret\w*|wall|væg\w*)\b/;
+    const refOf = q => {
+      for (const t of [c.after(q, 45).split(/[.?;,]/)[0], c.sentence(q).join(' '), low]) {
+        if (H.test(t) !== V.test(t)) return H.test(t) ? 'h' : 'v';
+      }
+      return null;
+    };
+    const angles = c.of('angle');
+    if (rodMode) {
+      if (angles.length === 1 && refOf(angles[0])) put('tcbTh', 'θ from vertical', refOf(angles[0]) === 'v' ? angles[0].siVal : 90 - angles[0].siVal, '°', 'angle', angles[0].rawText);
+      const lens = c.of('pos');
+      const Lq = lens.find(q => /^\s*long\b|^\s*lang\b/.test(c.after(q)) || /\b(?:length|længde\w*)\b[^.\d]{0,12}$/.test(c.before(q)));
+      if (Lq) put('tcbL', 'L', Lq.siVal, 'm', 'pos', Lq.rawText);
+      const dq = lens.find(q => q !== Lq && /^\s*(?:from|fra)\s+(?:the\s+)?(?:hinge|hængsl\w*)/.test(c.after(q)));
+      if (dq) put('tcbD', 'd', dq.siVal, 'm', 'pos', dq.rawText);
+    } else {
+      const between = angles.length === 1 && /\bbetween\s+(?:the\s+)?(?:two\s+)?(?:cables|ropes|strings|wires|them)\b|\bmellem\s+(?:de\s+to\s+)?(?:snor|kab|tov|wire)\w*/.test(c.sentence(angles[0]).join(' '));
+      const th = q => between ? 90 - q.siVal / 2 : refOf(q) === 'h' ? q.siVal : refOf(q) === 'v' ? 90 - q.siVal : null;
+      const flat = /\bother\s+(?:\w+\s+)?(?:is\s+)?horizontal\b|\banden\s+(?:\w+\s+)?(?:er\s+)?vandret\b/.test(low);
+      let t1 = null, t2 = null;
+      if (angles.length === 2) [t1, t2] = angles.map(th);
+      else if (angles.length === 1) {
+        t1 = th(angles[0]);
+        const sym = between || /\bsymmetr\w*/.test(low) || /\b(?:each|both|either|hver|begge)\b[^.?]{0,60}$/.test(c.before(angles[0], 80)) ||
+          /^[^.?]{0,30}\b(?:each|hver)\b/.test(c.after(angles[0]));
+        t2 = sym ? t1 : flat ? 0 : null;
+      }
+      if (t1 != null) put('tcbTh1', 'θ₁ from horizontal', t1, '°', 'angle', angles[0].rawText);
+      if (t2 != null) put('tcbTh2', 'θ₂ from horizontal', t2, '°', 'angle', (angles[1] || angles[0]).rawText);
+    }
+    const mode = rodMode ? 'rod' : 'cables';
+    return ownPlan(rawQuestion, card, TCB_INPUTS, fills, [{ id: 'tcbMode', value: mode, label: mode }]);
+  }
+
+  // ---- Accelerate from rest, then brake to rest (abOut): both accelerations are magnitudes ----
+  const AB_INPUTS = ['abA1', 'abA2', 'abVal'];
+  function planAccelBrakePrefill(rawQuestion, card) {
+    const c = textCtx(rawQuestion), low = c.low;
+    const fills = [], selects = [];
+    const put = (id, label, v, unit, dim, raw) => fills.push(mkFill(id, label, v, unit, dim, raw));
+    const UP = /\b(?:accelerat\w*|speeds?\s+up|accelerer\w*)\b/, DOWN = /\b(?:decelerat\w*|brak\w*|retard\w*|slow\w*|brems\w*|opbrems\w*|deceleration\w*)\b/;
+    const a1 = [], a2 = [];
+    for (const q of c.of('accel')) {
+      const pre = c.before(q, 70), up = lastAt(UP, pre), down = lastAt(DOWN, pre);
+      (q.siVal < 0 || down > up ? a2 : up >= 0 ? a1 : []).push(q);
+    }
+    if (a1.length === 1) put('abA1', 'a₁', Math.abs(a1[0].siVal), 'm/s²', 'accel', a1[0].rawText);
+    if (a2.length === 1) put('abA2', 'a₂ (braking)', Math.abs(a2[0].siVal), 'm/s²', 'accel', a2[0].rawText);
+    const TOTAL = /\b(?:total\w*|whole|entire|in\s+all|altogether|overall|i\s+alt|samlet|samlede|hele)\b/;
+    const known = [
+      ...c.of('time').filter(q => TOTAL.test(c.sentence(q).join(' ')) || /\b(?:takes?|lasts?|tager|varer)\s+$/.test(c.before(q, 12))).map(q => ['T', q, 'total time', 's']),
+      ...c.of('pos').filter(q => TOTAL.test(c.sentence(q).join(' ')) || /\b(?:travels?|covers?|distance|kører|afstand\w*)\b[^.\d]{0,35}$/.test(c.before(q))).map(q => ['D', q, 'total distance', 'm']),
+      ...c.of('vel').filter(q => q.siVal > 0 && /\b(?:max\w*|top|highest|peak|reach\w*|højeste|topfart\w*)\b/.test(c.sentence(q).join(' '))).map(q => ['v', q, 'max speed', 'm/s']),
+    ];
+    const coasts = /\b(?:constant\s+(?:speed|velocity)|coasts?|cruis\w*|konstant\s+(?:fart|hastighed))\b/.test(low);
+    if (coasts) return ownPlan(rawQuestion, card, AB_INPUTS, []);
+    if (known.length === 1) {
+      const [mode, q, label, unit] = known[0];
+      put('abVal', label, q.siVal, unit, q.dim, q.rawText);
+      selects.push({ id: 'abKnown', value: mode, label });
+    }
+    return ownPlan(rawQuestion, card, AB_INPUTS, fills, selects);
+  }
+
+  // ---- Derivative card (dfOut): copy x(t) = … / θ(t) = … from the question, or leave the box blank ----
+  const DF_INPUTS = ['dfF', 'dfY', 'dfT', 'dfR', 'dfN', 'dfTa', 'dfTb'];
+  const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
+  function mathText(raw) {
+    return String(raw || '').slice(0, MAX_CHARS).replace(/[\u{1D400}-\u{1D7FF}]/gu, ch => ch.normalize('NFKC'))
+      .replace(/[\u200b-\u200d\u2060\ufeff]/g, '')
+      .replace(/\\theta\b/g, 'θ').replace(/\\(?:Phi|phi|varphi)\b/g, 'φ').replace(/\\(?:cdot|times)(?![A-Za-z])/g, '*')
+      .replace(/\\(?:left|right|quad|,|;|!)/g, ' ').replace(/\\(sin|cos|tan|exp|ln|sqrt|pi)(?![A-Za-z])/g, ' $1 ')
+      .replace(/\$|\\\(|\\\)|\\\[|\\\]/g, ' ').replace(/[−–]/g, '-').replace(/[·⋅×]/g, '*').replace(/π/g, ' pi ')
+      .replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => '^(' + [...m].map(ch => SUP[ch]).join('') + ')')
+      .replace(/\^\s*\{([^{}]*)\}/g, '^($1)').replace(/\^\((\d+)\)/g, '^$1')
+      .replace(/(\d),(\d)/g, '$1.$2');
+  }
+  // Reads an expression in t starting at s[from]; null unless it is complete and followed by ordinary text
+  function readFormula(s, from) {
+    const TOK = /(\s*)(\d+(?:\.\d+)?|(?:sin|cos|tan|exp|sqrt|ln)(?=\s*\()|pi(?![A-Za-z])|[et](?![A-Za-z])|[-+*/^()])/y;
+    TOK.lastIndex = from;
+    let out = '', prev = '', end = from, depth = 0, m;
+    const operand = t => /^(?:\d|pi$|e$|t$|\))/.test(t);
+    while ((m = TOK.exec(s)) !== null) {
+      const [, gap, tok] = m;
+      const starts = /^(?:\d|pi$|e$|t$|\(|sin|cos|tan|exp|sqrt|ln)/.test(tok);
+      if (operand(prev) && starts) {
+        // "3 t" is a product; "t^2 t in seconds" is the formula followed by prose
+        if (gap && !/^\d/.test(prev) && prev !== ')') break;
+        if (/^\d/.test(tok) && /^\d/.test(prev)) break;
+        out += '*';
+      }
+      if (tok === '(') depth++;
+      if (tok === ')' && --depth < 0) break;
+      const unary = tok === '-' && (!prev || /^[-+*/(^]$/.test(prev));
+      if (unary && prev === '^') return null;
+      out += unary ? '-1*' : /^[-+]$/.test(tok) ? ` ${tok} ` : tok;
+      prev = tok;
+      end = TOK.lastIndex;
+    }
+    const rest = s.slice(end);
+    const boundary = /^\s*$|^\s*[.,;:?!](?!\d)|^\s*(?:m|rad|meters?|metres?|cm|wb)(?![A-Za-z^*/])(?!\s*(?:[-+*/^(]|t\b))|^\s+t\s+(?:in|is|i|er)\b|^\s+(?!(?:omega|tau|alpha|beta|log|sin|cos|tan|exp|sqrt)\b)[A-Za-zæøå]{2,}(?![A-Za-zæøå^*(])/;
+    if (depth !== 0 || !operand(prev) || !/(?<![a-z])t(?![a-z])/.test(out) || !boundary.test(rest)) return null;
+    return { expr: out, end };
+  }
+  function planDerivPrefill(rawQuestion, card) {
+    let s = mathText(rawQuestion);
+    const found = new Map();
+    const spans = [];
+    let bad = false;
+    for (const m of s.matchAll(/(?<![A-Za-z])(x|y|s|f|θ|theta|φ|Φ|phi|Phi)\s*\(\s*t\s*\)\s*=\s*/g)) {
+      const name = m[1].replace(/^theta$/, 'θ').replace(/^(?:Φ|phi|Phi)$/, 'φ');
+      const r = readFormula(s, m.index + m[0].length);
+      if (!r || (found.has(name) && found.get(name) !== r.expr)) bad = true;
+      else { found.set(name, r.expr); spans.push([m.index, r.end]); }
+    }
+    for (const [a, b] of spans.reverse()) s = s.slice(0, a) + ' ' + s.slice(b);
+    const fills = [], selects = [], textFills = [];
+    const main = [...found.keys()].filter(k => k !== 'y' || found.size === 1);
+    if (!bad && main.length === 1) {
+      const name = main[0];
+      const kind = name === 'θ' ? 'theta' : name === 'φ' ? 'phi' : name === 'f' ? 'f' : 'x';
+      textFills.push({ id: 'dfF', label: 'f(t)', value: found.get(name) });
+      if (name !== 'y' && found.has('y')) textFills.push({ id: 'dfY', label: 'y(t)', value: found.get('y') });
+      selects.push({ id: 'dfKind', value: kind, label: kind });
+    }
+    const times = new Set();
+    for (const m of s.matchAll(/(?<![A-Za-z_])t\s*=\s*(\d+(?:\.\d+)?)(?!\s*(?:ms|min)\b)/g)) times.add(Number(m[1]));
+    for (const m of s.matchAll(/\b(?:at|after|efter|ved|til|to)\s+(?:the\s+)?(?:(?:time|tiden|tidspunktet)\s+)?(\d+(?:\.\d+)?)\s*(?:s|sec|seconds?|sek|sekunder)\b/gi)) times.add(Number(m[1]));
+    if (times.size === 1) fills.push(mkFill('dfT', 't', [...times][0], 's', 'time', 't'));
+    const qs = extractQuantities(rawQuestion).filter(q => !q.implicit);
+    const radius = qs.filter(q => q.dim === 'pos');
+    if (/\bradius|\bradien/i.test(rawQuestion) && radius.length === 1) fills.push(mkFill('dfR', 'R', radius[0].siVal, 'm', 'pos', radius[0].rawText));
+    const turns = qs.filter(q => q.dim === 'count');
+    if (turns.length === 1) fills.push(mkFill('dfN', 'N', turns[0].siVal, '', 'count', turns[0].rawText));
+    return ownPlan(rawQuestion, card, DF_INPUTS, fills, selects, textFills);
+  }
+
+  // ---- Conical pendulum (conOut): with T or v given, θ is the unknown ----
+  function fixConical(rawQuestion, card, p) {
+    const c = textCtx(rawQuestion);
+    // A rotor / drum question has no string: its angle box is not an unknown
+    const rotor = /\b(?:rotor|drum|tromle|wall|væg\w*)\b/.test(c.low) && !/\b(?:string|pendul\w*|cord|rope|thread|snor\w*|tråd\w*)\b/.test(c.low);
+    if (rotor || !p.fills.length || p.fills.some(f => f.id === 'conAng')) return p;
+    const T = c.of('force').filter(q => /\b(?:tension|snorkraft\w*|spændkraft\w*|snorspænding\w*|trækkraft\w*|string\s+force)\b/.test(c.sentence(q).join(' ')));
+    const v = c.of('vel').filter(q => q.siVal > 0);
+    setFill(p, 'conAng', null);
+    setFill(p, 'conT', T.length === 1 ? T[0].siVal : null, 'T', 'N', 'force', T.length === 1 ? T[0].rawText : '');
+    setFill(p, 'conV', v.length === 1 ? v[0].siVal : null, 'v', 'm/s', 'vel', v.length === 1 ? v[0].rawText : '');
+    return p;
+  }
+
+  // ---- Particle hits a disk / cylinder (rcOut): the particle is m, the body is M_disk ----
+  const RC_BODY = /\b(?:cylinder\w*|disk|disc|skive\w*|merry[\s-]?go[\s-]?round|karrusel\w*)\b/, RC_PART = /\b(?:bullet|projectile|particle|pellet|ball|clay|putty|lump|child|person|\w*kugle\w*|projektil\w*|partikel\w*|klump\w*|barn\w*)\b/;
+  function fixRotColl(rawQuestion, card, p) {
+    const c = textCtx(rawQuestion), low = c.low;
+    if (!RC_BODY.test(low) || !RC_PART.test(low)) return p;
+    const role = q => {
+      // "10 g bullet", "120 kg merry-go-round disk": the noun right after the number
+      const next = c.after(q, 45).match(/^\s*(?:[a-zæøå-]+\s+){0,2}[a-zæøå-]+/);
+      const noun = next ? next[0].split(/\b(?:into|onto|hits?|strikes?|rammer|ind|by|and|og)\b/)[0] : '';
+      if (RC_BODY.test(noun)) return 'body';
+      if (RC_PART.test(noun)) return 'part';
+      const pre = c.before(q, 80), b = lastAt(RC_BODY, pre), m = lastAt(RC_PART, pre);
+      return b > m ? 'body' : m > b ? 'part' : null;
+    };
+    const masses = c.of('mass'), body = masses.filter(q => role(q) === 'body'), part = masses.filter(q => role(q) === 'part');
+    const lens = c.of('pos'), diam = q => /\bdiameter\w*\b[^.\d]{0,12}$/.test(c.before(q));
+    const offAxis = q => /^\s*(?:from|fra)\s+(?:(?:the|its)\s+)?(?:axis|cent(?:er|re)|axle|aksen|centrum)/.test(c.after(q));
+    const rad = lens.filter(q => !offAxis(q) && (diam(q) || /\b(?:radius|radien|r\s*=)\b[^.\d]{0,12}$/.test(c.before(q)) || RC_BODY.test(c.sentence(q).join(' '))));
+    const R = rad.length === 1 ? rad[0].siVal * (diam(rad[0]) ? 0.5 : 1) : null;
+    const M = body.length === 1 ? body[0] : null, m = part.length === 1 ? part[0] : null;
+    for (const id of ['rcM', 'rcMtot', 'rcDcm', 'rcDiskM', 'rcDiskR', 'rcI']) p.fills = p.fills.filter(f => f.id !== id);
+    p.clearIds.push('rcM', 'rcMtot', 'rcDcm', 'rcR', 'rcV', 'rcWf', 'rcDiskM', 'rcDiskR');
+    if (m) setFill(p, 'rcM', m.siVal, 'm', 'kg', 'mass', m.rawText);
+    if (M && R != null) {
+      setFill(p, 'rcDiskM', M.siVal, 'M_disk', 'kg', 'mass', M.rawText);
+      setFill(p, 'rcDiskR', R, 'R_disk', 'm', 'pos', rad[0].rawText);
+    } else if (M) p.clearIds.push('rcI');
+    const off = lens.find(offAxis);
+    const rim = /\b(?:rim|edge|circumference|periphery|kant\w*|periferi\w*)\b/.test(low);
+    setFill(p, 'rcR', off ? off.siVal : rim && R != null ? R : null, 'R⊥', 'm', 'pos', off ? off.rawText : 'at the rim');
+    // ω right after the hit is the result; the particle speed is then the unknown
+    const after = c.of('angvel').filter(q => /\b(?:after|following|efter)\b[^.]{0,60}$|\b(?:sammenstød\w*|system\w*)\b[^.]{0,60}$/.test(c.before(q, 110)));
+    const v = c.of('vel');
+    if (v.length === 1) setFill(p, 'rcV', v[0].siVal, 'v', 'm/s', 'vel', v[0].rawText);
+    else {
+      p.fills = p.fills.filter(f => f.id !== 'rcV');
+      if (after.length === 1) {
+        setFill(p, 'rcWf', after[0].siVal, 'ω_f', 'rad/s', 'angvel', after[0].rawText);
+        p.fills = p.fills.filter(f => f.id !== 'rcW0');
+      }
+    }
+    return p;
+  }
+
+  // ---- Conduction (htOut): a diameter only when named; a two-material rod needs both layers ----
+  const MATERIAL = /\b(?:copper|kobber\w*|alumini?um\w*|steel|stål\w*|iron|jern\w*|brass|messing\w*|silver|sølv\w*|gold|guld\w*|glass|glas|wood|træ|brick|mursten\w*|concrete|beton\w*|insulation|isolering\w*|foam|skum|plastic|plast)\b/g;
+  const matName = w => w.replace(/^kobber.*/, 'copper').replace(/^alumini.*/, 'aluminium').replace(/^stål.*/, 'steel').replace(/^jern.*/, 'iron').replace(/^messing.*/, 'brass').replace(/^sølv.*/, 'silver');
+  function fixHeat(rawQuestion, card, p) {
+    const c = textCtx(rawQuestion), low = c.low;
+    if (p.fills.some(f => f.id === 'htDiam') && !/\b(?:diameter\w*|radius|radien)\b/.test(low)) setFill(p, 'htDiam', null);
+    const mats = [...low.matchAll(MATERIAL)].map(m => ({ name: matName(m[0]), at: m.index, end: m.index + m[0].length }));
+    const ks = c.of('thermcond');
+    const layered = ks.length >= 2 || new Set(mats.map(m => m.name)).size >= 2 ||
+      /\b(?:two|to)\s+(?:\w+\s+)?(?:layers|materials|pieces|sections|parts|lag|materialer|stykker|dele)\b/.test(low);
+    for (const [dim, id, label, unit, k] of [['time', 'htTime', 't', 's', 1], ['latent', 'htLatent', 'L', 'kJ/kg', 1e-3]]) {
+      const l = c.of(dim);
+      if (l.length === 1) setFill(p, id, l[0].siVal * k, label, unit, dim, l[0].rawText);
+    }
+    if (!layered) return p;
+    const blank = () => { for (const id of ['htK', 'htD', 'htK2']) setFill(p, id, null); return p; };
+    const lens = c.of('pos');
+    if (ks.length !== 2 || lens.length !== 2) return blank();
+    // Material of a thickness: "0.50 m of copper", else the closest one named before it in the sentence
+    const matOf = q => {
+      const next = c.after(q, 30).match(/^\s*(?:(?:thick|long|layer|lag|tyk\w*|lang\w*)\s+)?(?:(?:of|af)\s+)?([a-zæøå]+)/);
+      const hit = next && [...next[1].matchAll(MATERIAL)][0];
+      if (hit) return matName(hit[0]);
+      const pre = [...c.sentence(q)[0].matchAll(MATERIAL)].pop();
+      return pre ? matName(pre[0]) : null;
+    };
+    const kMat = q => { const pre = [...c.sentence(q)[0].matchAll(MATERIAL)].pop(); return pre ? matName(pre[0]) : null; };
+    let layers = lens.map(q => ({ d: q.siVal, mat: matOf(q), dq: q }));
+    const resp = /\b(?:respectively|henholdsvis)\b/.test(c.sentence(ks[0]).join(' '));
+    if (!mats.length) layers.forEach((l, i) => { l.k = ks[i].siVal; });
+    else {
+      let order;
+      if (resp) {
+        const [a, b] = c.sentence(ks[0]), start = low.indexOf(a + ks[0].rawText.toLowerCase());
+        order = [...new Set([...low.slice(start, start + a.length + ks[0].rawText.length + b.length).matchAll(MATERIAL)].map(m => matName(m[0])))];
+      } else order = ks.map(kMat);
+      if (order.length !== 2 || layers[0].mat === layers[1].mat) return blank();
+      for (const l of layers) {
+        const i = order.indexOf(l.mat);
+        if (i < 0) return blank();
+        l.k = ks[i].siVal;
+      }
+    }
+    // Layer 1 is the one on the hot side (it sets the junction temperature)
+    const temps = c.of('temp');
+    const hot = temps.length === 2 ? Math.max(temps[0].siVal, temps[1].siVal) : null;
+    let known = false;
+    for (const q of temps) {
+      const [a, b] = c.sentence(q), end = [...`${a} ${b}`.matchAll(/([a-zæøå]+?)(?:\s+(?:end|side)\b|-?enden?\b|s?enden\b)/g)];
+      const name = end.length === 1 && [...end[0][1].matchAll(MATERIAL)][0];
+      if (!name || hot == null) continue;
+      const i = layers.findIndex(l => l.mat === matName(name[0]));
+      if (i < 0) continue;
+      if ((q.siVal === hot) !== (i === 0)) layers = [layers[1], layers[0]];
+      known = true;
+      break;
+    }
+    if (!known && /\b(?:junction|interface|joint|samling\w*|grænse\w*|overgang\w*)\b/.test(low)) return blank();
+    setFill(p, 'htK', layers[0].k, 'k₁', 'W/(m·K)', 'thermcond', ks[0].rawText);
+    setFill(p, 'htD', layers[0].d, 'd₁', 'm', 'pos', layers[0].dq.rawText);
+    p.clearIds = p.clearIds.filter(id => id !== 'htK2');
+    p.textFills = [...(p.textFills || []), { id: 'htK2', label: 'k₂, d₂', value: `${cleanNum(layers[1].k)}, ${cleanNum(layers[1].d)}` }];
+    return p;
+  }
+
+  // ---- Elliptical orbit (ellOut): only an astronomical mass is the central body ----
+  function fixEllipse(rawQuestion, card, p) {
+    const c = textCtx(rawQuestion), low = c.low;
+    p.fills = p.fills.filter(f => f.id !== 'ellM');
+    p.clearIds = p.clearIds.filter(id => id !== 'ellM');
+    if (/\b(?:altitudes?|above\s+(?:the\s+)?(?:\w+'?s?\s+)?(?:surface|ground)|højde\w*|over\s+(?:\w+\s+)?overfladen)\b/.test(low)) {
+      setFill(p, 'ellRp', null); setFill(p, 'ellRa', null);
+    }
+    const big = c.of('mass').filter(q => q.siVal > 1e10);
+    const sun = /\b(?:the\s+sun(?!-)|solen)\b|\b(?:around|about|omkring|om)\s+(?:the\s+)?sun\b/.test(low);
+    const earth = /\b(?:earth(?:'s)?|jorden\w*)\b/.test(low);
+    if (big.length === 1) {
+      setSelect(p, 'ellBody', 'custom', 'Custom M');
+      p.fills.push(mkFill('ellM', 'M', big[0].siVal, 'kg', 'mass', big[0].rawText));
+    } else if (!big.length && sun) setSelect(p, 'ellBody', 'sun', 'Sun');
+    else if (!(!big.length && earth)) p.clearIds.push('ellM');
+    return p;
+  }
+
+  // ---- Stacked blocks (stkOut): top block tied to the wall; which mass is on top ----
+  function fixStack(rawQuestion, card, p) {
+    const c = textCtx(rawQuestion), low = c.low;
+    const TOP = /(?<![a-zæøå])(?:top|upper|øverste|øvre)\b/, BOTTOM = /\b(?:bottom|lower|nederste|nedre|underste)\b/;
+    const tied = /(?<![a-zæøå])(?:top|upper|øverste|øvre)\b(?:[^.?]|\.\d){0,60}\b(?:tied|attached|fastened|anchored|connected|held|fixed|bundet|fastgjort|fastholdt|holdes)\b(?:[^.?]|\.\d){0,50}\b(?:wall|væg\w*)\b|\b(?:wall|væg\w*)\b(?:[^.?]|\.\d){0,40}\b(?:tied|attached|connected|bundet|fastgjort)\b(?:[^.?]|\.\d){0,30}(?<![a-zæøå])(?:top|upper|øverste|øvre)\b/.test(low);
+    if (tied) {
+      setSelect(p, 'stkCount', '2', '2 blocks');
+      setSelect(p, 'stkWhich', 'tied', 'top tied to wall');
+    }
+    const masses = c.of('mass');
+    if (masses.length !== 2 || p.selects.some(s => s.id === 'stkCount' && s.value === '3')) return p;
+    const role = q => {
+      if (/^\s*(?:\w+\s+){0,3}?(?:on\s+top\s+of|oven\s*på)\b/.test(c.after(q))) return 'top';
+      const pre = c.clause(q)[0], t = lastAt(TOP, pre), b = lastAt(BOTTOM, pre);
+      return t > b ? 'top' : b > t ? 'bottom' : null;
+    };
+    const roles = masses.map(role);
+    // "2 kg on top of 5 kg": the second one is underneath
+    if (/^\s*(?:\w+\s+){0,3}?(?:on\s+top\s+of|oven\s*på)\b/.test(c.after(masses[0]))) roles.splice(0, 2, 'top', 'bottom');
+    if (!roles.some(Boolean)) return p;
+    const top = roles[0] === 'top' || roles[1] === 'bottom' ? 0 : 1;
+    const clash = roles[0] && roles[0] === roles[1];
+    setFill(p, 'stkMt', clash ? null : masses[top].siVal, 'm₁ (top)', 'kg', 'mass', masses[top].rawText);
+    setFill(p, 'stkMb', clash ? null : masses[1 - top].siVal, 'm₃ (bottom)', 'kg', 'mass', masses[1 - top].rawText);
+    return p;
+  }
+
+  // ---- Elevator (pulOut): cabin is m1, person is m2, a scale reading goes in its own box ----
+  function fixElevator(rawQuestion, card, p) {
+    const c = textCtx(rawQuestion), low = c.low;
+    if (!p.selects.some(s => s.id === 'pulType' && s.value === 'elevator')) return p;
+    const PERSON = /\b(?:person\w*|man|woman|child|boy|girl|student|passenger\w*|you|mand\w*|kvinde\w*|dreng\w*|pige\w*|barn\w*|passager\w*|du|your|din|dit)\b/;
+    const CAB = /\b(?:elevator\w*|lift\w*|cab|cabin|kabine\w*)\b/;
+    const SCALE = /\b(?:scale|reads?|reading|shows?|badevægt\w*|vægten|viser)\b/;
+    const readings = c.of('force', 'mass').filter(q => SCALE.test(c.clause(q)[0]) && !/\b(?:mass|masse\w*|weighs|vejer)\b[^.\d]{0,12}$/.test(c.before(q)));
+    const scale = readings.filter(q => q.dim === 'force');
+    const masses = c.of('mass').filter(q => !readings.includes(q));
+    const role = q => {
+      const next = c.after(q, 25).match(/^\s*([a-zæøå]+)/);
+      if (next && PERSON.test(next[1])) return 'person';
+      if (next && CAB.test(next[1])) return 'cab';
+      const pre = c.before(q, 70), a = lastAt(PERSON, pre), b = lastAt(CAB, pre);
+      return a > b ? 'person' : b > a ? 'cab' : null;
+    };
+    const person = masses.filter(q => role(q) === 'person'), cab = masses.filter(q => role(q) === 'cab');
+    const needsTension = /\b(?:tension|cable|wire|kabel\w*|snor\w*|wiren)\b/.test(low);
+    if (person.length === 1 || cab.length === 1) {
+      setFill(p, 'pulM2', person.length === 1 ? person[0].siVal : null, 'm (person)', 'kg', 'mass', person.length === 1 ? person[0].rawText : '');
+      if (cab.length === 1) setFill(p, 'pulM1', cab[0].siVal, 'M (cabin)', 'kg', 'mass', cab[0].rawText);
+      else if (!needsTension) setFill(p, 'pulM1', 0, 'M (cabin)', 'kg', 'mass', 'not given', 'not given: ignore the tensions');
+      else setFill(p, 'pulM1', null);
+    }
+    if (scale.length === 1) setFill(p, 'pulScale', scale[0].siVal, 'scale N', 'N', 'force', scale[0].rawText);
+    else if (readings.length) {
+      p.clearIds.push('pulScale');
+      p.message = 'Enter the scale reading in newtons (a reading in kg times g).';
+    }
+    return p;
+  }
+
+  const OWN_PLANNERS = { flxOut: planFluxPrefill, swgOut: planSwingPrefill, rodOut: planRodPrefill, tcbOut: planCablePrefill,
+    abOut: planAccelBrakePrefill, dfOut: planDerivPrefill };
+  const PLAN_FIXES = { flOut: fixFirstLaw, conOut: fixConical, rcOut: fixRotColl, htOut: fixHeat, ellOut: fixEllipse, stkOut: fixStack, pulOut: fixElevator };
+  function planPrefill(rawQuestion, card) {
+    if (card && OWN_PLANNERS[card.key]) return OWN_PLANNERS[card.key](rawQuestion, card);
+    const p = basePlan(rawQuestion, card);
+    if (!card || !PLAN_FIXES[card.key]) return p;
+    return finishPlan(PLAN_FIXES[card.key](rawQuestion, card, { ...p, fills: [...p.fills], selects: [...p.selects], clearIds: [...p.clearIds] }));
+  }
+
   // ---- Undo: snapshot the controls a plan writes, and restore them on request ----
   function planTouchedIds(plan) {
     const ids = new Set();
@@ -2866,7 +3516,8 @@ const QRPrefill = (() => {
     const roots = (target.els && target.els.length) ? target.els : [host];
     const examples = exampleLabels(roots, filled);
     const hasInputs = roots.some(r => r.querySelector && (r.matches('input, textarea') || r.querySelector('input, textarea')));
-    if (!plan.filledCount && !hasInputs) return;
+    // The formula picker has only a select, but must still say the question was not used
+    if (!plan.filledCount && !hasInputs && plan.key !== 'saOut') return;
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const text = plan.filledCount > 0
       ? `<strong>Auto-filled ${plan.filledCount} of ${plan.totalVars} ${plan.totalVars === 1 ? 'var' : 'vars'}:</strong> ${esc(plan.summary)}` +
