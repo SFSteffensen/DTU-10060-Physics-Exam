@@ -1,19 +1,37 @@
 // ---------- MODULE 10: ELECTROSTATICS & CIRCUITS ----------
+// Exactly n finite numbers, or null. Commas/spaces separate; decimal commas only where spaces or ';' separate unambiguously.
+function parseTuple(text, n) {
+  const s = text.replace(/−/g, '-').trim().replace(/^[([{]\s*(.*?)\s*[)\]}]$/, '$1').replace(/[\s,;]+$/, '');
+  const comma = /^[+-]?\d+,\d+(e[+-]?\d+)?$/i;
+  const toNums = a => a.length === n && a.every(x => x !== '' && isNum(Number(x))) ? a.map(Number) : null;
+  const dec = x => comma.test(x) ? x.replace(',', '.') : x;
+  if (s.includes(';')) return toNums(s.split(';').map(x => dec(x.trim())));
+  const words = s.split(/\s+/);
+  if (words.length === n && words.every(w => comma.test(w) || isNum(Number(w)))) return toNums(words.map(dec));
+  if (/\d,\d/.test(s) && /,\s/.test(s)) return null; // "1e-6, -0,5, 0": decimal comma or separator?
+  return toNums(s.split(/\s*,\s*|\s+/));
+}
+
 function calcCharges() {
-  const lines = $('chgList').value.trim().split('\n').map(l => l.trim()).filter(Boolean);
+  const lines = $('chgList').value.split('\n').map(l => l.trim()).filter(Boolean);
+  const quote = l => '"' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\$/g, '&#36;') + '"';
   const qs = [];
   for (const l of lines) {
-    const p = l.split(/[,\s]+/).map(Number);
-    if (p.length >= 4 && p.every(isNum)) qs.push({ q: p[0], x: p[1], y: p[2], z: p[3] });
+    const p = parseTuple(l, 4);
+    if (!p) { setOut('chgOut', `Cannot read the charge line ${quote(l)}: it needs exactly 4 numbers q, x, y, z. Write decimals with a point (0.5, not 0,5).`, 'err'); return; }
+    qs.push({ q: p[0], x: p[1], y: p[2], z: p[3] });
   }
-  const P = $('chgP').value.split(/[,\s]+/).map(Number);
+  const P = parseTuple($('chgP').value, 3);
   const q0 = num('chgQ0') || 0;
-  if (!qs.length || P.length < 3) { setOut('chgOut', 'Enter source charges and field point P(x,y,z).', 'err'); return; }
+  if (!qs.length) { setOut('chgOut', 'Enter source charges and field point P(x,y,z).', 'err'); return; }
+  if (!P) { setOut('chgOut', `Cannot read the field point ${quote($('chgP').value.trim())}: it needs exactly 3 numbers x, y, z. Write decimals with a point (0.5, not 0,5).`, 'err'); return; }
   let Ex = 0, Ey = 0, Ez = 0, V = 0;
-  for (const c of qs) {
+  const atP = [];
+  for (let i = 0; i < qs.length; i++) {
+    const c = qs[i];
     const dx = P[0] - c.x, dy = P[1] - c.y, dz = P[2] - c.z;
     const r = Math.hypot(dx, dy, dz);
-    if (r === 0) continue;
+    if (r === 0) { atP.push(`q${i + 1}`); continue; }
     const f = PHYS.kC * c.q / (r * r * r);
     Ex += f * dx; Ey += f * dy; Ez += f * dz;
     V += PHYS.kC * c.q / r;
@@ -34,6 +52,9 @@ function calcCharges() {
     ['System Assembly Work $W_{\\text{sys}}$', `${fmt(Usys, 5)} J`]
   ];
   let html = resGrid(items);
+  if (atP.length) {
+    html = `<div class="callout" style="margin:0 0 8px"><strong>P lies on charge ${atP.join(', ')}:</strong> E(P), V(P) and the force below come from the OTHER charges only (a charge's own field is left out). The force on ${atP.join(', ')} itself uses that charge's q, not q₀ (see the table).</div>` + html;
+  }
   if (qs.length >= 2 && qs.length <= 6) {
     let rows = '';
     for (let i = 0; i < qs.length; i++) {
@@ -51,7 +72,7 @@ function calcCharges() {
     }
     html += `<div class="tbl-wrap" style="margin-top:8px"><table class="data-tbl"><thead><tr><th>Source Charge</th><th>Net Force Fᵢ (N)</th><th>|Fᵢ|</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
-  setOut('chgOut', html, 'ok');
+  setOut('chgOut', html, atP.length ? 'warn' : 'ok');
 }
 
 function calcFieldDist() {
@@ -66,12 +87,14 @@ function calcFieldDist() {
   const pmap = { proton: [PHYS.e, PHYS.mp], electron: [PHYS.e, PHYS.me], alpha: [2 * PHYS.e, 6.644657e-27] };
   const [q, m] = pmap[part];
   const v = Math.sqrt(2 * q * Math.abs(dV) / m);
+  const fast = v > 0.1 * PHYS.c;
+  const vRel = PHYS.c * Math.sqrt(1 - 1 / (1 + q * Math.abs(dV) / (m * PHYS.c ** 2)) ** 2);
   setOut('edOut', resGrid([
     ['Infinite Line $E = \\frac{\\lambda}{2\\pi\\varepsilon_0 z}$', `${fmt(Eline, 5)} V/m`],
     ['Single Plane $E = \\frac{\\sigma}{2\\varepsilon_0}$', `${fmt(Eplane, 5)} V/m`],
     ['Parallel Plates ($\\pm\\sigma$): $E = \\frac{\\sigma}{\\varepsilon_0}$', `${fmt(Eplates, 5)} V/m`, true],
     [`Speed after $\\Delta V =$ ${dV} V (${part})`, `${fmt(v, 5)} m/s (${fmt(v / PHYS.c * 100, 3)}% c)`, true]
-  ]), 'ok');
+  ].concat(fast ? [['WARNING: above 0.1c, use the relativistic speed ($\\gamma = 1 + |q\\Delta V|/mc^2$)', `v = ${fmt(vRel, 5)} m/s (${fmt(vRel / PHYS.c * 100, 3)}% c); the classical value above is too high`, true]] : [])), fast ? 'warn' : 'ok');
 }
 
 function calcChargedPendulum() {
@@ -108,6 +131,12 @@ function calcChargedPendulum() {
     setOut('cpOut', `Cannot reach θ = ${fmt(thDeg, 4)}° from release θ₀ = ${fmt(th0Deg, 4)}° (equilibrium is at θ_eq = ${fmt(thEqDeg, 4)}°). Turning point exceeded!`, 'err');
     return;
   }
+  // T(φ) = F_eff(3cos φ − 2cos φ0) is smallest at release, so T ≥ 0 on the whole path exactly when cos φ0 ≥ 0
+  if (Math.cos(phi0) < -1e-12) {
+    const off = Math.acos(Math.cos(phi0)) * 180 / Math.PI;
+    setOut('cpOut', `The string is SLACK at release: θ₀ is ${fmt(off, 4)}° (more than 90°) from the equilibrium direction θ_eq = ${fmt(thEqDeg, 4)}°, where T = F_eff cos(${fmt(off, 4)}°) &lt; 0. The mass first falls freely and jerks the string taut, so the energy result v, T does not hold.`, 'err');
+    return;
+  }
   const dCosSafe = Math.max(0, dCos);
   const v = Math.sqrt(2 * geff * l * dCosSafe);
   const T = Feff * (3 * Math.cos(phi) - 2 * Math.cos(phi0));
@@ -118,12 +147,12 @@ function calcChargedPendulum() {
   const items = [
     ['Equilibrium $F_{\\text{eff}}$ & $g_{\\text{eff}}$', `F_eff = ${fmt(Feff, 5)} N | g_eff = ${fmt(geff, 5)} m/s²`, true],
     ['Equilibrium Angle $\\theta_{\\text{eq}}$', mode === 'e_only' ? '0° (along qE vector)' : `${fmt(thEqDeg, 4)}° from downward vertical`, true],
-    [`String Tension $T(\\theta =$ ${fmt(thDeg, 3)}°$)$`, `${fmt(T, 5)} N (${fmt(T / Feff, 4)} × F_eff)${T < 0 ? ' [SLACK!]' : ''}`, true],
+    [`String Tension $T(\\theta =$ ${fmt(thDeg, 3)}°$)$`, `${fmt(T, 5)} N (${fmt(T / Feff, 4)} × F_eff)`, true],
     [`Speed $v(\\theta =$ ${fmt(thDeg, 3)}°$)$`, `${fmt(v, 5)} m/s`, true],
     ['At Equilibrium (max $v$ & $T$)', `v_max = ${fmt(vMax, 4)} m/s | T_max = ${fmt(Tmax, 4)} N`],
     ['Small-Angle Period $2\\pi\\sqrt{l/g_{\\text{eff}}}$', `${fmt(Tosc, 5)} s (f = ${fmt(1 / Tosc, 4)} Hz)`]
   ];
-  setOut('cpOut', resGrid(items), T < 0 ? 'warn' : 'ok');
+  setOut('cpOut', resGrid(items), 'ok');
 }
 function presetCp2024Q20() {
   $('cpMode').value = 'e_only'; $('cpQ').value = '1'; $('cpQu').value = '1e-6';
@@ -237,6 +266,12 @@ function calcWire() {
   }
   const sigma = 1 / rho;
   const R = rho * L / A;
+  const hasTarget = !solvedDT && isNum(Rtarget);
+  const dTTarget = hasTarget && Rtarget > 0 && alp ? (Rtarget / R0 - 1) / alp : NaN;
+  if (hasTarget && Math.abs(R - Rtarget) > 0.01 * Math.max(R, Math.abs(Rtarget))) {
+    setOut('wrOut', `Conflicting inputs: ΔT = ${fmt(dT, 4)} K gives R = ${fmt(R, 4)} Ω, but Target R = ${fmt(Rtarget, 4)} Ω was entered. Clear ΔT to solve for it, or clear Target R.`, 'err');
+    return;
+  }
   const V = I * R, P = I * V;
   const J = I / A, E_int = rho * J;
   const vd = I / (n * PHYS.e * A);
@@ -247,6 +282,7 @@ function calcWire() {
     ['Current Density $J$ / Field $E = \\rho J$', `J = ${fmt(J, 4)} A/m² | E = ${fmt(E_int, 4)} V/m`],
     ['Drift Velocity $v_d = \\frac{I}{nqA}$', `${fmt(vd, 4)} m/s (${fmt(vd * 1e3, 4)} mm/s)`, true]
   ];
+  if (isNum(dTTarget)) items.push(['$\\Delta T$ that gives the Target $R$ exactly', `${fmt(dTTarget, 4)} K (the values above use ΔT = ${fmt(dT, 4)} K)`]);
   setOut('wrOut', resGrid(items), 'ok');
 }
 
@@ -261,6 +297,7 @@ function calcOhm() {
   if (k < 2) { setOut('ohmOut', 'Enter any 2 of (V, I, R, P).', 'err'); return; }
   if (isNum(R) && R <= 0) { setOut('ohmOut', 'Resistance R must be strictly positive (> 0).', 'err'); return; }
   if (isNum(P) && P < 0) { setOut('ohmOut', 'Dissipated power P must be ≥ 0.', 'err'); return; }
+  const typed = [['V', V, 'V'], ['I', I, 'A'], ['R', R, 'Ω'], ['P', P, 'W']].filter(x => isNum(x[1]));
   if (isNum(V) && isNum(R)) { I = V / R; P = V * I; }
   else if (isNum(V) && isNum(I)) {
     if (I === 0) { setOut('ohmOut', 'Cannot solve R when I = 0.', 'err'); return; }
@@ -277,6 +314,14 @@ function calcOhm() {
     V = P / I; R = V / I;
   } else if (isNum(P) && isNum(R)) {
     I = Math.sqrt(P / R); V = I * R;
+  }
+  const got = { V, I, R, P };
+  const off = typed.filter(([k, x]) => Math.abs(x - got[k]) > 0.01 * Math.max(Math.abs(x), Math.abs(got[k])));
+  if (off.length) {
+    const list = a => a.map(([k, x, u]) => `${k} = ${fmt(x, 4)} ${u}`).join(', ');
+    const used = typed.filter(t => !off.includes(t));
+    setOut('ohmOut', `Conflicting inputs: ${list(used)} give ${list(off.map(([k, , u]) => [k, got[k], u]))}, but ${list(off)} was entered. Clear one of ${typed.map(t => t[0]).join(', ')}.`, 'err');
+    return;
   }
   setOut('ohmOut', resGrid([
     ['Voltage $V$', `${fmt(V, 5)} V`, true],
@@ -376,6 +421,7 @@ function calcPotCurEnergy() {
     if (!isNum(dQ)) { if (dt < 0) { setOut('pceOut', 'Time Δt must be ≥ 0.', 'err'); return; } dQ = I * dt; }
     else if (!isNum(I)) { if (dt <= 0) { setOut('pceOut', 'Time Δt must be > 0.', 'err'); return; } I = dQ / dt; }
     else if (!isNum(dt)) { if (I === 0) { setOut('pceOut', 'Current I must be non-zero to solve Δt.', 'err'); return; } dt = dQ / I; }
+    if (dt < 0) { setOut('pceOut', `I = ${fmt(I, 4)} A and ΔQ = ${fmt(dQ, 4)} C have opposite signs, which would make Δt = ${fmt(dt, 4)} s negative. Enter both as magnitudes (same sign).`, 'err'); return; }
     const ne = Math.abs(dQ) / PHYS.e;
     items.push(['Current $I = \\Delta Q/\\Delta t$', `${fmt(I, 5)} A (ΔQ = ${fmt(dQ, 5)} C, Δt = ${fmt(dt, 4)} s)`, true]);
     items.push(['Electrons $n_e = |\\Delta Q|/e$', `${fmt(ne, 5)} electrons`]);
@@ -440,8 +486,11 @@ function calcEFieldMotion() {
   };
 
   const tFloor = hitTime(0), tCeil = hitTime(H);
+  // Already against a plate and moving or pushed into it: nothing below/above is ever reached
+  const pressed = (y0 <= 0 && (vy0 < 0 || (vy0 === 0 && ay < 0))) ? 'floor (y = 0)' : (y0 >= H && (vy0 > 0 || (vy0 === 0 && ay > 0))) ? 'ceiling (y = H)' : '';
   let outcome = 'Floats / remains suspended (a_y = 0, v₀y = 0)', tHit = NaN;
-  if (tFloor < tCeil && Number.isFinite(tFloor)) { outcome = 'HITS FLOOR (y = 0)'; tHit = tFloor; }
+  if (pressed) outcome = vy0 === 0 ? `Rests on the ${pressed}: the net force pushes it into the surface` : `Starts on the ${pressed} moving into it (impact at t = 0)`;
+  else if (tFloor < tCeil && Number.isFinite(tFloor)) { outcome = 'HITS FLOOR (y = 0)'; tHit = tFloor; }
   else if (Number.isFinite(tCeil)) { outcome = 'HITS CEILING (y = H)'; tHit = tCeil; }
 
   const items = [
@@ -452,14 +501,16 @@ function calcEFieldMotion() {
   if (isPolar) {
     items.push(['Launch Components $(v_{0x}, v_{0y})$', `(${fmt(vx0, 4)}, ${fmt(vy0, 4)}) m/s`]);
   }
-  if (ay * vy0 < 0 && Math.abs(ay) > 1e-14) {
+  if (!pressed && ay * vy0 < 0 && Math.abs(ay) > 1e-14) {
     const tApex = -vy0 / ay;
     const yApex = y0 + vy0 * tApex + 0.5 * ay * tApex * tApex;
     const tSameY = 2 * tApex;
     const RSameY = vx0 * tSameY;
     const lblApex = ay < 0 ? 'Apex $h_{\\max}$ (from $y=0$ / rise)' : 'Turnaround $y_{\\min}$';
-    items.push([lblApex, `${fmt(yApex, 5)} m (Δy = ${fmt(yApex - y0, 4)} m at t = ${fmt(tApex, 4)} s)`]);
-    if (Math.abs(vx0) > 1e-12) items.push(['Range $R$ (back to $y_0$)', `${fmt(RSameY, 5)} m (t_R = ${fmt(tSameY, 4)} s)`]);
+    const before = t => !(t > tHit * (1 + 1e-9)); // reached before any impact (true when there is none)
+    if (before(tApex)) items.push([lblApex, `${fmt(yApex, 5)} m (Δy = ${fmt(yApex - y0, 4)} m at t = ${fmt(tApex, 4)} s)`]);
+    else items.push(['Apex / return to $y_0$', 'Not reached: the impact below comes first.']);
+    if (Math.abs(vx0) > 1e-12 && before(tSameY)) items.push(['Range $R$ (back to $y_0$)', `${fmt(RSameY, 5)} m (t_R = ${fmt(tSameY, 4)} s)`]);
   }
   if (isNum(tHit)) {
     const vyHit = vy0 + ay * tHit;
@@ -474,6 +525,7 @@ function calcEFieldMotion() {
   if (isNum(Lx)) {
     if (Lx <= 0) items.push(['Horizontal distance $L$', 'L must be > 0 m.']);
     else if (!(vx0 > 1e-12)) items.push(['Horizontal distance $L$', 'Needs v₀x > 0 to reach x = L.']);
+    else if (pressed) items.push(['Horizontal distance $L$', `It is against the ${pressed} from the start, so there is no free flight to x = L.`]);
     else {
       const tL = Lx / vx0;
       const yL = y0 + vy0 * tL + 0.5 * ay * tL * tL;

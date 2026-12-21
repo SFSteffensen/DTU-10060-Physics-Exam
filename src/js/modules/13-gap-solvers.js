@@ -180,17 +180,31 @@ function presetFlx(kind) {
 }
 
 // ----- Derivatives of a given function -----
-// 5-point stencils on a shrinking step; keep the step where neighbouring estimates agree best.
+// 5-point stencils on steps from 0.1·max(1,|t|) down to about 1e-11 of it. An estimate is trusted only if every finer
+// step agrees with it within that step's round-off: coarse steps that alias a fast oscillation agree only with each other.
 function dfDeriv(f, t, order) {
-  const at = h => order === 1
-    ? (f(t - 2 * h) - 8 * f(t - h) + 8 * f(t + h) - f(t + 2 * h)) / (12 * h)
-    : (-f(t - 2 * h) + 16 * f(t - h) - 30 * f(t) + 16 * f(t + h) - f(t + 2 * h)) / (12 * h * h);
-  const D = [];
-  for (let k = 0; k < 26; k++) D.push(at(0.1 * Math.max(1, Math.abs(t)) / 2 ** k));
+  const scale = Math.max(1, Math.abs(t));
+  // Round-off of f itself, measured from 6th differences on a tiny grid (argument rounding, large offsets)
+  let p = Array.from({ length: 9 }, (_, i) => f(t + (i - 4) * 1e-11 * scale));
+  for (let m = 0; m < 6; m++) p = p.slice(1).map((y, i) => y - p[i]);
+  const noise = Math.sqrt(p.reduce((s, y) => s + y * y, 0) / p.length / 924);
+  const D = [], N = [];
+  // Floor for steps so small that rounded samples come out identical: the size of f around t, at the coarsest step
+  const near = [-1, -0.5, 0, 0.5, 1].map(i => Math.abs(f(t + i * 0.1 * scale))).filter(Number.isFinite);
+  const floor = 2.3e-16 * Math.max(0, ...near);
+  for (let k = 0; k < 34; k++) {
+    const h = (t + 0.1 * scale / 2 ** k) - t;
+    const a = f(t - 2 * h), b = f(t - h), c = f(t), d = f(t + h), e = f(t + 2 * h);
+    D.push(order === 1 ? (a - 8 * b + 8 * d - e) / (12 * h) : (-a + 16 * b - 30 * c + 16 * d - e) / (12 * h * h));
+    const jitter = 2.3e-16 * Math.abs(t * (d - b) / (2 * h)); // t ± h is itself rounded
+    const r = Math.max(noise || 0, floor, jitter || 0, 2.3e-16 * Math.max(Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(d), Math.abs(e)));
+    N.push(order === 1 ? 1.5 * r / h : 5.4 * r / (h * h));
+  }
   let best = NaN, err = Infinity;
-  for (let k = 1; k < D.length - 1; k++) {
-    const e = Math.abs(D[k] - D[k - 1]) + Math.abs(D[k] - D[k + 1]);
-    if (e < err) { err = e; best = D[k]; }
+  for (let k = 0; k < D.length - 1; k++) {
+    const e = Math.abs(D[k] - D[k + 1]) + N[k];
+    if (!(e < err)) continue;
+    if (D.every((y, j) => j <= k || !Number.isFinite(y) || Math.abs(y - D[k]) <= 32 * N[j] + 4 * e)) { err = e; best = D[k]; }
   }
   if (Math.abs(best) <= 10 * err && Math.abs(best) < 1e-6 * Math.max(1, Math.abs(f(t)))) return 0;
   return Number(best.toPrecision(10));
@@ -204,6 +218,12 @@ function dfStationary(f, a, b) {
   let t0 = a, d0 = d(a), zeros = d0 === 0 ? 1 : 0, dPrev = NaN;
   // Close to a real zero the slope is small; at a pole or a kink it is not
   const small = (x, ref) => Math.max(Math.abs(d(x - 20 * h)), Math.abs(d(x + 20 * h))) <= 0.5 * ref;
+  // d() is blind to a pole it straddles evenly (1/t at x = ±h): a much finer slope there is huge, at a real zero it is not
+  const pole = x => {
+    const y = f(x), k = h / 100, gap = (b - a) / n;
+    const near = [-gap, -gap / 3, gap / 3, gap].map(o => Math.abs(d(x + o))).filter(Number.isFinite);
+    return !Number.isFinite(y) || Math.abs(f(x + k) - f(x - k)) / (2 * k) > 0.5 * Math.max(0, ...near) + 1e-13 * Math.abs(y) / k;
+  };
   if (d0 === 0) roots.push(a);
   for (let i = 1; i <= n; i++) {
     const t1 = a + (b - a) * i / n, d1 = d(t1);
@@ -222,7 +242,7 @@ function dfStationary(f, a, b) {
     }
     t0 = t1; dPrev = d0; d0 = d1;
   }
-  return zeros > n / 2 ? null : roots.map(x => Math.abs(x) < 1e-9 * (b - a) ? 0 : Number(x.toPrecision(8)));
+  return zeros > n / 2 ? null : roots.filter(x => !pole(x)).map(x => Math.abs(x) < 1e-9 * (b - a) ? 0 : Number(x.toPrecision(8)));
 }
 
 // Here e is Euler's number, not the elementary charge of the scratchpad
