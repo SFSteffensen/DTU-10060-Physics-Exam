@@ -7,6 +7,7 @@ function calcEnergy() {
   let v2 = isNum(num('enV2')) ? num('enV2') * vU : NaN, y2 = num('enY2'), x2 = num('enX2'), W = num('enW');
   let I = $('enI') ? num('enI') : 0, w1 = $('enW1') ? num('enW1') : 0, w2 = $('enW2') ? num('enW2') : 0;
   const Fd = $('enFd') ? num('enFd') : NaN, dist = $('enDist') ? num('enDist') : NaN;
+  if (isNum(Fd) !== isNum(dist)) { setOut('enOut', 'Drag needs BOTH F_d and distance d (W_nc = −F_d·d). Fill in the other one or clear this one.', 'err'); return; }
   const hasDrag = isNum(Fd) && isNum(dist);
   if (hasDrag && (Fd < 0 || dist < 0)) { setOut('enOut', 'Drag force F_d and distance d must be ≥ 0.', 'err'); return; }
   if (!isNum(m) || m <= 0) { setOut('enOut', 'Mass m must be > 0.', 'err'); return; }
@@ -20,11 +21,17 @@ function calcEnergy() {
   if (hasDrag && blanks === 0) {
     const E1 = 0.5 * m * v1 * v1 + 0.5 * I * w1 * w1 + m * g * y1 + 0.5 * k * x1 * x1;
     const E2 = 0.5 * m * v2 * v2 + 0.5 * I * w2 * w2 + m * g * y2 + 0.5 * k * x2 * x2;
+    // Everything is given, so the states must agree with the drag work (1 %)
+    if (Math.abs(E2 - E1 - Wdrag) > 0.01 * Math.max(Math.abs(Wdrag), Math.abs(E2 - E1)) + 1e-12 * Math.max(Math.abs(E1), Math.abs(E2))) {
+      setOut('enOut', `The state values give E₂ − E₁ = ${fmt(E2 - E1, 5)} J, but F_d and d give W_nc = −F_d·d = ${fmt(Wdrag, 5)} J. Clear one of the state values, F_d or d.`, 'err');
+      return;
+    }
     const items = [
       ['Drag/Friction Work $W_{\\text{nc}} = -F_d d$', `${fmt(Wdrag, 5)} J (${fmt(Wdrag / 1e3, 4)} kJ)`, true],
       ['Thermal Energy $Q = |W_{\\text{nc}}| = F_d d$', `${fmt(-Wdrag, 5)} J (${fmt(-Wdrag / 1e3, 4)} kJ)`, true],
       ['Mechanical Energy $E_1 \\to E_2$', `${fmt(E1, 5)} J → ${fmt(E2, 5)} J`]
     ];
+    if (isNum(W) && W !== 0) items.push(['Note', 'Used $W_{\\text{nc}} = -F_d d$ (ignored $W_{\\text{other}}$ field).']);
     if (isNum(cSpec) && cSpec > 0) {
       items.push(['Temperature Rise $\\Delta T = |W_{\\text{nc}}|/(mc)$', `${fmt(-Wdrag / (m * cSpec), 5)} K (°C)`, true]);
     }
@@ -126,10 +133,14 @@ function calcEnergy() {
   const E1 = 0.5 * m * v1 * v1 + 0.5 * I * w1 * w1 + m * g * y1 + 0.5 * k * x1 * x1;
   const E2 = 0.5 * m * v2 * v2 + 0.5 * I * w2 * w2 + m * g * y2 + 0.5 * k * x2 * x2;
   const Wfinal = hasDrag ? Wdrag : W;
+  // Heat only when W_nc < 0; W_nc > 0 is work put into the system (a cyclist, a motor)
+  const noise = 1e-12 * Math.max(Math.abs(E1), Math.abs(E2));
+  const Wshown = Math.abs(Wfinal) <= noise ? 0 : Wfinal;
   const items = [
     [solvedLbl, solvedVal, true],
     ['Mechanical Energy $E_1 \\to E_2$', `${fmt(E1, 5)} J → ${fmt(E2, 5)} J`],
-    ['Thermal Energy Generated ($-W_{\\text{nc}}$)', `${fmt(-Wfinal, 5)} J (${fmt(-Wfinal / 1e3, 4)} kJ)`]
+    [Wshown < 0 ? 'Thermal Energy Generated ($-W_{\\text{nc}}$)' : Wshown > 0 ? 'Work Put INTO the System ($W_{\\text{nc}} \\gt 0$)' : 'Non-Conservative Work $W_{\\text{nc}}$',
+      `${fmt(Math.abs(Wshown), 5)} J (${fmt(Math.abs(Wshown) / 1e3, 4)} kJ)`]
   ];
   if (I > 0 && (w1 !== 0 || w2 !== 0)) {
     items.push(['Rotational KE $\\frac{1}{2}I\\omega_1^2 \\to \\frac{1}{2}I\\omega_2^2$', `${fmt(0.5 * I * w1 * w1, 4)} J → ${fmt(0.5 * I * w2 * w2, 4)} J`]);
@@ -140,6 +151,19 @@ function calcEnergy() {
   }
   setOut('enOut', resGrid(items), 'ok');
 }
+// Training 2025 Q7 curves: l = 20 m, k = 100 N/m, mg = 500 N, plotted until the lowest point x = 40 m
+function showBungeePlot() {
+  $('bungeeBox').style.display = '';
+  const xs = Array.from({ length: 81 }, (_, i) => i / 2);
+  const Ug = x => 0.5 * (20 - x), Uel = x => 0.05 * Math.max(0, x - 20) ** 2;   // kJ
+  drawPlot('bungeeCanvas', [
+    { name: '(i) gravitational PE', pts: xs.map(x => [x, Ug(x)]) },
+    { name: '(ii) elastic PE', pts: xs.map(x => [x, Uel(x)]) },
+    { name: '(iii) kinetic', pts: xs.map(x => [x, 10 - Ug(x) - Uel(x)]) },
+    { name: '(iv) total', pts: xs.map(x => [x, 10]) }
+  ], { xlabel: 'fallen distance x (m)', ylabel: 'energy (kJ)' });
+}
+
 function presetTrain25Q6() {
   $('enM').value = '95.3'; $('enVu').value = '1'; $('enK').value = '0';
   $('enV1').value = '0'; $('enY1').value = '130'; $('enX1').value = '0';
@@ -225,7 +249,7 @@ function calcDoubleBlock() {
 
 function calcLJ() {
   const U0 = num('ljU0'), x0 = num('ljX0'), x = num('ljX');
-  if (![U0, x0, x].every(isNum) || x <= 0 || x0 <= 0) { setOut('ljOut', 'Inputs must be positive.', 'err'); return; }
+  if (![U0, x0, x].every(isNum) || U0 <= 0 || x <= 0 || x0 <= 0) { setOut('ljOut', 'U₀ (well depth), x₀ and x must be positive.', 'err'); return; }
   const r = x0 / x;
   const U = 4 * U0 * (Math.pow(r, 12) - Math.pow(r, 6));
   // F = -dU/dx = 4U0 * [ 12*x0^12/x^13 - 6*x0^6/x^7 ]
@@ -312,14 +336,38 @@ function calcSpringRelease() {
   const fracA = E > 0 ? KA / E : mB / (mA + mB);
   const fracB = E > 0 ? KB / E : mA / (mA + mB);
   const eDisp = x => euRaw === '1' ? `${fmt(x)} J` : `${fmt(x / eScale)} ${eUnitLbl} (${fmt(x)} J)`;
+  // All of the above is non-relativistic
+  const beta = Math.max(vA, vB) / PHYS.c;
+  let rel = null;
+  if (beta > 0.1 && E > 0 && (mode === 'E' || mode === 'kx')) rel = relativisticSplit(mA, mB, E);
+  const relTxt = rel ? `K_A = ${eDisp(rel.KA)} (${(100 * rel.KA / E).toFixed(2)}%), K_B = ${eDisp(rel.KB)} (${(100 * rel.KB / E).toFixed(2)}%), v_A = ${fmt(rel.vA)} m/s, v_B = ${fmt(rel.vB)} m/s` : '';
+  if (beta >= 1) {
+    setOut('srOut', `Impossible: the non-relativistic formulas give ${fmt(beta, 3)} c (v ≥ c).` + (rel ? ` Relativistic split: ${relTxt}.` : ' Check the speed, masses and units.'), 'err');
+    return;
+  }
+  const relRows = beta > 0.1 ? [['⚠ Fast fragment', `v = ${fmt(beta, 3)} c: the values above are the non-relativistic (course) result and are only approximate.`]] : [];
+  if (rel) relRows.push(['Relativistic split', relTxt]);
   setOut('srOut', resGrid([
     ['Speed of $A$ / Speed of $B$', `v_A = ${fmt(vA)} m/s | v_B = ${fmt(vB)} m/s (opposite)`, true],
     ['KE Split $K_A$ / $K_B$', `K_A = ${eDisp(KA)} | K_B = ${eDisp(KB)}`, true],
     ['Fractional Split $K_A/E$ & $K_B/E$', `${fmt(fracA, 4)} (${(fracA * 100).toFixed(2)}%) / ${fmt(fracB, 4)} (${(fracB * 100).toFixed(2)}%)`, true],
     ['Momentum $p_A = p_B$', `${fmt(mA * vA)} kg·m/s (total = 0)`],
     ['Mass ratio $m_B / m_A$ ($= K_A / K_B$)', fmt(mB / mA, 4)],
-    ['Total Energy Released $E$', eDisp(E)]
-  ]), 'ok');
+    ['Total Energy Released $E$', eDisp(E)],
+    ...relRows
+  ]), beta > 0.1 ? 'warn' : 'ok');
+}
+// Equal and opposite momenta p with K_A + K_B = E, where (K + mc²)² = (pc)² + (mc²)²; p by bisection
+function relativisticSplit(mA, mB, E) {
+  const c = PHYS.c;
+  const K = (p, m) => (p * c) ** 2 / (Math.hypot(p * c, m * c * c) + m * c * c);
+  let lo = 0, hi = E / c + (mA + mB) * c;
+  for (let i = 0; i < 200; i++) {
+    const p = (lo + hi) / 2;
+    if (K(p, mA) + K(p, mB) < E) lo = p; else hi = p;
+  }
+  const p = (lo + hi) / 2, KA = K(p, mA), KB = K(p, mB);
+  return { KA, KB, vA: p * c * c / (KA + mA * c * c), vB: p * c * c / (KB + mB * c * c) };
 }
 function presetJune25Q11() {
   $('srMA').value = '2.00'; $('srMB').value = '6.00'; $('srMu').value = '1';
@@ -345,48 +393,82 @@ function calcBallisticPend() {
   if (isNum(L) && L <= 0) { setOut('bpOut', 'String length L must be > 0.', 'err'); return; }
   if (isNum(th) && (th < 0 || th > 180)) { setOut('bpOut', 'Angle θ_max must be between 0° and 180°.', 'err'); return; }
 
-  for (let iter = 0; iter < 5; iter++) {
-    if (!isNum(h) && isNum(L) && isNum(th)) h = L * (1 - Math.cos(th * Math.PI / 180));
-    if (!isNum(th) && isNum(h) && isNum(L)) {
-      if (h > 2 * L) { setOut('bpOut', `h_max = ${fmt(h)} m > 2L = ${fmt(2 * L)} m — swings over the top!`, 'err'); return; }
-      th = Math.acos(Math.max(-1, Math.min(1, 1 - h / L))) * 180 / Math.PI;
+  // A string (not a rod): θ_max, h_max and v_after are tied together, and every typed value must agree (1 %)
+  const near = (a, b) => Math.abs(a - b) <= 0.01 * Math.max(Math.abs(a), Math.abs(b)) + 1e-12;
+  const clash = msg => setOut('bpOut', `${msg}. These inputs contradict each other: clear one of them.`, 'err');
+  const rad = Math.PI / 180;
+  if (isNum(th) && th > 90) { setOut('bpOut', 'A bob on a string cannot come to rest above the horizontal (θ_max > 90°): the string goes slack first. Clear θ_max.', 'err'); return; }
+  const typedH = isNum(h), typedTh = isNum(th);
+  if (typedTh) {
+    const lift = 1 - Math.cos(th * rad);
+    if (isNum(L)) {
+      if (typedH && !near(h, L * lift)) { clash(`θ_max = ${fmt(th)}° with L = ${fmt(L)} m gives h_max = ${fmt(L * lift)} m, but h_max = ${fmt(h)} m is typed`); return; }
+      if (!typedH) h = L * lift;
+    } else if (typedH) {
+      if (lift > 1e-12) L = h / lift;
+      else if (h > 0) { clash('θ_max = 0° means h_max = 0'); return; }
     }
-    if (!isNum(L) && isNum(h) && isNum(th) && th > 0) {
-      const denom = 1 - Math.cos(th * Math.PI / 180);
-      if (denom > 1e-12) L = h / denom;
+  }
+
+  // v_after: typed, else from momentum conservation, else from the height
+  let vaFrom = isNum(va) ? 'v_after' : '';
+  if (!vaFrom && [m, M, vb].every(isNum)) { va = (m / (m + M)) * vb; vaFrom = 'm, M, v_b'; }
+  if (!vaFrom && isNum(h)) {
+    if (isNum(L) && h > L * (1 + 1e-9)) {
+      setOut('bpOut', `h_max = ${fmt(h)} m is above the pivot height (L = ${fmt(L)} m): the string goes slack there, so v_after does not follow from h_max. Enter v_after or v_b and clear h_max.`, 'err');
+      return;
     }
-    if (!isNum(va) && isNum(h)) va = Math.sqrt(2 * g * h);
-    if (!isNum(h) && isNum(va)) h = (va * va) / (2 * g);
-    if (!isNum(vb) && isNum(m) && isNum(M) && isNum(va)) vb = ((m + M) / m) * va;
-    if (!isNum(va) && isNum(m) && isNum(M) && isNum(vb)) va = (m / (m + M)) * vb;
-    if (!isNum(m) && isNum(M) && isNum(vb) && isNum(va)) {
-      if (vb <= va) { setOut('bpOut', 'Need v_b > v_after to solve for bullet mass m.', 'err'); return; }
-      m = (M * va) / (vb - va);
-    }
-    if (!isNum(M) && isNum(m) && isNum(vb) && isNum(va)) {
+    va = Math.sqrt(2 * g * h);
+  }
+  if (isNum(va)) {
+    if (isNum(vb) && va > 0 && vb <= va) { setOut('bpOut', `v_b = ${fmt(vb)} m/s must be larger than v_after = ${fmt(va)} m/s (the block is at rest before the hit).`, 'err'); return; }
+    if ([m, M, vb].every(isNum) && !near(va, (m / (m + M)) * vb)) { clash(`m, M and v_b give v_after = ${fmt((m / (m + M)) * vb)} m/s, but v_after = ${fmt(va)} m/s is typed`); return; }
+    if (!isNum(vb) && isNum(m) && isNum(M)) vb = ((m + M) / m) * va;
+    if (!isNum(m) && isNum(M) && isNum(vb) && vb > va) m = (M * va) / (vb - va);
+    if (!isNum(M) && isNum(m) && isNum(vb)) {
       if (va <= 0) { setOut('bpOut', 'Need v_after > 0 to solve for block mass M.', 'err'); return; }
       M = m * (vb / va - 1);
     }
   }
-  if (![m, M, vb, va, h].every(isNum)) {
+  if (![m, M, vb, va].every(isNum)) {
     setOut('bpOut', 'Insufficient inputs — provide enough knowns among (m, M, v_b, v_after, h_max, θ_max, L).', 'err');
     return;
   }
+
+  // What the bob does after the hit
+  const over = isNum(L) && va * va >= 5 * g * L;
+  const slack = isNum(L) && !over && va * va > 2 * g * L * (1 + 1e-9);
+  let top = va * va / (2 * g), cosS = 0, hS = 0;
+  if (over) top = 2 * L;
+  else if (slack) {
+    cosS = -(va * va - 2 * g * L) / (3 * g * L);   // T = 0
+    hS = L * (1 - cosS);
+    top = hS - L * cosS * (1 - cosS * cosS) / 2;   // apex of the projectile, launch speed² = −gL·cosθ
+  }
+  const thTop = isNum(L) && !over && !slack ? Math.acos(Math.max(-1, 1 - top / L)) / rad : NaN;
+  const motion = over ? 'the bob goes over the top' : slack ? `the string goes slack at ${fmt(Math.acos(cosS) / rad, 4)}°` : '';
+  if (typedTh && motion) { clash(`With ${vaFrom || 'these values'}, v_after = ${fmt(va)} m/s: ${motion}, so there is no θ_max, but θ_max = ${fmt(th)}° is typed`); return; }
+  if (typedTh && isNum(thTop) && !near(th, thTop)) { clash(`${vaFrom} gives θ_max = ${fmt(thTop, 4)}°, but θ_max = ${fmt(th, 4)}° is typed`); return; }
+  if (typedH && !near(h, top)) { clash(`${vaFrom} gives v_after = ${fmt(va)} m/s and h_max = ${fmt(top * 100, 4)} cm, but h_max = ${fmt(h * 100, 4)} cm is typed`); return; }
+  if (!isNum(h) || motion) h = top;
+  if (!typedTh) th = thTop;
+
   const Ki = 0.5 * m * vb * vb, Ka = 0.5 * (m + M) * va * va;
   const lossPct = Ki > 0 ? ((Ki - Ka) / Ki) * 100 : 0;
   const rows = [
     ['Bullet Speed $v_b$', `${fmt(vb, 5)} m/s`, true],
     ['Combined Speed $v_{\\text{after}}$', `${fmt(va, 5)} m/s`, true],
-    ['Max Height $h_{\\max}$', `${fmt(h, 5)} m (${fmt(h * 100, 4)} cm)`, true],
+    [slack ? 'Max Height $h_{\\max}$ (projectile apex)' : 'Max Height $h_{\\max}$', `${fmt(h, 5)} m (${fmt(h * 100, 4)} cm)`, true],
     ['Masses ($m_{\\text{bullet}}, M_{\\text{block}}$)', `m = ${fmt(m, 5)} kg | M = ${fmt(M, 5)} kg`],
     ['KE Lost in Impact', `${fmt(Ki - Ka, 4)} J (${fmt(lossPct, 3)}% lost; Ki=${fmt(Ki, 4)} → Kf=${fmt(Ka, 4)} J)`]
   ];
   if (isNum(th)) rows.push(['Max Swing Angle $\\theta_{\\max}$', `${fmt(th, 4)}°`]);
-  if (isNum(L)) {
-    rows.push(['Tension Right After Impact', `${fmt((m + M) * (g + va * va / L), 5)} N`]);
-    if (h > 2 * L) rows.push(['Warning', '$h_{\\max} \\gt 2L$ — pendulum swings over the top!']);
+  if (slack) {
+    rows.push(['⚠ String Goes Slack ($T = 0$)', `θ = ${fmt(Math.acos(cosS) / rad, 4)}° at height ${fmt(hS, 4)} m, speed ${fmt(Math.sqrt(-g * L * cosS), 4)} m/s; then it flies as a projectile (no θ_max)`, true]);
   }
-  setOut('bpOut', resGrid(rows), 'ok');
+  if (over) rows.push(['⚠ Over the Top', '$v_{\\text{after}}^2 \\ge 5gL$: the bob completes the full circle (no $\\theta_{\\max}$)', true]);
+  if (isNum(L)) rows.push(['Tension Right After Impact', `${fmt((m + M) * (g + va * va / L), 5)} N`]);
+  setOut('bpOut', resGrid(rows), slack || over ? 'warn' : 'ok');
 }
 function presetBallistic() {
   $('bpM').value = '0.01'; $('bpMB').value = '2'; $('bpVb').value = '';
@@ -394,12 +476,22 @@ function presetBallistic() {
   calcBallisticPend();
 }
 
+// "vx, vy", "vx vy" or "vx; vy". A comma counts as a decimal comma only when a space or ; separates the two.
+function parseVec2(text) {
+  const s = text.trim();
+  let parts = s.includes(';') ? s.split(';') : s.split(/\s*,\s+|\s+,\s*|\s+/);
+  if (parts.length === 1) {
+    if (/^[+-]?\d+,\d+$/.test(s)) return null;   // "2,5": one number or two?
+    parts = s.split(',');
+  }
+  const v = parts.map(p => p.trim() === '' ? NaN : Number(p.trim().replace(/^([+-]?\d*),(\d+)$/, '$1.$2')));
+  return v.length === 2 && v.every(isNum) ? v : null;
+}
 function calcImpulse2D() {
   const m = num('impM'), dt = num('impDt');
-  const v1 = $('impV1').value.trim().split(/[\s,;]+/).filter(Boolean).map(Number);
-  const v2 = $('impV2').value.trim().split(/[\s,;]+/).filter(Boolean).map(Number);
-  if (!isNum(m) || m <= 0 || !isNum(dt) || dt <= 0 || v1.length < 2 || v2.length < 2 || !v1.every(isNum) || !v2.every(isNum)) {
-    setOut('impOut', 'Enter positive m, Δt and 2D vectors (vx, vy) for v₁ and v₂.', 'err');
+  const v1 = parseVec2($('impV1').value), v2 = parseVec2($('impV2').value);
+  if (!isNum(m) || m <= 0 || !isNum(dt) || dt <= 0 || !v1 || !v2) {
+    setOut('impOut', 'Enter positive m, Δt and 2D vectors (vx, vy) for v₁ and v₂: exactly two numbers each, e.g. -40, 0 — with decimal commas separate them by a space or semicolon: 2,5; 0.', 'err');
     return;
   }
   const jx = m * (v2[0] - v1[0]), jy = m * (v2[1] - v1[1]);
@@ -434,6 +526,67 @@ function calcWorkPower() {
   setOut('wpOut', resGrid(items), 'ok');
 }
 
+// A point in [a, b] where |f| grows without bound (a pole), or null
+function findPole(f, a, b) {
+  const n = 2000, w = b - a;
+  const mag = t => { const v = Math.abs(f(t)); return Number.isNaN(v) ? -1 : v; };
+  const at = i => i === n ? b : a + w * i / n;
+  const ys = Array.from({ length: n + 1 }, (_, i) => mag(at(i)));
+  const sorted = ys.filter(v => v >= 0 && v < Infinity).sort((p, q) => p - q);
+  const median = sorted[sorted.length >> 1] || 0;
+  for (let i = 0; i <= n; i++) {
+    if (ys[i] === Infinity) return at(i);
+    const l = i > 0 ? ys[i - 1] : -1, r = i < n ? ys[i + 1] : -1;
+    if (!(ys[i] > 2 * median && ys[i] >= l && ys[i] >= r && (ys[i] > l || ys[i] > r))) continue;
+    let lo = at(Math.max(0, i - 1)), hi = at(Math.min(n, i + 1));
+    for (let k = 0; k < 70; k++) { const p = lo + (hi - lo) / 3, q = hi - (hi - lo) / 3; if (mag(p) > mag(q)) hi = q; else lo = p; }
+    const c = (lo + hi) / 2;
+    const beside = d => Math.max(mag(Math.max(a, c - d)), mag(Math.min(b, c + d)));
+    if (mag(c) === Infinity || beside(1e-10 * w) > 5 * beside(1e-6 * w)) return Math.abs(c) < 1e-9 * w ? 0 : c;
+  }
+  return null;
+}
+// Minima and maxima at a corner (like |x − 1|): U′ jumps there instead of passing through 0
+function cornerExtrema(f, a, b) {
+  const n = 2000, w = b - a, roots = [];
+  const ys = Array.from({ length: n + 1 }, (_, i) => f(a + w * i / n));
+  for (let i = 1; i < n; i++) {
+    const sign = ys[i] < ys[i - 1] && ys[i] <= ys[i + 1] ? 1 : ys[i] > ys[i - 1] && ys[i] >= ys[i + 1] ? -1 : 0;
+    if (!sign) continue;
+    let lo = a + w * (i - 1) / n, hi = a + w * (i + 1) / n;
+    for (let k = 0; k < 70; k++) { const p = lo + (hi - lo) / 3, q = hi - (hi - lo) / 3; if (sign * f(p) < sign * f(q)) hi = q; else lo = p; }
+    const c = (lo + hi) / 2, u = f(c);
+    const slopes = s => [sign * (u - f(c - s)) / s, sign * (f(c + s) - u) / s];
+    const [l1, r1] = slopes(1e-5 * w), [l2, r2] = slopes(1e-7 * w);
+    // a smooth extremum's one-sided slopes shrink with the step, a pole's grow; a corner's stay put
+    if (l1 < 0 && r1 > 0 && Math.abs(l2 - l1) < 0.1 * -l1 && Math.abs(r2 - r1) < 0.1 * r1) roots.push(Math.abs(c) < 1e-9 * w ? 0 : c);
+  }
+  return roots;
+}
+// U' and U'' at x: central differences with one Richardson step; values within round-off are 0
+function potDiffs(f, x, width) {
+  const h = Math.max(1e-4 * width, 1e-7 * Math.abs(x)), f0 = f(x);
+  let mag = Math.abs(f0);
+  const step = s => {
+    const p = f(x + s), m = f(x - s);
+    mag = Math.max(mag, Math.abs(p), Math.abs(m));
+    return [(p - m) / (2 * s), (p - 2 * f0 + m) / (s * s)];
+  };
+  const [a1, a2] = step(h), [b1, b2] = step(h / 2);
+  let d1 = (4 * b1 - a1) / 3, d2 = (4 * b2 - a2) / 3;
+  const noise = 16 * Number.EPSILON * mag;
+  if (Math.abs(d1) <= Math.max(noise / h, 1e-6 * Math.abs(b1 - a1))) d1 = 0;
+  if (Math.abs(d2) <= 4 * noise / (h * h) || Math.abs(d2) <= 2 * Math.abs(b2 - a2)) d2 = 0;
+  return [d1, d2];
+}
+// Stability of an equilibrium: by curvature, or by the values beside it when U'' = 0
+function potStability(f, x, width) {
+  const [, d2] = potDiffs(f, x, width);
+  if (d2) return d2 > 0 ? 'stable' : 'unstable';
+  const s = 1e-3 * width, u = f(x), l = f(x - s) - u, r = f(x + s) - u;
+  return l > 0 && r > 0 ? 'stable, flat minimum with U″ = 0' : l < 0 && r < 0 ? 'unstable, flat maximum with U″ = 0'
+    : l * r < 0 ? 'neither stable nor unstable: flat inflection, U″ = 0' : 'neutral';
+}
 function calcGenPotWork() {
   const mode = $('pwMode').value;
   const expr = $('pwExpr').value.trim();
@@ -454,41 +607,23 @@ function calcGenPotWork() {
     if (isNum(yi) && Math.abs(yi) < 1e12) pts.push([xi, yi]);
   }
 
+  const pole = findPole(f, x1, x2);
   if (mode === 'U') {
-    const h = Math.max(Math.abs(xq) * 1e-5, 1e-6);
     const Uq = f(xq);
-    const dU = (f(xq + h) - f(xq - h)) / (2 * h);
-    const d2U = (f(xq + h) - 2 * Uq + f(xq - h)) / (h * h);
-    const Fq = -dU;
-    // Find equilibria dU/dx = 0 via sign change + bisection
-    const eqs = [];
-    const Ns = 200, dx = (x2 - x1) / Ns;
-    const deriv = x => { const hh = Math.max(Math.abs(x) * 1e-5, 1e-6); return (f(x + hh) - f(x - hh)) / (2 * hh); };
-    let prevX = x1, prevD = deriv(x1);
-    for (let i = 1; i <= Ns; i++) {
-      const cx = x1 + i * dx, cd = deriv(cx);
-      if (isNum(prevD) && isNum(cd) && prevD * cd <= 0) {
-        let lo = prevX, hi = cx, dlo = prevD;
-        for (let k = 0; k < 25; k++) {
-          const mid = 0.5 * (lo + hi), dm = deriv(mid);
-          if (dlo * dm <= 0) hi = mid; else { lo = mid; dlo = dm; }
-        }
-        const xr = 0.5 * (lo + hi);
-        if (!eqs.length || Math.abs(xr - eqs[eqs.length - 1].x) > 1e-3) {
-          const hh = 1e-4;
-          const curv = (f(xr + hh) - 2 * f(xr) + f(xr - hh)) / (hh * hh);
-          eqs.push({ x: xr, type: curv > 1e-6 ? 'stable' : curv < -1e-6 ? 'unstable' : 'neutral' });
-        }
-      }
-      prevX = cx; prevD = cd;
-    }
-    const eqTxt = eqs.length ? eqs.map(e => `x=${fmt(e.x, 4)} (${e.type})`).join(', ') : 'None in [x₁, x₂]';
+    const [dU, d2U] = potDiffs(f, xq, x2 - x1);
+    const stationary = dfStationary(f, x1, x2);   // null: U′ = 0 on most of the interval
+    const eqs = (stationary || []).filter(x => isNum(f(x)));
+    if (stationary) cornerExtrema(f, x1, x2).forEach(c => { if (!eqs.some(x => Math.abs(x - c) < 1e-3 * (x2 - x1))) eqs.push(c); });
+    eqs.sort((p, q) => p - q);
+    const eqTxt = stationary === null ? 'U is (nearly) constant: dU/dx = 0 over the interval (neutral)'
+      : eqs.length ? eqs.map(x => `x=${fmt(x, 4)} (${potStability(f, x, x2 - x1)})`).join(', ') : 'None in [x₁, x₂]';
     setOut('pwOut', resGrid([
       [`$U(x_q = ${xq})$`, `${fmt(Uq, 5)} J`],
-      ['Force $F = -dU/dx$ at $x_q$', `${fmt(Fq, 5)} N`, true],
-      ['Stiffness $k_{\\text{eff}} = d^2U/dx^2$', `${fmt(d2U, 4)} N/m (${d2U > 0 ? 'concave up' : d2U < 0 ? 'concave down' : 'inflection'})`],
-      ['Equilibria ($dU/dx = 0$) in $[x_1, x_2]$', eqTxt, true]
-    ]), 'ok');
+      ['Force $F = -dU/dx$ at $x_q$', `${fmt(-dU, 5)} N`, true],
+      ['Stiffness $k_{\\text{eff}} = d^2U/dx^2$', `${fmt(d2U, 4)} N/m (${d2U > 0 ? 'concave up' : d2U < 0 ? 'concave down' : 'zero curvature'})`],
+      ['Equilibria ($dU/dx = 0$) in $[x_1, x_2]$', eqTxt, true],
+      ...(pole === null ? [] : [['⚠ Singularity', `U(x) is unbounded near x = ${fmt(pole, 4)}; that point is not an equilibrium.`]])
+    ]), pole === null ? 'ok' : 'warn');
     drawPlot('pwCanvas', [{ name: 'U(x) [J]', pts }], { xlabel: 'x (m)', ylabel: 'U(x) [J]' });
   } else {
     // Simpson's rule for W = ∫_{x1}^{x2} F(x) dx
@@ -496,7 +631,11 @@ function calcGenPotWork() {
     let sum = f(x1) + f(x2);
     for (let i = 1; i < Nint; i++) sum += (i % 2 === 0 ? 2 : 4) * f(x1 + i * h);
     const W = (h / 3) * sum;
-    setOut('pwOut', resGrid([
+    if (pole !== null || !isNum(W)) {
+      setOut('pwOut', pole !== null
+        ? `F(x) is unbounded near x = ${fmt(pole, 4)} inside [x₁, x₂]: the integral may diverge (1/(x − c) does), so no value of W is given. Choose limits that do not include that point.`
+        : 'F(x) is undefined somewhere in [x₁, x₂], so W cannot be computed. Change the limits.', 'err');
+    } else setOut('pwOut', resGrid([
       [`Work $W = \\int F(x)\\,dx$ on $[${x1}, ${x2}]$`, `${fmt(W, 5)} J`, true],
       ['Potential Energy Change $\\Delta U = -W$', `${fmt(-W, 5)} J`, true],
       [`Force $F(x_q = ${xq})$`, `${fmt(f(xq), 5)} N`]

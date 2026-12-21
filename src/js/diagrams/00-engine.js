@@ -61,7 +61,11 @@ function compassLabel(vx, vy) {
   ];
   let best = dirs[0];
   for (const d of dirs) if (Math.abs(deg - d[0]) < Math.abs(deg - best[0])) best = d;
-  return Math.abs(deg - best[0]) < 12 ? best[1] : `${fmt(deg, 3)}°`;
+  const off = Math.abs(deg - best[0]);
+  if (off < 0.05) return best[1];
+  // Near a compass direction: keep its word and arrow, but print the true angle
+  const exact = `${Number(deg.toFixed(1))}°`;
+  return off < 12 ? best[1].replace(/\d+°/, exact) : exact;
 }
 
 function drawGrid2D(ctx, w, h, lim, col) {

@@ -18,6 +18,10 @@ function partInertia(shape, M, r1, r2, d) {
 function addMoiPart() {
   const shape = $('moiShape').value, M = num('moiM'), r1 = num('moiR1') || 0, r2 = num('moiR2') || 0, d = num('moiD') || 0;
   if (!isNum(M)) return;
+  // The parallel-axis theorem starts from I about the CM; ML²/3 is already about the end
+  if (shape === 'rod_e' && d !== 0) {
+    setOut('moiOut', 'Part not added: Rod - End (ML²/3) is already about the end, so $Md^2$ cannot be added to it. Set $d = 0$, or choose Thin Rod - Center with $d$ = distance from the rod centre to the axis.', 'err'); return;
+  }
   const I = partInertia(shape, M, r1, r2, d);
   moiParts.push({ shape, M, r1, r2, d, I });
   renderMoi();
@@ -59,6 +63,12 @@ function calcRolling() {
   const fMin = M * g * Math.sin(rad) * (c / (1 + c));
   const muMin = Math.tan(rad) * (c / (1 + c));
   const Ktot = M * g * h, Ktrans = 0.5 * M * v * v, Krot = 0.5 * c * M * v * v;
+  const vIn = num('rollV'), Kt = 0.5 * M * vIn * vIn;
+  const atSpeed = isNum(vIn) ? [
+    [`At $v =$ ${fmt(vIn)} m/s: $K_{\\text{trans}}$ / $K_{\\text{rot}}$`, `${fmt(Kt)} J / ${fmt(c * Kt)} J`, true],
+    ['Total $K$ at that speed', `${fmt((1 + c) * Kt)} J`, true],
+    ['Height it can climb $h = \\frac{(1+c)v^2}{2g}$ (rolling without slipping)', `${fmt((1 + c) * vIn * vIn / (2 * g))} m`, true]
+  ] : [];
   setOut('rollOut', resGrid([
     ['Acceleration $a_{\\text{cm}}$', `${fmt(a)} m/s²`, true],
     ['Speed at bottom $v$', `${fmt(v)} m/s (ω = ${fmt(omega)} rad/s)`, true],
@@ -68,7 +78,7 @@ function calcRolling() {
     ['Total $K = Mgh$ at bottom', `${fmt(Ktot)} J`, true],
     ['Translational $K_{\\text{trans}} = \\frac{1}{2}Mv^2$', `${fmt(Ktrans)} J`, true],
     ['Rotational $K_{\\text{rot}} = \\frac{1}{2}I\\omega^2$', `${fmt(Krot)} J (I = ${fmt(c * M * R * R)} kg·m²)`, true]
-  ]), 'ok');
+  ].concat(atSpeed)), 'ok');
 }
 
 function calcAngCons() {
@@ -168,7 +178,7 @@ function calcFlywheel() {
   const eVol = K * sig; // J/m³ (thin rim: σ/2; solid disk approx: σ/4)
   const Etot = eSpec * m;
   const items = [
-    ['Max Rim Speed $\\sqrt{\\sigma/\\rho}$', `${fmt(vRimMax)} m/s`],
+    [shape === 'rim' ? 'Max Rim Speed $\\sqrt{\\sigma/\\rho}$' : 'Rim Speed Limit $\\sqrt{\\sigma/\\rho}$ (thin-hoop stress, conservative for a disk)', `${fmt(vRimMax)} m/s`],
     ['Burst Limit $\\omega_{\\max}$ / RPM', `${fmt(wMax)} rad/s (${fmt(rpmMax, 4)} rpm)`, true],
     ['Specific Energy $E/m = K\\sigma/\\rho$', `${fmt(eSpec / 1e3)} kJ/kg (${fmt(eSpec / 3600)} Wh/kg)`, true],
     ['Volumetric Energy $E/V = K\\sigma$', `${fmt(eVol / 1e6)} MJ/m³${shape === 'rim' ? ' (= σ/2)' : ` (thin-rim σ/2 = ${fmt(sig / 2e6)} MJ/m³)`}`, true],
@@ -181,7 +191,7 @@ function calcFlywheel() {
     const sigOp = rho * R * R * wOp * wOp;
     items.push([
       `Operating Energy @ ${fmt(rpmOp, 4)} rpm`,
-      `${Eop >= 1e9 ? fmt(Eop / 1e9, 4) + ' GJ' : fmt(Eop / 1e6, 4) + ' MJ'} (σ_rim = ${fmt(sigOp / 1e6, 4)} MPa, SF = ${sigOp > 0 ? fmt(sig / sigOp, 3) : '∞'})`,
+      `${Eop >= 1e9 ? fmt(Eop / 1e9, 4) + ' GJ' : fmt(Eop / 1e6, 4) + ' MJ'} (${shape === 'rim' ? 'σ_rim' : 'thin-hoop σ = ρω²R² (conservative)'} = ${fmt(sigOp / 1e6, 4)} MPa, SF = ${sigOp > 0 ? fmt(sig / sigOp, 3) : '∞'}${shape === 'rim' || !(sigOp > 0) ? '' : `; solid-disk centre stress (3+ν)/8·ρω²R² = ${fmt(3.3 / 8 * sigOp / 1e6, 4)} MPa at ν = 0.3, SF = ${fmt(8 * sig / (3.3 * sigOp), 3)}`})`,
       true
     ]);
   }
@@ -190,7 +200,7 @@ function calcFlywheel() {
     items.push(['Note (Carbon Fiber)', 'L13 slides cite ~1600 MPa; high-grade filament reaches ~3500 MPa.']);
   }
   if (shape === 'disk') {
-    items.push(['Note (Solid Disk)', 'Uses L13 approximation K = 0.25 (exact flat-disk burst K ≈ 0.30).']);
+    items.push(['Note (Solid Disk)', 'Uses L13 approximation K = 0.25 (conservative). A solid disk with no hole has its largest stress at the centre, (3+ν)/8·ρω²R², which gives K ≈ 0.61 (ν = 0.3); K ≈ 0.30 applies to a disk with a small central hole.']);
   }
   if (mat === 'jet') {
     items.push(['Note (JET Flywheel)', 'Real JET (775 t, 225 rpm) stores ~3.75 GJ (rim-weighted I ≈ 0.86·mR²); preset uses R = 4.5 m with selected shape.']);
@@ -218,7 +228,7 @@ function calcHangRot() {
     [mode === 'pulley' ? 'Pulley $\\omega$ after $d$' : 'Rolling body $\\omega$ after $d$', `${fmt(w)} rad/s`],
     ['Rope tension $T = m(g - a)$', `${fmt(T)} N`],
     ['Formula', mode === 'pulley' ? '$a = \\frac{mg}{m + cM}$' : '$a = \\frac{g(m - M\\sin\\theta)}{m + M(1 + c)}$ — independent of $r$'],
-    ['$\\omega$ vs distance $y$', '$\\omega = \\sqrt{2ay}/r \\propto \\sqrt{y}$ — concave-down, steep at $y = 0$ (Summer 2024 Q12 ⇒ C)']
+    ['$\\omega$ vs distance $y$', '$\\omega = \\sqrt{2ay}/r \\propto \\sqrt{y}$ — concave-down, steep at $y = 0$']
   ];
   setOut('hrOut', resGrid(rows), 'ok');
   const pts = [];
@@ -262,65 +272,122 @@ function presetSum24Q14() {
   calcWhirlStress();
 }
 
-function calcRotSuvat() {
-  let th = isNum(num('rsTh')) ? num('rsTh') * parseFloat($('rsThu').value) : NaN;
-  let w0 = isNum(num('rsW0')) ? num('rsW0') * parseFloat($('rsW0u').value) : NaN;
-  let w = isNum(num('rsW')) ? num('rsW') * parseFloat($('rsWu').value) : NaN;
-  let a = num('rsA'), t = num('rsT');
-  const I = num('rsI'), tauIn = num('rsTau'), R = num('rsR');
-  if (!isNum(a) && isNum(I) && I > 0 && isNum(tauIn)) a = tauIn / I;
+const ROT_NAME = { th: 'Δθ', w0: 'ω₀', w: 'ω', a: 'α', t: 't' };
+const ROT_UNIT = { th: 'rad', w0: 'rad/s', w: 'rad/s', a: 'rad/s²', t: 's' };
 
-  const known0 = [th, w0, w, a, t].filter(isNum).length;
-  if (known0 < 3) {
-    setOut('rsOut', 'Enter at least 3 of (Δθ, ω₀, ω, α, t) — or 2 plus (I, τ).', 'err');
-    return;
+// Constant-α motion from exactly three of (Δθ, ω₀, ω, α, t).
+// Returns every real solution (both roots of a quadratic), [] if there is none, null if the three leave it undetermined.
+function rotSolve3(k) {
+  const { th, w0, w, a, t } = k, has = x => x !== undefined;
+  const roots = sqArg => {
+    const scale = Math.abs(sqArg[0]) + Math.abs(sqArg[1]), sq = sqArg[0] + sqArg[1];
+    if (sq < -1e-9 * scale) return [];
+    const r = Math.sqrt(Math.max(0, sq));
+    return r > 1e-6 * Math.sqrt(scale) ? [r, -r] : [0];
+  };
+  if (!has(a) && !has(t)) {
+    if (th === 0 && (w0 + w === 0 || w === w0)) return null;
+    if (th === 0 || w0 + w === 0) return [];
+    const tt = 2 * th / (w0 + w);
+    return [{ th, w0, w, a: (w - w0) / tt, t: tt }];
   }
-  let wFromSq = false, w0FromSq = false;
-  for (let iter = 0; iter < 5; iter++) {
-    if (!isNum(w) && isNum(w0) && isNum(a) && isNum(t)) w = w0 + a * t;
-    if (!isNum(w0) && isNum(w) && isNum(a) && isNum(t)) w0 = w - a * t;
-    if (!isNum(a) && isNum(w) && isNum(w0) && isNum(t) && t !== 0) a = (w - w0) / t;
-    if (!isNum(t) && isNum(w) && isNum(w0) && isNum(a) && a !== 0) t = (w - w0) / a;
-    if (!isNum(th) && isNum(w0) && isNum(w) && isNum(t)) th = 0.5 * (w0 + w) * t;
-    if (!isNum(th) && isNum(w0) && isNum(a) && isNum(t)) th = w0 * t + 0.5 * a * t * t;
-    if (!isNum(a) && isNum(th) && isNum(w0) && isNum(t) && t !== 0) a = 2 * (th - w0 * t) / (t * t);
-    if (!isNum(w0) && isNum(th) && isNum(a) && isNum(t) && t !== 0) w0 = (th - 0.5 * a * t * t) / t;
-    if (!isNum(w) && isNum(th) && isNum(w0) && isNum(t) && t !== 0) w = 2 * th / t - w0;
-    if (!isNum(t) && isNum(th) && isNum(w0) && isNum(w) && (w0 + w) !== 0) t = 2 * th / (w0 + w);
-    if (!isNum(a) && isNum(w) && isNum(w0) && isNum(th) && th !== 0) a = (w * w - w0 * w0) / (2 * th);
-    if (!isNum(th) && isNum(w) && isNum(w0) && isNum(a) && a !== 0) th = (w * w - w0 * w0) / (2 * a);
-    if (!isNum(w) && isNum(w0) && isNum(a) && isNum(th)) {
-      const sq = w0 * w0 + 2 * a * th;
-      if (sq < 0) { setOut('rsOut', 'No real ω (ω₀² + 2αΔθ < 0).', 'err'); return; }
-      w = Math.sqrt(sq); wFromSq = sq > 0;
+  if (!has(w) && !has(t)) {
+    if (a === 0) {
+      if (w0 === 0) return th === 0 ? null : [];
+      return [{ th, w0, w: w0, a, t: th / w0 }];
     }
-    if (!isNum(w0) && isNum(w) && isNum(a) && isNum(th)) {
-      const sq = w * w - 2 * a * th;
-      if (sq < 0) { setOut('rsOut', 'No real ω₀ (ω² − 2αΔθ < 0).', 'err'); return; }
-      w0 = Math.sqrt(sq); w0FromSq = sq > 0;
+    return roots([w0 * w0, 2 * a * th]).map(r => ({ th, w0, w: r, a, t: (r - w0) / a }));
+  }
+  if (!has(w0) && !has(t)) {
+    if (a === 0) {
+      if (w === 0) return th === 0 ? null : [];
+      return [{ th, w0: w, w, a, t: th / w }];
     }
-    if (!isNum(t) && isNum(w0) && isNum(a) && isNum(th) && a !== 0) {
-      const disc = w0 * w0 + 2 * a * th;
-      if (disc < 0) { setOut('rsOut', 'No real time t (ω₀² + 2αΔθ < 0).', 'err'); return; }
-      const ts = [(-w0 + Math.sqrt(disc)) / a, (-w0 - Math.sqrt(disc)) / a].filter(v => v >= 0);
-      if (ts.length) t = Math.min(...ts);
+    return roots([w * w, -2 * a * th]).map(r => ({ th, w0: r, w, a, t: (w - r) / a }));
+  }
+  if (!has(th) && !has(t)) {
+    if (a === 0) return w === w0 ? null : [];
+    const tt = (w - w0) / a;
+    return [{ th: 0.5 * (w0 + w) * tt, w0, w, a, t: tt }];
+  }
+  // t is known from here on
+  if (!has(th)) {
+    if (!has(a)) {
+      if (t === 0) return w === w0 ? null : [];
+      return [{ th: 0.5 * (w0 + w) * t, w0, w, a: (w - w0) / t, t }];
+    }
+    const s0 = has(w0) ? w0 : w - a * t;
+    return [{ th: s0 * t + 0.5 * a * t * t, w0: s0, w: has(w) ? w : s0 + a * t, a, t }];
+  }
+  if (t === 0) return th === 0 ? null : [];
+  if (!has(a)) {
+    const s0 = has(w0) ? w0 : 2 * th / t - w, s1 = has(w) ? w : 2 * th / t - w0;
+    return [{ th, w0: s0, w: s1, a: (s1 - s0) / t, t }];
+  }
+  const s0 = th / t - 0.5 * a * t;
+  return [{ th, w0: s0, w: s0 + a * t, a, t }];
+}
+
+function calcRotSuvat() {
+  const err = msg => setOut('rsOut', msg, 'err');
+  const scaled = (id, unitId) => isNum(num(id)) ? num(id) * parseFloat($(unitId).value) : NaN;
+  const given = { w0: scaled('rsW0', 'rsW0u'), w: scaled('rsW', 'rsWu'), t: num('rsT'), th: scaled('rsTh', 'rsThu'), a: num('rsA') };
+  const I = num('rsI'), tauIn = num('rsTau'), R = num('rsR');
+  if (isNum(I) && I <= 0) return err('Inertia I must be > 0 (or leave it blank).');
+  if (isNum(R) && R <= 0) return err('Radius R must be > 0 (or leave it blank).');
+  if (isNum(given.t) && given.t < 0) return err('Time t cannot be negative.');
+  let aName = 'α';
+  if (isNum(tauIn)) {
+    if (!isNum(I)) return err('τ needs the inertia I (α = τ/I). Enter I or clear τ.');
+    const aTau = tauIn / I;
+    if (!isNum(given.a)) { given.a = aTau; aName = 'α = τ/I'; }
+    else if (Math.abs(given.a - aTau) > 0.01 * Math.max(Math.abs(given.a), Math.abs(aTau))) {
+      return err(`Conflicting values: α = ${fmt(given.a)} rad/s² but τ/I = ${fmt(aTau)} rad/s². Clear α, τ or I.`);
     }
   }
-  const w0Txt = w0FromSq ? `±${fmt(Math.abs(w0), 4)}` : fmt(w0, 4);
-  const wTxt = wFromSq ? `±${fmt(Math.abs(w), 4)}` : fmt(w, 4);
+  const keys = Object.keys(given).filter(key => isNum(given[key]));
+  if (keys.length < 3) return err('Enter at least 3 of (Δθ, ω₀, ω, α, t) — or 2 plus (I, τ).');
+  const name = key => key === 'a' ? aName : ROT_NAME[key];
+
+  // Solve from the first three given values that fix the motion, then hold every other typed value against it
+  let base, cands = [], sawNegT = false, sawNoReal = false;
+  for (let i = 0; i < keys.length && !base; i++) for (let j = i + 1; j < keys.length && !base; j++) for (let k = j + 1; k < keys.length && !base; k++) {
+    const trio = [keys[i], keys[j], keys[k]];
+    const sols = rotSolve3(Object.fromEntries(trio.map(key => [key, given[key]])));
+    if (!sols) continue;
+    if (!sols.length) { sawNoReal = true; continue; }
+    const ok = sols.filter(s => s.t >= -1e-9);
+    if (!ok.length) { sawNegT = true; continue; }
+    base = trio; cands = sols;
+  }
+  if (!base) {
+    const what = keys.map(name).join(', ');
+    if (sawNegT) return err(`Only a negative time satisfies ${what}: this motion never happens after the start. Check the signs of ω₀, ω, α and Δθ.`);
+    if (sawNoReal) return err(`No constant-α motion satisfies ${what} (no real solution). Check the signs, or clear one of them.`);
+    return err(`${what} do not determine the motion. Enter a different third quantity.`);
+  }
+  const extras = keys.filter(key => !base.includes(key));
+  const mismatch = s => extras.find(key => {
+    const speed = Math.max(Math.abs(s.w0), Math.abs(s.w), Math.abs(s.a * s.t));
+    const nat = { w0: speed, w: speed, a: s.t ? speed / s.t : Math.abs(s.a), t: Math.abs(s.t), th: Math.max(Math.abs(s.w0 * s.t), Math.abs(0.5 * s.a * s.t * s.t)) }[key];
+    return Math.abs(given[key] - s[key]) > 0.01 * (given[key] !== 0 ? Math.abs(given[key]) : nat) + 1e-9 * nat;
+  });
+  const physical = cands.filter(s => s.t >= -1e-9).sort((p, q) => (p.t <= 1e-9) - (q.t <= 1e-9) || p.t - q.t);
+  const fits = physical.filter(s => !mismatch(s));
+  if (!fits.length) {
+    const key = mismatch(physical[0]);
+    return err(`Conflicting values: ${name(key)} = ${fmt(given[key])} ${ROT_UNIT[key]}, but ${base.map(name).join(', ')} give ${ROT_NAME[key]} = ${fmt(physical[0][key])} ${ROT_UNIT[key]}. Clear ${key === 'a' && aName !== 'α' ? 'τ' : ROT_NAME[key]} or one of ${base.map(key => key === 'a' && aName !== 'α' ? 'τ' : ROT_NAME[key]).join(', ')}.`);
+  }
+  const { th, w0, w, a, t } = { ...fits[0], ...Object.fromEntries(keys.map(key => [key, given[key]])) };
+
   const items = [
     ['Angle $\\Delta\\theta$', `${fmt(th, 5)} rad (${fmt(th / (2 * Math.PI), 4)} rev = ${fmt(th * 180 / Math.PI, 4)}°)`, !isNum(num('rsTh'))],
-    ['Initial $\\omega_0$ / Final $\\omega$', `${w0Txt} → ${wTxt} rad/s (${fmt(w * 60 / (2 * Math.PI), 4)} rpm)`, !isNum(num('rsW0')) || !isNum(num('rsW'))],
+    ['Initial $\\omega_0$ / Final $\\omega$', `${fmt(w0, 4)} → ${fmt(w, 4)} rad/s (${fmt(w * 60 / (2 * Math.PI), 4)} rpm)`, !isNum(num('rsW0')) || !isNum(num('rsW'))],
     ['Angular Accel $\\alpha$ / Time $t$', `α = ${fmt(a, 5)} rad/s² | t = ${fmt(t, 5)} s`, !isNum(num('rsA')) || !isNum(num('rsT'))]
   ];
-  if (wFromSq) {
-    const tAlt = a !== 0 ? (-w - w0) / a : NaN;
-    items.push(['±√ Branch ($\\omega^2 = \\omega_0^2 + 2\\alpha\\Delta\\theta$)', `ω = +${fmt(w, 4)} (t = ${fmt(t, 4)} s) or −${fmt(w, 4)} rad/s${isNum(tAlt) ? ` (t = ${fmt(tAlt, 4)} s)` : ''}`]);
-  } else if (w0FromSq) {
-    const tAlt = a !== 0 ? (w + w0) / a : NaN;
-    items.push(['±√ Branch ($\\omega_0^2 = \\omega^2 - 2\\alpha\\Delta\\theta$)', `ω₀ = +${fmt(w0, 4)} (t = ${fmt(t, 4)} s) or −${fmt(w0, 4)} rad/s${isNum(tAlt) ? ` (t = ${fmt(tAlt, 4)} s)` : ''}`]);
-  }
-  if (isNum(I) && I > 0) {
+  const others = cands.filter(s => s !== fits[0] && !mismatch(s));
+  others.forEach(s => items.push(['Other root of the quadratic', `ω₀ = ${fmt(s.w0, 4)}, ω = ${fmt(s.w, 4)} rad/s, t = ${fmt(s.t, 4)} s${s.t < 0 ? ' (negative time: rejected)' : ' (also possible)'}`]));
+  if (isNum(I)) {
     const tau = I * a;
     const W = tau * th;
     const K0 = 0.5 * I * w0 * w0, Kf = 0.5 * I * w * w;
@@ -328,7 +395,7 @@ function calcRotSuvat() {
     items.push(['Rotational Work $W = \\tau\\Delta\\theta = \\Delta K_{\\text{rot}}$', `${fmt(W, 5)} J (K: ${fmt(K0, 4)} → ${fmt(Kf, 4)} J)`, true]);
     items.push(['Power $P_{\\text{avg}}$ / $P_{\\text{final}} = \\tau\\omega$', `${t > 0 ? fmt(W / t, 4) + ' W' : '—'} | P_f = ${fmt(tau * w, 4)} W`]);
   }
-  if (isNum(R) && R > 0) {
+  if (isNum(R)) {
     items.push(['Linear Rim $(s, v_f, a_t)$', `s=${fmt(R * th, 4)} m | v=${fmt(R * w, 4)} m/s | a_t=${fmt(R * a, 4)} m/s²`]);
   }
   setOut('rsOut', resGrid(items), 'ok');
@@ -340,13 +407,15 @@ function calcCom3D() {
   const pts = [];
   for (const l of lines) {
     const p = l.split(/[\s,;]+/).filter(Boolean).map(Number);
-    if (p.length >= 3 && p.every(isNum) && p[0] > 0) {
-      const m = p[0], x = p[1], y = p[2], z = p.length >= 4 ? p[3] : 0;
-      M += m; sx += m * x; sy += m * y; sz += m * z;
-      pts.push({ m, x, y, z });
+    if (p.length < 3 || p.length > 4 || !p.every(isNum)) {
+      setOut('comOut', `Cannot read line ${pts.length + 1}: "${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}". Write m, x, y[, z] with decimal points.`, 'err'); return;
     }
+    const m = p[0], x = p[1], y = p[2], z = p.length >= 4 ? p[3] : 0;
+    M += m; sx += m * x; sy += m * y; sz += m * z;
+    pts.push({ m, x, y, z });
   }
-  if (!pts.length) { setOut('comOut', 'Enter at least 1 mass: m, x, y[, z] with m > 0.', 'err'); return; }
+  if (!pts.length) { setOut('comOut', 'Enter at least 1 mass: m, x, y[, z].', 'err'); return; }
+  if (!(M > 1e-12 * pts.reduce((s, pt) => s + Math.abs(pt.m), 0))) { setOut('comOut', 'Total mass must be > 0 (holes are negative masses and must weigh less than the body).', 'err'); return; }
   const cx = sx / M, cy = sy / M, cz = sz / M;
   let Iz0 = 0, IzCm = 0;
   for (const pt of pts) {
@@ -356,15 +425,28 @@ function calcCom3D() {
   setOut('comOut', resGrid([
     ['Total Mass $M$', `${fmt(M, 5)} kg`],
     ['Center of Mass $(x_{\\text{CM}}, y_{\\text{CM}}, z_{\\text{CM}})$', `(${fmt(cx, 5)}, ${fmt(cy, 5)}, ${fmt(cz, 5)}) m`, true],
-    ['$I_z$ (about origin / about CM)', `${fmt(Iz0, 5)} / ${fmt(IzCm, 5)} kg·m²`]
+    pts.some(pt => pt.m < 0)
+      ? ['$I_z$', 'not given: with holes each part also needs its own $I_{\\text{cm}}$ — use the Composite Moment of Inertia builder']
+      : ['$I_z$ (about origin / about CM)', `${fmt(Iz0, 5)} / ${fmt(IzCm, 5)} kg·m²`]
   ]), 'ok');
 }
 
 function calcRotColl() {
-  const m = num('rcM'), v = num('rcV'), R = num('rcR'), I = num('rcI'), w0 = num('rcW0') || 0;
-  const Mtot = $('rcMtot') ? num('rcMtot') : NaN;
-  const dcm = $('rcDcm') ? num('rcDcm') : NaN;
+  const m = num('rcM'), R = num('rcR'), w0 = num('rcW0') || 0;
+  let v = num('rcV'), I = num('rcI');
+  let Mtot = $('rcMtot') ? num('rcMtot') : NaN;
+  let dcm = $('rcDcm') ? num('rcDcm') : NaN;
+  const dM = num('rcDiskM'), dR = num('rcDiskR'), disk = dM > 0 && dR > 0;
+  if (disk) I = 0.5 * dM * dR * dR;
+  const wfIn = num('rcWf'), solveV = !isNum(v) && isNum(wfIn);
+  if (solveV) {
+    if (!(m > 0 && I > 0 && isNum(R) && R !== 0)) { setOut('rcOut', 'To solve v enter m > 0, a non-zero lever arm and I_body.', 'err'); return; }
+    v = (wfIn * (I + m * R * R) - I * w0) / (m * R);
+  }
   if (![m, v, R, I].every(isNum) || m < 0 || I <= 0) { setOut('rcOut', 'Enter non-negative m and positive I_body.', 'err'); return; }
+  // A particle stuck on the rim of a disk on a central axle is the only mass that rises
+  const rimSwing = disk && m > 0 && Math.abs(R - dR) < 1e-9 * dR && !isNum(Mtot) && !isNum(dcm);
+  if (rimSwing) { Mtot = m; dcm = R; }
   const Li = m * v * R + I * w0;
   const If = I + m * R * R;
   const wf = Li / If;
@@ -377,6 +459,10 @@ function calcRotColl() {
     ['Final Angular Speed $\\omega_f$', `${fmt(wf, 5)} rad/s`, true],
     ['Kinetic Energy $K_i \\to K_f$', `${fmt(Ki, 4)} → ${fmt(Kf, 4)} J (${fmt(lossPct, 3)}% lost)`, true]
   ];
+  if (disk) items.unshift(['Disk $I_{\\text{body}} = \\frac{1}{2}MR^2$ (replaces the $I$ field)', `${fmt(I, 5)} kg·m²`]);
+  if (solveV) items.unshift(['Particle speed $v = \\frac{\\omega_f (I + mR_\\perp^2) - I\\omega_0}{mR_\\perp}$', `${fmt(v, 5)} m/s`, true]);
+  else if (isNum(wfIn)) items.push(['Note', 'Final $\\omega_f$ input ignored (blank $v$ to solve for it)']);
+  if (rimSwing) items.push(['Swing assumption', 'vertical disk on a central axle, particle sticks at the lowest point of the rim']);
   if (isNum(Mtot) && Mtot > 0) {
     const dh = Kf / (Mtot * PHYS.g);
     items.push(['Post-Collision Swing $\\Delta h_{\\text{cm}}$', `${fmt(dh, 5)} m (${fmt(dh * 100, 4)} cm)`, true]);
@@ -413,6 +499,7 @@ function calcStaticEq() {
     if (mL < 0 || xL < 0 || xL > L) { setOut('eqOut', 'Enter load mass m_load ≥ 0 at 0 ≤ x_load ≤ L.', 'err'); return; }
     if (bDeg <= -90 || bDeg >= 90) { setOut('eqOut', 'Beam angle β must be strictly between −90° and 90°.', 'err'); return; }
     if (mb === 0 && mL === 0) { setOut('eqOut', 'Enter a positive beam mass and/or load mass.', 'err'); return; }
+    if (thDeg - bDeg >= 90) { setOut('eqOut', 'Impossible geometry: with θ − β ≥ 90° the cable runs vertically or away from the wall and never reaches it. Use θ − β below 90°.', 'err'); return; }
     const th = thDeg * Math.PI / 180, b = bDeg * Math.PI / 180;
     const tauBeam = mb * g * (L / 2) * Math.cos(b), tauLoad = mL * g * xL * Math.cos(b);
     const T = (tauBeam + tauLoad) / (d * Math.sin(th));
@@ -533,9 +620,11 @@ function calcSpool() {
   const N = M * PHYS.g - F * sinT;
   const muMin = N > 0 ? Math.abs(fs) / N : NaN;
 
+  // The pull points right for cos θ > 0 and left for cos θ < 0; straight up or down it has no horizontal side
+  const rel = Math.abs(cosT) < 1e-12 ? '' : (aCm > 0) === (cosT > 0) ? 'toward pull, ' : 'away from pull, ';
   const dir = Math.abs(aCm) < 1e-12 ? 'NO ROLLING (pure static equilibrium at θ_crit!)'
-    : aCm > 0 ? 'Rolls RIGHT (toward pull, CW)'
-    : 'Rolls LEFT (away from pull / unwinding, CCW)';
+    : aCm > 0 ? `Rolls RIGHT (${rel}CW)`
+    : `Rolls LEFT (${rel}CCW)`;
   const items = [
     ['Roll Direction & State', dir, true],
     ['Linear Accel $a_{\\text{cm}}$ ($+$ right)', `${fmt(aCm, 5)} m/s²`, true],

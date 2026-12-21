@@ -26,6 +26,7 @@ Each suite reports n, top-1/3/5, MRR, and 95% Wilson intervals on top-1 and top-
 
 - `extract_cards.py` builds the router's card documents from `dist/DTU_10060_Physics_Exam_Toolkit.html` with the same logic as `QRUI.build()`, so new cards are picked up on the next build. `--out-ids` lists every `.out-box[id]` inside a card instead. Content that page scripts add at runtime (filled-in `<select>` options, result grids) is not in the built HTML, so `ucOut` and `moiOut` have a slightly shorter `ui` field than in the browser. Ranking on dev data is identical either way.
 - `router.test.js` covers profile/metadata coverage, a regression floor against `baseline.dev.json`, and behaviour that once failed (grouped under `target:`): single-line answer options, linear-time analysis of 5,000-char pastes, Danish stemming and compounds, English stemming, and short-query routing. Set `ROUTER_CARDS=<file>` to test against saved card docs, such as a browser export of `QRUI.targets()`.
+- `adversarial.test.js` holds questions and inputs that once gave a wrong number without a warning; `hub-values.test.js` runs the Exam Hub buttons with the real solvers and compares the shown number with the official answer.
 - `baseline.dev.json` holds the dev metrics the regression floor compares against: top-3 may drop at most 2 points and MRR at most 0.02 per suite. After a deliberate improvement, refresh it with `node tests/router/eval.js --json tests/router/baseline.dev.json` and commit it with the change.
 
 ## Dev and test data

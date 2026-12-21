@@ -19,7 +19,15 @@ function getActiveExamArray() {
 }
 
 // "Open in Calculator": open the card that owns outId, fill in the question's numbers, run it.
+// A question that states its own g sets the global selector; the next question gives the user's choice back
+let examPrevG = null;
 function loadCard(outId, values = {}, calc) {
+  const G = $('globalG');
+  if ('globalG' in values) examPrevG = examPrevG || { old: G.value, set: values.globalG };
+  else if (examPrevG) {
+    if (G.value === examPrevG.set) { G.value = examPrevG.old; G.dispatchEvent(new Event('change')); }
+    examPrevG = null;
+  }
   const out = $(outId);
   const pane = out.closest('.diag-pane');
   if (pane) openDiagram(pane.id);

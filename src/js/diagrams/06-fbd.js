@@ -98,7 +98,7 @@ function drawDgFbd() {
   const head = on.map(id => key[id] || dirName(id)).join(', ');
   const listHtml = on.map(id => `<li><strong>${tag(id)}:</strong> ${included[id]}</li>`).join('');
   const ballHtml = !ball ? '' : `<div class="callout" style="margin:8px 0 0;padding:7px 10px;font-size:12.5px">${rough
-    ? '<strong>While it still slides:</strong> $a \\lt 0$ (friction opposes the motion) • angular acceleration $\\alpha$ is clockwise, the rolling sense (positive in the June 2025 figure) • friction is <strong>kinetic</strong> • $v = r\\omega$ does <strong>not</strong> hold until slipping stops.<br>June 2025 Q13 statements (not force arrows): <strong>B, C, F, I</strong>.'
+    ? '<strong>While it still slides:</strong> $a \\lt 0$ (friction opposes the motion) • angular acceleration $\\alpha$ is clockwise, the rolling sense • friction is <strong>kinetic</strong> • $v = r\\omega$ does <strong>not</strong> hold until slipping stops.<br>June 2025 Q13 statements (not force arrows): <strong>B, C, F, I</strong>.'
     : 'Smooth floor: no friction, so $a = 0$, $\\alpha = 0$ and the ball keeps sliding without spin.'}</div>`;
   setOut('dgFbdOut', `<div class="callout ok" style="margin:0 0 8px;padding:7px 10px"><strong>Include Forces:</strong> <span style="font-family:var(--mono);font-size:14px">${head}</span></div><ul style="margin:4px 0 0 18px;font-size:12.5px;line-height:1.5">${listHtml}</ul><div style="font-size:12px;color:var(--ink-muted);margin-top:4px">No force along: ${off.map(tag).join(', ')}</div>${ballHtml}<div style="font-size:11.5px;color:var(--ink-muted);margin-top:6px">Letters differ per exam: match by direction. Do NOT include "ma", "centripetal force", or velocity arrows in an FBD!</div>`, 'ok');
 }

@@ -77,8 +77,8 @@
             <div class="input-unit-row"><input id="cpM" type="number" step="any" value="10" /><select id="cpMu"><option value="1e-3" selected>g</option><option value="1">kg</option></select></div>
           </div>
           <div class="field"><label>String Length $l$ <span class="unit">m</span></label><input id="cpL" type="number" step="any" value="0.5" /></div>
-          <div class="field"><label>Release Angle $\theta_0$ <span class="unit">deg (from eq/down)</span></label><input id="cpTh0" type="number" step="any" value="90" /></div>
-          <div class="field"><label>Eval Angle $\theta$ <span class="unit">deg (0 = along eq/down)</span></label><input id="cpTh" type="number" step="any" value="0" /></div>
+          <div class="field"><label>Release Angle $\theta_0$ <span class="unit">deg from down (no g: from qE)</span></label><input id="cpTh0" type="number" step="any" value="90" /></div>
+          <div class="field"><label>Eval Angle $\theta$ <span class="unit">deg from down (no g: from qE)</span></label><input id="cpTh" type="number" step="any" value="0" /></div>
         </div>
         <div class="btn-row">
           <button class="btn btn-primary" onclick="calcChargedPendulum()">Solve T, v, θ_eq &amp; g_eff</button>

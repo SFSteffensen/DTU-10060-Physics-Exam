@@ -122,6 +122,14 @@ const QR_META = {
   dgIndOut: { kind: 'diag', outDims: ['current', 'efield'], dir: true },
   dgEfOut: { kind: 'diag', outDims: ['efield'], dir: true },
   dgThOut: { kind: 'diag', outDims: ['eff', 'heat', 'energy'] },
+  saOut: { kind: 'calc', outDims: ['any'] },
+  flOut: { kind: 'calc', outDims: ['heat', 'energy', 'temp', 'vel', 'press', 'vol'] },
+  flxOut: { kind: 'calc', outDims: ['efield', 'current', 'charge'] },
+  dfOut: { kind: 'calc', outDims: ['vel', 'accel', 'time'] },
+  abOut: { kind: 'calc', outDims: ['pos', 'time', 'vel'] },
+  swgOut: { kind: 'calc', outDims: ['force', 'vel', 'accel'] },
+  rodOut: { kind: 'calc', outDims: ['accel', 'force'] },
+  tcbOut: { kind: 'calc', outDims: ['force'] },
 };
 
 // ---- Concept profiles: how exam questions that need each solver are typically worded ----
@@ -245,6 +253,14 @@ const QR_PROFILES = {
   dgIndOut: 'ph_induction ph_graph eq_dbdt induced current graph B(t) I(t) loop ring current as function of time',
   dgEfOut: 'ph_efield eq_efield_cmp field lines density points strength of electric field largest A B C D',
   dgThOut: 'ph_engine eq_engine_vars thermodynamic device schematic t_h t_c q_h w which statements possible second law',
+  saOut: 'solve any formula for the unknown isolate rearrange resistivity wire length diameter solenoid toroid wire loop arc current needed charged sheet line charge radiation emissivity hoop tension young modulus strain undeflected speed',
+  flOut: 'ph_heat first law of thermodynamics heat added to the gas work done by the gas change in internal energy constant volume constant pressure rigid container rms speed after heat is added termodynamikkens foerste hovedsaetning tilfoeres varme indre energi arbejde',
+  flxOut: 'ph_induction average induced emf coil is flipped rotated pulled out of the magnetic field change in flux total charge that flows gennemsnitlig elektromotorisk kraft spole vendes drejes traekkes ud ladning',
+  dfOut: 'position as a function of time x(t) theta(t) given by the expression find velocity and acceleration angular velocity angular acceleration at time t flux as a function of time differentiate stedfunktion som funktion af tiden vinkelhastighed',
+  abOut: 'ph_constacc ph_decel ph_rest starts from rest accelerates then brakes to a stop whole movement takes total time how far maximum speed starter fra hvile accelererer derefter bremser samlede tid',
+  swgOut: 'ph_pendulum swing released from height force on the bearing pivot lowest position physical pendulum falling stick angular acceleration as function of angle gynge lejet kraften laveste punkt',
+  rodOut: 'thin rod resting on a support point pivot not at the centre pushed down with a force angular acceleration just after support force stang trekant skubbes vinkelacceleration kontaktpunkt',
+  tcbOut: 'mass hung from two ropes cables strings at angles with the horizontal tension in each finger holds a stick on a hinge horizontal force haenger i to snore snorkraft vinkel med vandret pind',
 };
 
 const QR = (() => {
@@ -1209,11 +1225,35 @@ const QR = (() => {
     }
 
     // Stacked blocks have their own solver; the free-body sketch only draws a single block
-    if (q.phrases.has('ph_stacked') && key === 'stkOut') m *= 1.08;
+    if (q.phrases.has('ph_stacked') && key === 'stkOut') m *= 1.3;
     // "an acceleration ... for 1 s, then ... acceleration": piecewise a(t), not one SUVAT interval
     if (/acceleration[\s\S]{0,80}\b(?:then|derefter|thereafter|afterwards)\b[\s\S]{0,60}acceleration/.test(q.normBody)) {
-      if (key === 'graphOut') m *= 1.3;
-      if (key === 'suvOut') m *= 0.85;
+      if (key === 'graphOut') m *= 4;
+      if (key === 'suvOut') m *= 0.7;
+    }
+    // The meeting card compares two moving objects
+    if (key === 'meetOut' && !/\b(?:two|both|another|second|other|catch\w*|caught|meets?|meeting|overtak\w*|pass(?:es)?|same\s+(?:place|position|time|height)|collid\w*|to|begge|anden|andet|indhent\w*|moedes?|overhal\w*|samme|passerer|foerste|first|a\s+and\s+b)\b/.test(q.normBody)) m *= 0.35;
+    // Bullet through blocks needs something that is shot
+    // Kinetic energy of a car or a ball: not the accelerator or the gas card
+    if ((key === 'ew3Out' || key === 'ktOut') && /\b(?:kinetic\s+energy|kinetiske?\s+energi)\b/.test(q.normBody) && /\b(?:car|truck|lorry|ball|train|bike|cyclist|runner|block|cart|bil\w*|lastbil\w*|bold\w*|tog\w*|cykl\w*|loeber\w*|klods\w*|vogn\w*)\b/.test(q.normBody)) m *= 0.4;
+    if (key === 'blkOut' && !/\b(?:bullet|projectile|pellet|shot|fired|penetrat\w*|kugle\w*|projektil\w*|skud\w*|skydes)\b/.test(q.normBody)) m *= 0.4;
+    // Accelerate-then-brake starts from rest, speeds up and then brakes: all three must be in the text
+    if (key === 'abOut' && !(/\b(?:brak\w*|decelerat\w*|slow\w*|stops?|stopped|stations?|to\s+(?:a\s+)?(?:rest|halt|standstill)|brems\w*|opbrems\w*|standse\w*|stopper|stationer\w*)\b/.test(q.normBody) &&
+        /\b(?:accelerat\w*|speeds?\s+up|accelerer\w*)\b/.test(q.normBody) && /\b(?:rest|starts?|stations?|hvile|starter|stationer\w*)\b/.test(q.normBody))) m *= 0.4;
+    // Something hits or sticks to the body: conservation comes first, the swing and support cards have no collision
+    if ((key === 'swgOut' || key === 'rodOut' || key === 'tcbOut') && (q.phrases.has('ph_collision') || /\b(?:struck|strikes|hits?|collid\w*|sticks?\s+to|embeds?|rammer|rammes|stoed|kolliderer|saetter\s+sig\s+fast)\b/.test(q.normBody))) m *= 0.5;
+    // Off-centre pivot card finds the angular acceleration; a rod held still by a push is the hinge mode of tcbOut
+    if (key === 'rodOut' && !/\b(?:angular\s+accelerations?|accelerations?|vinkelaccelerationen?|accelerationen?)\b/.test(q.normBody)) m *= 0.6;
+    // Differentiation needs an expression, not a figure
+    if (key === 'dfOut' && q.phrases.has('ph_graph') && !/=\s*[^=]{0,40}\bt\b/.test(q.normBody)) m *= 0.4;
+    // "10 m/s, 11 m/s or 12 m/s": several throws compared, not one trajectory
+    if ((key === 'projFamOut' || key === 'projOut') && q.phrases.has('ph_projectile') && /\d\s*(?:m\/s|deg)\s*,\s*[\d.]+\s*(?:m\/s|deg)\s*,?\s*(?:or|and|eller|og)\s*[\d.]+\s*(?:m\/s|deg)/.test(q.normBody)) m *= key === 'projFamOut' ? 2.4 : 0.8;
+    // One named process with p, V, T given: the process card takes the states, the first-law card only Q, W and ΔU
+    if (q.qDims.has('press') && q.qDims.has('vol') && !q.phrases.has('ph_cycle') && (q.askDims.has('heat') || q.askDims.has('energy') || q.askDims.has('work')) &&
+        /\b(?:constant\s+(?:pressure|volume|temperature)|konstant\s+(?:tryk|volumen|temperatur)|isobar\w*|isochor\w*|isokor\w*|isother\w*|isoterm\w*|adiabat\w*)\b/.test(q.normBody)) {
+      if (key === 'tpOut') m *= 1.7;
+      if (key === 'flOut') m *= 0.6;
+      if (key === 'igOut') m *= 0.4;   // no heat or work on that card
     }
 
     // 6b. Ideal-gas sub-calculator triangle (igOut vs cgOut vs ktOut/tgOut)

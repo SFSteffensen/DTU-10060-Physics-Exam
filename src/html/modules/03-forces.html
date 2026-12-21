@@ -33,6 +33,7 @@
             <div class="field"><label>Motion Dir (for inverse)</label>
               <select id="incDir"><option value="down" selected>Sliding Downhill</option><option value="up">Sliding Uphill</option></select>
             </div>
+            <div class="field"><label>Speed $v$ <span class="unit">m/s (opt → power)</span></label><input id="incV" type="number" step="any" placeholder="optional" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="calcIncline()">Solve Incline</button>
@@ -77,6 +78,7 @@
                 <option value="const">At constant speed (a = 0)</option>
               </select>
             </div>
+            <div class="field"><label>Scale reading / normal force $N$ <span class="unit">N (opt → a)</span></label><input id="pulScale" type="number" step="any" placeholder="overrides |a|" /></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="calcPulley()">Solve System</button>
@@ -108,6 +110,8 @@
             <div class="field"><label>Area $A$ <span class="unit">m² (Quad)</span></label><input id="drgA" type="number" step="any" value="0.5" /></div>
             <div class="field"><label>Viscosity $\eta$ <span class="unit">Pa·s (Stokes)</span></label><input id="drgEta" type="number" step="any" value="1.0e-3" /></div>
             <div class="field"><label>Sphere radius $r$ <span class="unit">m (Stokes)</span></label><input id="drgRad" type="number" step="any" value="1.0e-3" /></div>
+            <div class="field"><label>Scale to mass $m_2$ <span class="unit">kg (opt, Quad)</span></label><input id="drgM2" type="number" step="any" placeholder="optional" /></div>
+            <div class="field"><label>Known $v_t$ at mass $m$ <span class="unit">m/s (opt)</span></label><input id="drgVt1" type="number" step="any" placeholder="blank = computed" /></div>
           </div>
           <div class="btn-row"><button class="btn btn-primary" onclick="calcDrag()">Calculate Drag &amp; v_t</button></div>
           <div class="out-box" id="drgOut"></div>
@@ -120,9 +124,11 @@
           </div>
           <div class="form-grid">
             <div class="field"><label>String $L$ / Rotor $R$ <span class="unit">m</span></label><input id="conL" type="number" step="any" value="1.5" /></div>
-            <div class="field"><label>Angle $\theta$ (conical) <span class="unit">deg</span></label><input id="conAng" type="number" step="any" value="30" /></div>
+            <div class="field"><label>Angle $\theta$ (conical) <span class="unit">deg (blank = solve)</span></label><input id="conAng" type="number" step="any" value="30" /></div>
             <div class="field"><label>Mass $m$ <span class="unit">kg</span></label><input id="conM" type="number" step="any" value="2" /></div>
             <div class="field"><label>Rotor $\mu_s$ (wall)</label><input id="conMu" type="number" step="any" value="0.4" /></div>
+            <div class="field"><label>Tension $T$ <span class="unit">N (opt, solves θ)</span></label><input id="conT" type="number" step="any" placeholder="optional" /></div>
+            <div class="field"><label>Speed $v$ <span class="unit">m/s (opt, solves θ)</span></label><input id="conV" type="number" step="any" placeholder="optional" /></div>
           </div>
           <div class="btn-row"><button class="btn btn-primary" onclick="calcConical()">Solve Circular Dynamics</button></div>
           <div class="out-box" id="conOut"></div>
@@ -159,7 +165,7 @@
               <select id="stkCount" onchange="calcStacked()"><option value="2" selected>2 Blocks (m₁, m₃)</option><option value="3">3 Blocks (m₁, m₂, m₃)</option></select>
             </div>
             <div class="field"><label>Force $F$ acts on</label>
-              <select id="stkWhich" onchange="calcStacked()"><option value="top" selected>Top block (m₁)</option><option value="middle" id="stkOptMid" style="display:none">Middle block (m₂)</option><option value="bottom">Bottom block (m₃)</option></select>
+              <select id="stkWhich" onchange="calcStacked()"><option value="top" selected>Top block (m₁)</option><option value="middle" id="stkOptMid" style="display:none">Middle block (m₂)</option><option value="bottom">Bottom block (m₃)</option><option value="tied" id="stkOptTied">Bottom block, top tied to wall</option></select>
             </div>
             <div class="field"><label>Force $F$ <span class="unit">N (→ right)</span></label><input id="stkF" type="number" step="any" value="20" /></div>
             <div class="field"><label>$m_1$ (top) <span class="unit">kg</span></label><input id="stkMt" type="number" step="any" value="1" /></div>
@@ -230,5 +236,31 @@
           </div>
         </div>
       </details>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head">
+          <h2 class="card-title">Weight on Two Cables / Rod Held by a Horizontal Force</h2>
+          <span class="card-sub">Static equilibrium: $\sum F_x = 0$, $\sum F_y = 0$, $\sum\tau = 0$</span>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Set-up</label><select id="tcbMode" onchange="calcCables()"><option value="cables" selected>Weight hung from two cables</option><option value="rod">Hinged rod held by horizontal force</option></select></div>
+          <div class="field"><label>Mass $m$ <span class="unit">kg</span></label><input id="tcbM" type="number" step="any" value="20" /></div>
+        </div>
+        <div class="form-grid" id="tcbCableFields" style="margin-top:8px">
+          <div class="field"><label>Cable 1 angle $\theta_1$ <span class="unit">° from horizontal</span></label><input id="tcbTh1" type="number" step="any" value="22" /></div>
+          <div class="field"><label>Cable 2 angle $\theta_2$ <span class="unit">° from horizontal</span></label><input id="tcbTh2" type="number" step="any" value="22" /></div>
+        </div>
+        <div class="form-grid" id="tcbRodFields" style="margin-top:8px; display:none">
+          <div class="field"><label>Rod angle $\theta$ <span class="unit">° from vertical</span></label><input id="tcbTh" type="number" step="any" value="30" /></div>
+          <div class="field"><label>Rod length $L$ <span class="unit">m (opt)</span></label><input id="tcbL" type="number" step="any" placeholder="1" /></div>
+          <div class="field"><label>Force at distance $d$ from hinge <span class="unit">m (opt)</span></label><input id="tcbD" type="number" step="any" placeholder="L (tip)" /></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="calcCables()">Solve</button>
+          <button class="btn btn-sm" onclick="presetTcb({tcbMode:'cables',tcbM:20,tcbTh1:22,tcbTh2:22})">Bag on rope, 22° (L5)</button>
+          <button class="btn btn-sm" onclick="presetTcb({tcbMode:'rod',tcbM:1,tcbTh:30,tcbL:'',tcbD:''})">Aug 2017 Q10: stick held by finger</button>
+        </div>
+        <div class="out-box" id="tcbOut"></div>
+      </div>
     </section>
 

@@ -13,7 +13,10 @@ function updateGravity() {
    calcPhysPend, runDragProj, calcEnergy, calcPendLaunch, calcBallisticPend,
    calcRolling, calcHangRot, calcStaticEq, calcSpool,
    calcEFieldFall, calcEFieldMotion, calcChargedPendulum,
-   calcMagBalance, calcInhomLoop].forEach(fn => fn());
+   calcMagBalance, calcInhomLoop,
+   calcSolveAny, calcSwing, calcRodPivot, calcCables,
+   runOde1D, calcGraphIntegral, calcRotColl, calcErrorProp, calcGenPotWork, calcDeriv].forEach(fn => fn());
+  if ($('projFamOut')?.innerHTML) calcProjectileFamily();
   if ($('mod-diagrams')?.classList.contains('active')) drawActiveDiagram();
 }
 
@@ -65,8 +68,10 @@ document.addEventListener('DOMContentLoaded', () => {
   calcCharges(); calcFieldDist(); calcEFieldFall(); calcResRatio(); calcWire(); calcOhm(); calcResNet(); calcEFieldMotion(); calcElecDipole(); calcChargedPendulum(); calcPotCurEnergy();
   calcRHR(); calcVelSelector(); calcBField(); calcLenz(); calcFaraday(); calcFourWires(); calcLoopWire(); calcMagForceDipole(); calcHallSpec(); calcMultiWireB(); calcMagBalance(); calcInhomLoop();
   calcEmW1(); calcHvdc(); calcMetalN(); calcEmW3(); calcEmW5(); calcEmW6();
+  calcFirstLaw(); calcFluxChange(); calcDeriv(); calcAccelBrake(); calcSwing(); calcRodPivot(); calcCables();
   // Index authored DOM before KaTeX replaces math delimiters with MathML + HTML spans.
   if (typeof QRUI !== 'undefined') QRUI.build();
+  saInit(); // after build: the router reads only the static card, the fields change with the formula
   renderMath(document.body);
   drawDgElec();
 

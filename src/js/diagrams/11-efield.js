@@ -30,7 +30,7 @@ function drawDgEfield() {
     ['$|E|$ at C, D (denser lines = stronger)', `$E_C ${eCD === '<' ? '\\lt' : eCD === '>' ? '\\gt' : '='} E_D$`, true],
     ['Potential (drops along $\\vec{E}$)', `$V_C ${toRight ? '\\gt' : '\\lt'} V_D$, and $V_A = V_B$`, true],
     ['Force on $+q$ / $-q$', `+q accelerates ${dir.toUpperCase()} • −q accelerates ${toRight ? 'LEFT' : 'RIGHT'}`]
-  ]) + '<div class="callout" style="margin:8px 0 0">Direction: a $+q$ released from rest moves along $\\vec{E}$. June 2025 Q22: it moves right from P, so the field points right.</div>', 'ok');
+  ]) + '<div class="callout" style="margin:8px 0 0">Direction: a $+q$ released from rest moves along $\\vec{E}$.</div>', 'ok');
 }
 
 function drawDgThermo() {
@@ -67,6 +67,6 @@ function drawDgThermo() {
     ['1st Law (Q_H = Q_C + W)', law1 ? 'SATISFIED ✓' : `VIOLATED! (${QH} ≠ ${QC}+${W})`, law1],
     ['2nd Law (ΔS_univ ≥ 0)', ok2 ? (rev ? 'REVERSIBLE CARNOT (ΔS=0)' : `POSSIBLE (ΔS=${fmt(dSuniv, 4)} kJ/K)`) : `IMPOSSIBLE! (ΔS=${fmt(dSuniv, 4)} < 0)`, ok2],
     ['Efficiency / COP', metric]
-  ]), (law1 && ok2) ? 'ok' : 'err');
+  ].concat(dev === 'engine' ? [] : [['Heat pump / fridge signs', '$Q_H = Q_C + W$ ⇒ $Q_H \\gt Q_C$ and $Q_H \\gt W$ always; $Q_C$ vs $W$ can be $\\lt$, $=$ or $\\gt$']])), (law1 && ok2) ? 'ok' : 'err');
 }
 

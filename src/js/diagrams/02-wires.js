@@ -76,12 +76,17 @@ function drawDgWires() {
     return;
   }
 
-  const wires = $('dgWirePerpList').value.trim().split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-    const p = l.split(/[,\s]+/).filter(Boolean).map(Number);
-    return p.length >= 3 && p.every(isNum) ? { I: p[0], x: p[1], y: p[2] } : null;
-  }).filter(Boolean);
-  const prArr = $('dgWireProbe').value.split(/[,\s]+/).filter(Boolean).map(Number);
-  const pr = prArr.length >= 2 && prArr.every(isNum) ? { x: prArr[0], y: prArr[1] } : { x: 0, y: 0 };
+  const lines = $('dgWirePerpList').value.trim().split('\n').map(l => l.trim()).filter(Boolean);
+  const parsed = lines.map(l => parseNumLine(l, 3));
+  const prArr = parseNumLine($('dgWireProbe').value, 2);
+  const bad = parsed.indexOf(null);
+  if (bad >= 0 || !prArr) {
+    c._xform = drawGrid2D(ctx, w, h, 1.5, col);
+    setOut('dgWireOut', bad >= 0 ? badLineMsg(lines[bad], '3 values I, x, y') : badLineMsg($('dgWireProbe').value, '2 values x, y for the probe'), 'err');
+    return;
+  }
+  const wires = parsed.map(p => ({ I: p[0], x: p[1], y: p[2] }));
+  const pr = { x: prArr[0], y: prArr[1] };
   const maxC = Math.max(1.5, Math.abs(pr.x), Math.abs(pr.y), ...wires.flatMap(w2 => [Math.abs(w2.x), Math.abs(w2.y)]));
   const lim = Math.ceil((maxC + 0.35) * 2) / 2;
   const xf = drawGrid2D(ctx, w, h, lim, col);

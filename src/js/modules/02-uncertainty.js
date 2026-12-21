@@ -1,25 +1,58 @@
 // ---------- MODULE 02: UNCERTAINTY, MULTI-INSTRUMENT, CURVE FIT & DIMENSIONAL ANALYSIS ----------
+// "value, unc" / "value; unc" / "value ± unc". A comma glued between digits ("1,5") is a decimal comma
+// when another separator is present; on its own it could also mean value 1, unc 5, so it is refused.
+function splitValUnc(rhs) {
+  const cut = re => {
+    const out = [];
+    let depth = 0, from = 0;
+    for (let i = 0; i < rhs.length; i++) {
+      if (rhs[i] === '(') depth++;
+      else if (rhs[i] === ')') depth--;
+      else if (!depth) {
+        re.lastIndex = i;
+        const m = re.exec(rhs);
+        if (m) { out.push(rhs.slice(from, i)); from = i + m[0].length; i = from - 1; }
+      }
+    }
+    out.push(rhs.slice(from));
+    return out;
+  };
+  let parts = cut(/±|\+\/?-|;/y);
+  if (parts.length === 1) parts = cut(/,(?=\s)|(?<!\d),|,(?!\d)/y);
+  if (parts.length === 1) {
+    const glued = cut(/,/y);
+    if (glued.length === 2 && rhs.includes('.')) parts = glued;
+    else if (glued.length > 1) return { err: 'is the comma a decimal comma or the separator? Write a decimal point (1.5) or "value, uncertainty" with a space after the comma.' };
+  }
+  return parts.length > 2 ? { err: 'too many separators. Use: name = value, uncertainty' } : parts;
+}
+
 function calcErrorProp() {
   const expr = $('errExpr').value.trim();
   const lines = $('errVars').value.trim().split('\n').map(l => l.trim()).filter(Boolean);
   const vars = [];
   let hasUnknownNominal = false;
-  for (const l of lines) {
-    const m = l.match(/^([a-zA-Z_]\w*)\s*=\s*([^,]*)(?:,\s*(.+))?$/);
-    if (!m) { setOut('errOut', `Invalid line: "${l}". Use: name = value, uncertainty (or name = ?, 2%)`, 'err'); return; }
-    const valStr = m[2].trim();
+  for (const line of lines) {
+    const m = line.match(/^([a-zA-Z_]\w*)\s*=\s*(.*)$/);
+    if (!m) { setOut('errOut', `Invalid line: "${line}". Use: name = value, uncertainty (or name = ?, 2%)`, 'err'); return; }
+    const parts = splitValUnc(m[2]);
+    if (parts.err) { setOut('errOut', `"${line}": ${parts.err}`, 'err'); return; }
+    const l = line;
+    const valStr = parts[0].trim();
     const unknown = (valStr === '' || valStr === '?');
     if (unknown) hasUnknownNominal = true;
-    const val = unknown ? 1.0 : evalMath(valStr);
-    const uncStr = (m[3] || '0').trim();
-    let unc = 0, isPct = false;
-    if (uncStr.endsWith('%')) {
-      isPct = true;
-      const pct = Math.abs(evalMath(uncStr.slice(0, -1).trim()));
-      unc = Math.abs(val) * (pct / 100);
-    } else {
-      unc = Math.abs(evalMath(uncStr));
-    }
+    const uncStr = (parts[1] || '0').trim();
+    let val, unc = 0, isPct = false;
+    try {
+      val = unknown ? 1.0 : evalMath(valStr);
+      if (uncStr.endsWith('%')) {
+        isPct = true;
+        const pct = Math.abs(evalMath(uncStr.slice(0, -1).trim()));
+        unc = Math.abs(val) * (pct / 100);
+      } else {
+        unc = Math.abs(evalMath(uncStr));
+      }
+    } catch (_) { setOut('errOut', `Could not read "${l}". Use: name = value, uncertainty`, 'err'); return; }
     vars.push({ name: m[1], val, unc, unknown, isPct });
   }
   const baseScope = {};
@@ -32,7 +65,9 @@ function calcErrorProp() {
   const comps = [];
   for (const v of vars) {
     if (v.unc === 0) { comps.push({ ...v, dfdx: 0, contrib: 0, relContrib: 0 }); continue; }
-    const h = Math.max(Math.abs(v.val) * 1e-6, 1e-9);
+    // Step relative to the value (1e-9 m must work); the uncertainty sets the scale when the value is 0
+    const av = Math.abs(v.val);
+    const h = av ? Math.max(Math.min(av * 1e-6, v.unc * 1e-3), av * 1e-9) : v.unc * 1e-3;
     const sPlus = { ...baseScope, [v.name]: v.val + h };
     const sMinus = { ...baseScope, [v.name]: v.val - h };
     const dfdx = (evalMath(expr, sPlus) - evalMath(expr, sMinus)) / (2 * h);
@@ -53,6 +88,10 @@ function calcErrorProp() {
     html += `<div class="callout ${hasAdd ? 'trap' : 'ok'}" style="margin-top:0; margin-bottom:10px; font-size:12.5px">
       <strong>Relative-Only Mode (Nominal = 1 for <code>?</code>):</strong> Exact for any multiplicative / quotient / power-law formula (e.g. <code>ρ·l/A</code>, <code>m·v²</code>).${hasAdd ? ' Warning: formula contains + or −, where relative error depends on actual nominal values!' : ''}
     </div>`;
+  }
+
+  if (/(?<![\w.])e(?!\w)/.test(expr) && !vars.some(v => v.name === 'e')) {
+    html += '<div class="callout trap" style="margin-top:0; margin-bottom:10px; font-size:12.5px"><code>e</code> in the formula is the elementary charge 1.602e-19 C. For Euler\'s number write <code>exp(-t)</code>, not <code>e^(-t)</code>.</div>';
   }
 
   html += resGrid(hasUnknownNominal ? [
@@ -138,7 +177,8 @@ function calcMultiInst() {
     if (vals.length < 2) continue;
     const N = vals.length;
     const mean = vals.reduce((a, b) => a + b, 0) / N;
-    const s = Math.sqrt(vals.reduce((a, b) => a + (b - mean) ** 2, 0) / (N - 1));
+    let s = Math.sqrt(vals.reduce((a, b) => a + (b - mean) ** 2, 0) / (N - 1));
+    if (s <= 1e-12 * Math.abs(mean)) s = 0;   // identical readings: rounding noise is not scatter
     const sdom = s / Math.sqrt(N);
     insts.push({ name, N, mean, s, sdom });
   }
@@ -150,7 +190,9 @@ function calcMultiInst() {
 
   insts.forEach(it => {
     it.bias = Math.abs(it.mean - refMean);
-    it.z = (it.sdom > 0 || refSdom > 0) ? it.bias / Math.hypot(it.sdom, refSdom) : 0;
+    if (it.bias <= 1e-12 * Math.abs(refMean)) it.bias = 0;
+    // No scatter at all but different means: the offset exceeds any random error
+    it.z = (it.sdom > 0 || refSdom > 0) ? it.bias / Math.hypot(it.sdom, refSdom) : it.bias > 0 ? Infinity : 0;
   });
 
   let html = `<div class="tbl-wrap"><table class="data-tbl">
@@ -167,6 +209,19 @@ function calcMultiInst() {
     <strong>Random Uncertainty (smallest → largest):</strong> ${byRand.map(x => `${x.name} (${fmt(x.s, 3)})`).join(' < ')}<br>
     <strong>Systematic Offset vs ${refName} (largest → smallest):</strong> ${bySys.map(x => `${x.name} (|Δx̄|=${fmt(x.bias, 3)})`).join(' > ')}
   </div>`;
+  // Verdict per instrument against the reference. An offset larger than the reference's scatter is what
+  // comparing means picks up (Dec 2025 Q5 key); z says whether the data actually support it.
+  const ref = insts[0];
+  html += '<div class="callout" style="margin:8px 0 0; font-size:12.5px">' + nonRef.map(it => {
+    const d = it.mean - refMean, sig = it.z >= 2;
+    const rand = isNum(trueIn) ? '' : `random error ${it.s > ref.s ? 'larger' : it.s < ref.s ? 'smaller' : 'equal'} than ${ref.name} (s = ${fmt(it.s, 3)} vs ${fmt(ref.s, 3)}); `;
+    const big = !isNum(trueIn) && Math.abs(d) > ref.s;
+    const verdict = it.z === Infinity ? 'systematic offset (the readings show no scatter at all, so z is unbounded; check the instrument resolution)'
+      : sig ? 'systematic offset, statistically significant'
+      : big ? `counts as a systematic offset when means are compared (larger than ${ref.name}'s scatter), but not statistically significant`
+      : 'no clear systematic offset (not statistically significant)';
+    return `<strong>${it.name}:</strong> ${rand}mean offset ${d > 0 ? '+' : ''}${fmt(d, 3)}: ${verdict} (z = ${fmt(it.z, 2)}).`;
+  }).join('<br>') + '</div>';
   setOut('multiInstOut', html, 'ok');
 }
 function preset2025Q5() {
@@ -265,10 +320,17 @@ function calcCurveFit() {
 
 function calcStats() {
   const arr = $('statData').value.trim().split(/[\s,;]+/).map(Number).filter(isNum);
-  if (arr.length < 2) { setOut('statOut', 'Enter at least 2 numeric values.', 'err'); return; }
-  const N = arr.length;
-  const mean = arr.reduce((a, b) => a + b, 0) / N;
-  const s = Math.sqrt(arr.reduce((a, b) => a + (b - mean) ** 2, 0) / (N - 1));
+  const sum = ['statMean', 'statS', 'statN'].map(num);
+  const summary = sum.some(isNum);
+  let [mean, s, N] = sum;
+  if (summary) {
+    if (!(isNum(mean) && s >= 0 && Number.isInteger(N) && N >= 2)) { setOut('statOut', 'For summary input give mean, s ≥ 0 and a whole number N ≥ 2 (all three).', 'err'); return; }
+  } else {
+    if (arr.length < 2) { setOut('statOut', 'Enter at least 2 numeric values.', 'err'); return; }
+    N = arr.length;
+    mean = arr.reduce((a, b) => a + b, 0) / N;
+    s = Math.sqrt(arr.reduce((a, b) => a + (b - mean) ** 2, 0) / (N - 1));
+  }
   const sdom = s / Math.sqrt(N);
   const sys = num('statSys') || 0;
   const tot = Math.hypot(sdom, sys);
@@ -288,10 +350,11 @@ function calcStats() {
   const targetSdom = num('statTargetSdom');
   const freq = num('statFreq');
   if (isNum(targetSdom) && targetSdom > 0 && s > 0) {
-    const nReq = Math.ceil((s / targetSdom) ** 2);
+    const nReq = Math.max(1, Math.ceil((s / targetSdom) ** 2 * (1 - 1e-9)));   // 49.000000000000014 is 49
     const dtTxt = (isNum(freq) && freq > 0) ? ` (Δt = ${fmt(nReq / freq, 4)} s at ${freq} Hz)` : '';
     items.push(['Required Samples $N_{\\text{req}} = \\lceil(s/\\text{SDOM})^2\\rceil$', `N ≥ ${nReq}${dtTxt}`, true]);
   }
+  if (summary) items.push(['Note', 'Summary mean, $s$, $N$ used; the data list is ignored']);
   setOut('statOut', resGrid(items), 'ok');
 }
 
@@ -374,9 +437,21 @@ const DIM_DICT = {
 };
 
 function parseDimExpr(expr) {
-  // Simple recursive descent parser for products/quotients/powers/sqrt of symbols
+  // Simple recursive descent parser for sums/products/quotients/powers/sqrt of symbols
   let s = expr.replace(/\s+/g, '');
   let pos = 0;
+  // Every term of a + or - must have the same dimensions
+  function parseSum() {
+    if (s[pos] === '+' || s[pos] === '-') pos++;
+    const from = pos, vec = parseTerm(), first = s.slice(from, pos);
+    while (s[pos] === '+' || s[pos] === '-') {
+      const at = ++pos, rhs = parseTerm();
+      if (rhs.some((v, i) => Math.abs(v - vec[i]) > 1e-9)) {
+        throw new Error(`Inconsistent sum: "${first}" is ${fmtDimVec(vec)}, but "${s.slice(at, pos)}" is ${fmtDimVec(rhs)}. Terms added or subtracted must have the same dimensions.`);
+      }
+    }
+    return vec;
+  }
   function parseTerm() {
     let vec = parseFactor();
     while (pos < s.length && (s[pos] === '*' || s[pos] === '/')) {
@@ -390,14 +465,15 @@ function parseDimExpr(expr) {
     let base;
     if (s.startsWith('sqrt(', pos)) {
       pos += 5;
-      base = parseTerm().map(v => v * 0.5);
+      base = parseSum().map(v => v * 0.5);
       if (s[pos] === ')') pos++;
     } else if (s[pos] === '(') {
       pos++;
-      base = parseTerm();
+      base = parseSum();
       if (s[pos] === ')') pos++;
     } else {
-      const m = s.slice(pos).match(/^[a-zA-Z0-9_.]+/);
+      // a number (also 1e-3) first, else a symbol
+      const m = s.slice(pos).match(/^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?(?![\w.])|^[a-zA-Z0-9_.]+/);
       if (!m) throw new Error(`Unexpected token near "${s.slice(pos)}"`);
       pos += m[0].length;
       if (!isNaN(Number(m[0]))) base = [0, 0, 0, 0];
@@ -414,7 +490,9 @@ function parseDimExpr(expr) {
     }
     return base;
   }
-  return parseTerm();
+  const out = parseSum();
+  if (pos < s.length) throw new Error(`Unexpected token near "${s.slice(pos)}"`);
+  return out;
 }
 
 function fmtDimVec(v) {

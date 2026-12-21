@@ -82,7 +82,7 @@
               <div class="field"><label>$T_{\text{initial}}$ <span class="unit">°C</span></label><input id="calT1" type="number" step="any" value="20" /></div>
               <div class="field"><label>$T_{\text{final}}$ <span class="unit">°C</span></label><input id="calT2" type="number" step="any" value="0" /></div>
               <div class="field"><label>Include 0°C Freeze/Melt?</label>
-                <select id="calPhase"><option value="auto">Auto (crosses 0°C/100°C)</option><option value="freeze" selected>Yes — Freeze completely at 0°C</option><option value="boil">Yes — Boil completely at 100°C</option></select>
+                <select id="calPhase"><option value="auto">Auto (crosses 0°C/100°C)</option><option value="freeze" selected>Yes — Freeze / melt completely at 0°C</option><option value="boil">Yes — Boil completely at 100°C</option></select>
               </div>
               <div class="field"><label>Electric Power $P$ <span class="unit">W</span></label><input id="calP" type="number" step="any" value="150" /></div>
               <div class="field"><label>COP / $K_R$ <span class="unit">1 for heater</span></label><input id="calCop" type="number" step="any" value="2.50" /></div>
@@ -149,6 +149,8 @@
               <div class="field"><label>Thickness $d_1$ <span class="unit">m</span></label><input id="htD" type="number" step="any" value="0.01" placeholder="blank = solve" /></div>
               <div class="field"><label>Series 2nd layer $k_2$, $d_2$ <span class="unit">opt</span></label><input id="htK2" type="text" placeholder="e.g. 205, 0.5" /></div>
               <div class="field"><label>Emissivity $e$ <span class="unit">0–1</span></label><input id="htE" type="number" step="any" value="0.9" /></div>
+              <div class="field"><label>Time $t$ <span class="unit">s (opt → heat)</span></label><input id="htTime" type="number" step="any" placeholder="optional" /></div>
+              <div class="field"><label>Latent heat $L$ <span class="unit">kJ/kg (opt → mass)</span></label><input id="htLatent" type="number" step="any" placeholder="optional" /></div>
             </div>
             <div class="btn-row"><button class="btn btn-sm btn-primary" onclick="calcHeatTransfer()">Solve Conduction &amp; Radiation</button></div>
             <div class="out-box" id="htOut"></div>

@@ -23,7 +23,7 @@ function drawDgElec() {
   c._xform = xf;
 
   const probeResults = probes.map(pr => {
-    let Ex = 0, Ey = 0, V = 0;
+    let Ex = 0, Ey = 0, V = 0, Emax = 0, Vmax = 0;
     for (const ch of charges) {
       const dx = pr.x - ch.x, dy = pr.y - ch.y;
       const r = Math.hypot(dx, dy);
@@ -31,10 +31,13 @@ function drawDgElec() {
       const f = ch.q / (r * r * r);
       Ex += f * dx; Ey += f * dy;
       V += ch.q / r;
+      Emax = Math.max(Emax, Math.abs(ch.q) / (r * r)); Vmax = Math.max(Vmax, Math.abs(ch.q) / r);
     }
-    if (Math.abs(Ex) < 1e-5) Ex = 0; if (Math.abs(Ey) < 1e-5) Ey = 0;
+    // "Zero" means cancelled: small next to the largest single contribution, whatever unit q is typed in
+    if (Math.abs(Ex) <= 1e-5 * Emax) Ex = 0; if (Math.abs(Ey) <= 1e-5 * Emax) Ey = 0;
+    if (Math.abs(V) <= 1e-5 * Vmax) V = 0;
     const Emag = Math.hypot(Ex, Ey);
-    return { ...pr, Ex, Ey, Emag, V, Fx: q0 * Ex, Fy: q0 * Ey };
+    return { ...pr, Ex, Ey, Emag, V, Vmax, Fx: q0 * Ex, Fy: q0 * Ey };
   });
 
   charges.forEach(ch => {
@@ -54,7 +57,7 @@ function drawDgElec() {
     ctx.moveTo(px + 6, py - 6); ctx.lineTo(px - 6, py + 6); ctx.stroke();
     ctx.fillStyle = col.ink; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
     ctx.fillText(pr.lbl, px + 8, py - 8);
-    if (pr.Emag > 1e-5) {
+    if (pr.Emag > 0) {
       const u = 46 / pr.Emag;
       drawVecArrow(ctx, px, py, px + pr.Ex * u, py - pr.Ey * u, col.accent, 2.7, false, 9);
       drawVecArrow(ctx, px, py, px - pr.Ex * u * 0.78, py + pr.Ey * u * 0.78, col.warn, 2.0, true, 7);
@@ -68,9 +71,11 @@ function drawDgElec() {
     return;
   }
 
-  const vSignText = v => Math.abs(v) < 1e-5 ? 'Zero (V = 0)' : v > 0 ? 'Positive (V > 0)' : 'Negative (V < 0)';
-  const wText = u => Math.abs(u) < 1e-5 ? 'W<sub>ext</sub> = 0 (no work)' : u > 0 ? 'W<sub>ext</sub> > 0 (positive work required)' : 'W<sub>ext</sub> < 0 (negative work / released)';
-  const wShort = u => Math.abs(u) < 1e-5 ? 'W<sub>ext</sub> = 0' : u > 0 ? 'W<sub>ext</sub> > 0' : 'W<sub>ext</sub> < 0';
+  // direction from the unit vector, so tiny magnitudes (q typed in coulombs) still get an arrow name
+  const dirOf = (x, y) => { const m = Math.hypot(x, y); return m ? compassLabel(x / m, y / m) : compassLabel(0, 0); };
+  const vSignText = v => v === 0 ? 'Zero (V = 0)' : v > 0 ? 'Positive (V > 0)' : 'Negative (V < 0)';
+  const wText = u => u === 0 ? 'W<sub>ext</sub> = 0 (no work)' : u > 0 ? 'W<sub>ext</sub> > 0 (positive work required)' : 'W<sub>ext</sub> < 0 (negative work / released)';
+  const wShort = u => u === 0 ? 'W<sub>ext</sub> = 0' : u > 0 ? 'W<sub>ext</sub> > 0' : 'W<sub>ext</sub> < 0';
   const qLbl = q0 < 0 ? '−q<sub>0</sub> (negative)' : '+q<sub>0</sub> (positive)';
   const qShort = q0 < 0 ? '−q<sub>0</sub>' : '+q<sub>0</sub>';
   const otherShort = q0 < 0 ? '+q<sub>0</sub>' : '−q<sub>0</sub>';
@@ -80,7 +85,7 @@ function drawDgElec() {
     const sorted = [...probeResults].sort((a, b) => b.V - a.V);
     const parts = [];
     for (let i = 0; i < sorted.length; i++) {
-      if (i > 0) parts.push(Math.abs(sorted[i - 1].V - sorted[i].V) < 1e-4 ? ' = ' : ' > ');
+      if (i > 0) parts.push(Math.abs(sorted[i - 1].V - sorted[i].V) <= 1e-4 * Math.max(sorted[i - 1].Vmax, sorted[i].Vmax) ? ' = ' : ' > ');
       parts.push(`V<sub>${sorted[i].lbl}</sub>`);
     }
     rankHtml = `<div class="callout ok" style="margin:0 0 10px;padding:7px 10px;font-size:12.5px"><strong>Potential Ranking:</strong> <code style="font-size:13px">${parts.join('')}</code></div>`;
@@ -88,16 +93,16 @@ function drawDgElec() {
 
   if (probeResults.length === 1) {
     const pr = probeResults[0];
-    const eZero = pr.Emag < 1e-5;
-    const eDir = compassLabel(pr.Ex, pr.Ey);
-    const gvDir = compassLabel(-pr.Ex, -pr.Ey);
+    const eZero = pr.Emag === 0;
+    const eDir = dirOf(pr.Ex, pr.Ey);
+    const gvDir = dirOf(-pr.Ex, -pr.Ey);
     const fSel = q0 < 0 ? gvDir : eDir;
     const fOther = q0 < 0 ? eDir : gvDir;
     const gUSel = q0 < 0 ? eDir : gvDir;
     const gUOther = q0 < 0 ? gvDir : eDir;
     const uSel = q0 * pr.V;
     const uOther = -q0 * pr.V;
-    const vBadgeCls = pr.V > 1e-5 ? 'ok' : pr.V < -1e-5 ? 'err' : '';
+    const vBadgeCls = pr.V > 0 ? 'ok' : pr.V < 0 ? 'err' : '';
     const html = `${rankHtml}` + resGrid([
       [`Electric Potential V at ${pr.lbl} (k·q/a)`, `${fmt(pr.V, 4)} <span class="badge-dir ${vBadgeCls}">${vSignText(pr.V)}</span>`, true],
       [`Electric Field <b>E</b> at ${pr.lbl}`, eZero ? 'Zero (|<b>E</b>| = 0)' : `${eDir} <span style="color:var(--ink-muted);font-weight:500">(|<b>E</b>| = ${fmt(pr.Emag, 3)})</span>`, true],
@@ -112,9 +117,9 @@ function drawDgElec() {
 
   let rows = '';
   probeResults.forEach(pr => {
-    const eDir = compassLabel(pr.Ex, pr.Ey);
-    const gvDir = compassLabel(-pr.Ex, -pr.Ey);
-    const vBadgeCls = pr.V > 1e-5 ? 'ok' : pr.V < -1e-5 ? 'err' : '';
+    const eDir = dirOf(pr.Ex, pr.Ey);
+    const gvDir = dirOf(-pr.Ex, -pr.Ey);
+    const vBadgeCls = pr.V > 0 ? 'ok' : pr.V < 0 ? 'err' : '';
     const fSel = q0 < 0 ? gvDir : eDir;
     const fOther = q0 < 0 ? eDir : gvDir;
     const gUSel = q0 < 0 ? eDir : gvDir;

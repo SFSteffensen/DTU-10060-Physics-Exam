@@ -17,6 +17,10 @@ function calcIdealGas() {
     usedMassM = true;
   }
   let T = isNum(tRaw) ? (tU === 'K' ? tRaw : tRaw + 273.15) : NaN;
+  if (!usedMassM && isNum(mRaw) && isNum(M_g)) {
+    const nM = (mRaw * mU) / (M_g * 1e-3);
+    if (!(Math.abs(n - nM) <= 0.01 * Math.abs(nM))) { setOut('igOut', `n = ${fmt(n, 4)} mol contradicts m/M = ${fmt(nM, 4)} mol. Clear n to use m and M (or clear m).`, 'err'); return; }
+  }
 
   if (isNum(p) && p <= 0) { setOut('igOut', 'Pressure p must be > 0.', 'err'); return; }
   if (isNum(V) && V <= 0) { setOut('igOut', 'Volume V must be > 0.', 'err'); return; }
@@ -40,6 +44,10 @@ function calcIdealGas() {
     const rho = mKg / V;
     items.push(['Gas Mass $m$ / Density $\\rho$', `${fmt(mKg * 1e3, 4)} g (${fmt(rho, 4)} kg/m³)`, usedMassM]);
   }
+  const pV = p * V;
+  items.push(['Total translational KE $\\frac{3}{2}pV$', `${fmt(1.5 * pV, 5)} J`]);
+  items.push(['Internal energy $U = \\frac{f}{2}pV$', `monatomic (f=3): ${fmt(1.5 * pV, 4)} J | diatomic (f=5): ${fmt(2.5 * pV, 4)} J`]);
+  if (isNum(mRaw) && !isNum(M_g)) items.push(['Mass $m$', 'Not used: enter molar mass $M$ too (and clear $n$ to use $m$)']);
   setOut('igOut', resGrid(items), 'ok');
 }
 function presetQ12() {
@@ -114,13 +122,16 @@ function calcWaterHeating() {
   if (!isNum(cWraw) || cWraw <= 0) { setOut('calOut', 'Specific heat c_w must be > 0 J/(kg·K).', 'err'); return; }
   if (!isNum(cop) || cop <= 0) { setOut('calOut', 'COP / K_R must be > 0 (use 1 for electric heater).', 'err'); return; }
   const cIce = 2100, Lf = 334000, cW = cWraw, Lv = 2256000, cS = 2010;
-  const dir = T2 >= T1 ? 1 : -1;
   const lo = Math.min(T1, T2), hi = Math.max(T1, T2);
+  // a selected phase change counts in both directions, but only if the range reaches its temperature
+  const frz = phase === 'freeze' && lo <= 0 && hi >= 0;
+  const boil = phase === 'boil' && lo <= 100 && hi >= 100;
+  const dir = T2 >= T1 ? 1 : -1;
   let Q_ice = 0, Q_melt = 0, Q_liq = 0, Q_boil = 0, Q_stm = 0;
   if (lo < 0) Q_ice = m * cIce * (Math.min(hi, 0) - lo);
-  if ((lo < 0 && hi > 0) || (phase === 'freeze' && lo <= 0 && hi >= 0)) Q_melt = m * Lf;
+  if ((lo < 0 && hi > 0) || frz) Q_melt = m * Lf;
   if (lo < 100 && hi > 0) Q_liq = m * cW * (Math.min(hi, 100) - Math.max(lo, 0));
-  if ((lo < 100 && hi > 100) || (phase === 'boil' && lo <= 100 && hi >= 100)) Q_boil = m * Lv;
+  if ((lo < 100 && hi > 100) || boil) Q_boil = m * Lv;
   if (hi > 100) Q_stm = m * cS * (hi - Math.max(lo, 100));
   const Qtot = dir * (Q_ice + Q_melt + Q_liq + Q_boil + Q_stm);
   const items = [
@@ -136,7 +147,24 @@ function calcWaterHeating() {
   }
   items.push(['Sensible Liquid / Latent Freeze (0°C)', `${fmt(dir * Q_liq / 1e3, 4)} / ${fmt(dir * Q_melt / 1e3, 4)} kJ`]);
   items.push(['Ice / Boil (100°C) / Steam', `${fmt(dir * Q_ice / 1e3, 3)} / ${fmt(dir * Q_boil / 1e3, 3)} / ${fmt(dir * Q_stm / 1e3, 3)} kJ`]);
-  setOut('calOut', resGrid(items), isNum(P) && P <= 0 ? 'warn' : 'ok');
+  let ignored = '';
+  if (phase === 'freeze' && !frz) {
+    ignored = `“Freeze completely” ignored: the range does not reach 0 °C.`;
+  } else if (phase === 'boil' && !boil) {
+    ignored = `“Boil completely” ignored: the range does not reach 100 °C.`;
+  }
+  if (ignored) items.push(['Phase selector', ignored]);
+  // starting exactly at 0 or 100 °C in the "wrong" direction: the start state decides, so give both answers
+  const counted = frz && T1 === 0 && T2 > 0 ? ['melting', 'ice', 'liquid water', Q_melt] : boil && T1 === 100 && T2 < 100 ? ['condensing', 'steam', 'liquid water', Q_boil] : null;
+  if (counted) items.push(['Start state matters', `Includes ${counted[0]} (starts as ${counted[1]} at ${T1} °C). If it starts as ${counted[2]}: Q = ${fmt((Qtot - dir * counted[3]) / 1e3, 4)} kJ`, true]);
+  if (frz && T1 === T2) items.push(['Sign of $Q$', 'No temperature change: $|Q| = mL_f$. Heat is removed when freezing and added when melting.']);
+  for (const [name, T, other] of [['$T_{\\text{initial}}$', T1, T2], ['$T_{\\text{final}}$', T2, T1]]) {
+    if ((T !== 0 && T !== 100) || (T === 0 ? frz : boil)) continue;
+    if (other === T) { items.push(['Ambiguous phase', `No temperature change at ${T} °C: no latent heat counted. Select the phase change if there is one.`]); break; }
+    const assumed = T === 0 ? (other > 0 ? 'liquid water' : 'ice') : (other > 100 ? 'steam' : 'liquid water');
+    items.push(['Ambiguous phase', `${name} = ${T} °C: assumed ${assumed} there (no latent heat at that point). If not, enter ${other > T ? T - 0.001 : T + 0.001} °C.`]);
+  }
+  setOut('calOut', resGrid(items), ignored || counted || (isNum(P) && P <= 0) ? 'warn' : 'ok');
 }
 function preset2025Q10() {
   $('calM').value = '1'; $('calT1').value = '20'; $('calT2').value = '0';
@@ -171,7 +199,10 @@ function heatCurveSegments(pts, start) {
   const segs = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i], b = pts[i + 1], dT = b.T - a.T, dt = b.t - a.t;
-    segs.push({ a, b, name: a.label + b.label, dt, dT, slope: dT / dt, flat: Math.abs(dT) <= tol });
+    const flat = Math.abs(dT) <= tol, prev = segs[segs.length - 1];
+    // consecutive flat pieces at one temperature are a single plateau (one phase change)
+    if (flat && prev && prev.flat) { prev.b = b; prev.name = `${prev.a.label}–${b.label}`; prev.dt += dt; continue; }
+    segs.push({ a, b, name: a.label + b.label, dt, dT, slope: dT / dt, flat });
   }
   // A plateau's direction (heating/cooling) comes from the nearest sloped segment before it, else after it
   const dirAt = i => {
@@ -287,6 +318,14 @@ function calcHeatTransfer() {
   let ThK = toK(ThRaw), TcK = toK(TcRaw);
   let dT = isNum(dTraw) ? dTraw : (isNum(ThK) && isNum(TcK) ? ThK - TcK : NaN);
 
+  // Optional 2nd layer "k2, d2": ", ", ";" or a space separates, so decimal commas work; "205,0.5" still splits
+  const k2raw = ($('htK2')?.value || '').trim();
+  let parts = k2raw.split(/\s*;\s*|\s*,\s+|\s+,\s*|\s+/).filter(Boolean);
+  if (parts.length === 1 && k2raw.includes('.') && k2raw.split(',').length === 2) parts = k2raw.split(',');
+  const [k2, d2] = parts.map(x => Number(x.replace(',', '.')));
+  const two = parts.length === 2 && isNum(k2) && isNum(d2) && k2 > 0 && d2 > 0;
+  const r2 = two ? d2 / k2 : 0;   // R·A of layer 2
+
   const condBlanks = [P, k, A, d, dT].filter(x => !isNum(x)).length;
   if (condBlanks > 1) {
     setOut('htOut', 'Leave AT MOST ONE of (P, k₁, A/D, d₁, ΔT) blank to solve conduction.', 'err');
@@ -294,28 +333,38 @@ function calcHeatTransfer() {
   }
 
   let solvedTag = '';
+  const noLayer1 = () => setOut('htOut', `No positive solution: layer 2 alone (R = ${fmt(r2 / A, 4)} K/W) already lets no more than ${fmt(A * dT / r2, 4)} W through at this ΔT. Check P, ΔT, k₂ and d₂.`, 'err');
   if (!isNum(P)) {
-    P = k * A * dT / d;
+    P = A * dT / (d / k + r2);
     solvedTag = 'P';
   } else if (!isNum(k)) {
     if (dT === 0) { setOut('htOut', 'Cannot solve for k₁ when ΔT = 0.', 'err'); return; }
-    k = P * d / (A * dT);
-    if (k <= 0) { setOut('htOut', `Solved k₁ = ${fmt(k, 4)} ≤ 0 — check signs of P and ΔT = T_h − T_c.`, 'err'); return; }
+    const r1 = A * dT / P - r2;
+    if (two && !(r1 > 0)) { noLayer1(); return; }
+    k = d / r1;
+    if (!(k > 0 && isNum(k))) { setOut('htOut', `Solved k₁ = ${fmt(k, 4)} ≤ 0 — check signs of P and ΔT = T_h − T_c.`, 'err'); return; }
     solvedTag = 'k';
   } else if (!isNum(A)) {
     if (dT === 0) { setOut('htOut', 'Cannot solve for A when ΔT = 0.', 'err'); return; }
-    A = P * d / (k * dT);
+    A = P * (d / k + r2) / dT;
     if (A <= 0) { setOut('htOut', `Solved A = ${fmt(A, 4)} ≤ 0 — check signs of P and ΔT.`, 'err'); return; }
     solvedTag = 'A';
   } else if (!isNum(d)) {
-    d = k * A * dT / P;
+    d = k * (A * dT / P - r2);
+    if (two && d <= 0) { noLayer1(); return; }
     if (d <= 0) { setOut('htOut', `Solved d₁ = ${fmt(d, 4)} ≤ 0 — check signs of P and ΔT.`, 'err'); return; }
     solvedTag = 'd';
   } else if (!isNum(dT)) {
-    dT = P * d / (k * A);
+    dT = P * (d / k + r2) / A;
     if (!isNum(ThK) && isNum(TcK)) ThK = TcK + dT;
     else if (!isNum(TcK) && isNum(ThK)) TcK = ThK - dT;
     solvedTag = 'dT';
+  } else {
+    const Pc = A * dT / (d / k + r2);
+    if (!(Math.abs(P - Pc) <= 0.01 * Math.abs(Pc))) {
+      setOut('htOut', `Contradiction: P = ${fmt(P, 4)} W, but k, A, d${two ? ' (both layers)' : ''} and ${isNum(dTraw) ? 'ΔT' : 'T_hot − T_cold'} give ${fmt(Pc, 4)} W. Clear one of P, k₁, A/D, d₁ or ${isNum(dTraw) ? 'ΔT' : 'T_hot / T_cold'} to solve for it.`, 'err');
+      return;
+    }
   }
 
   const Deq = 2 * Math.sqrt(A / Math.PI);
@@ -342,22 +391,29 @@ function calcHeatTransfer() {
     }
   }
 
-  const k2raw = ($('htK2')?.value || '').trim();
-  if (k2raw && isNum(ThK) && isNum(TcK)) {
-    const parts = k2raw.split(/[,\s]+/).map(Number);
-    if (parts.length >= 2 && isNum(parts[0]) && isNum(parts[1]) && parts[0] > 0 && parts[1] > 0) {
-      const [k2, d2] = parts;
-      const R1 = d / (k * A), R2 = d2 / (k2 * A);
-      const Pser = (ThK - TcK) / (R1 + R2);
-      const Tj = ThK - Pser * R1;
-      // the series answer leads; the single-layer rows stay, relabelled so they are not read as the answer
-      items[0] = ['Layer 1 alone (full $\\Delta T$ across it)', items[0][1]];
-      items[1][2] = items[1][2] && solvedTag !== 'dT';
-      items.unshift(
-        ['Series 2-Layer Heat Flow $P_{\\text{series}}$', `${fmt(Pser, 5)} W (R_th = ${fmt(R1 + R2, 4)} K/W)`, true],
-        ['Junction Temperature $T_{\\text{junction}}$ (layer 1 on the hot side)', `${fmt(Tj, 5)} K (${fmt(Tj - 273.15, 4)} °C)`, true]
-      );
-    }
+  let Pflow = P;
+  if (two) {
+    const R1 = d / (k * A), R2 = r2 / A;
+    const Pser = dT / (R1 + R2);
+    Pflow = Pser;
+    const Tj = isNum(ThK) ? ThK - Pser * R1 : TcK + Pser * R2;
+    // the series answer leads; the single-layer rows stay, relabelled so they are not read as the answer
+    items[0] = ['Layer 1 alone (full $\\Delta T$ across it)', `${fmt(k * A * dT / d, 5)} W (R_th = ${fmt(R1, 4)} K/W)`];
+    items.unshift(
+      ['Series 2-Layer Heat Flow $P_{\\text{series}}$', `${fmt(Pser, 5)} W (R_th = ${fmt(R1 + R2, 4)} K/W)`, true],
+      isNum(Tj) ? ['Junction Temperature $T_{\\text{junction}}$ (layer 1 on the hot side)', `${fmt(Tj, 5)} K (${fmt(Tj - 273.15, 4)} °C)`, true]
+        : ['$\\Delta T$ across layer 1 (hot side) / layer 2', `${fmt(Pser * R1, 5)} K / ${fmt(Pser * R2, 5)} K`, true]
+    );
+  }
+  if (k2raw && !two) items.push(['Second layer', 'Not used: enter both $k_2$ and $d_2$, e.g. <code>0.04, 0.1</code>']);
+  if (isNum(dTraw) && isNum(ThK) && isNum(TcK) && Math.abs(ThK - TcK - dTraw) > 0.01 * Math.abs(dTraw)) {
+    items.push(['Which $\\Delta T$', `The ΔT field (${fmt(dTraw, 4)} K) is used for conduction, not T_hot − T_cold = ${fmt(ThK - TcK, 4)} K. Radiation uses T_hot and T_cold${two ? '; the junction temperature is counted down from T_hot' : ''}.`]);
+  }
+  const t = num('htTime'), Lm = num('htLatent');
+  if (t > 0) {
+    const Q = Math.abs(Pflow) * t;
+    items.push(['Heat conducted in time $t$: $Q = |P| t$', `${fmt(Q, 5)} J`, true]);
+    if (Lm > 0) items.push(['Mass melted / evaporated $m = Q/L$', `${fmt(Q / Lm, 4)} g`, true]);   // J / (kJ/kg) = g
   }
   setOut('htOut', resGrid(items), 'ok');
 }
@@ -456,15 +512,32 @@ function calcThermalMix() {
       const QmeltAll = m1 * L;
       const QcoolLiqToTm = m2 * c2 * (T2 - Tm);
       let regime = '', Teq = Tm, mMelted = 0, dS1 = 0, dS2 = 0;
-      if (QcoolLiqToTm < QwarmIce) {
-        regime = 'All ice stays solid (liquid cools below T_m — assuming liquid c₂ stays constant)';
+      // body 2 can change phase only if it is the same substance as body 1 (same liquid c)
+      const same = Math.abs(c2 - c1After) <= 0.01 * c1After;
+      const QfreezeAll = m2 * L;
+      let mFrozen = 0;
+      if (QcoolLiqToTm < QwarmIce && same && QwarmIce - QcoolLiqToTm <= QfreezeAll) {
+        mFrozen = (QwarmIce - QcoolLiqToTm) / L;
+        regime = `PART OF THE WATER FREEZES: equilibrium at T_m = ${fmt(Tm, 4)} °C, no ice melts`;
+        dS1 = m1 * c1 * Math.log(TmK / T1K);
+        dS2 = m2 * c2 * Math.log(TmK / T2K) - mFrozen * L / TmK;
+      } else if (QcoolLiqToTm < QwarmIce && same) {
+        mFrozen = m2;
+        Teq = Tm - (QwarmIce - QcoolLiqToTm - QfreezeAll) / ((m1 + m2) * c1);
+        regime = 'ALL THE WATER FREEZES and everything ends below T_m (frozen water uses the solid c₁)';
+        const TeqK = Teq + 273.15;
+        dS1 = m1 * c1 * Math.log(TeqK / T1K);
+        dS2 = m2 * c2 * Math.log(TmK / T2K) - m2 * L / TmK + m2 * c1 * Math.log(TeqK / TmK);
+      } else if (QcoolLiqToTm < QwarmIce) {
+        regime = 'All ice stays solid; liquid ends below T_m (c₂ ≠ c₁′, so taken as another liquid that does not freeze)';
         Teq = (m1 * c1 * T1 + m2 * c2 * T2) / (m1 * c1 + m2 * c2);
         const TeqK = Teq + 273.15;
         dS1 = m1 * c1 * Math.log(TeqK / T1K);
         dS2 = m2 * c2 * Math.log(TeqK / T2K);
       } else if (QcoolLiqToTm <= QwarmIce + QmeltAll) {
         mMelted = (QcoolLiqToTm - QwarmIce) / L;
-        regime = `PARTIAL MELT at T_m = ${fmt(Tm, 4)} °C`;
+        regime = mMelted > 0 ? `PARTIAL MELT at T_m = ${fmt(Tm, 4)} °C`
+          : `Ice warms exactly to T_m = ${fmt(Tm, 4)} °C: nothing melts, all the water stays liquid`;
         Teq = Tm;
         dS1 = m1 * c1 * Math.log(TmK / T1K) + mMelted * L / TmK;
         dS2 = m2 * c2 * Math.log(TmK / T2K);
@@ -480,7 +553,8 @@ function calcThermalMix() {
       setOut('mixOut', resGrid([
         ['Regime', regime, true],
         ['Equilibrium Temp $T_{\\text{eq}}$', `${fmt(Teq, 5)} °C (${fmt(Teq + 273.15, 5)} K)`, true],
-        ['Mass Melted / Solid Left', `${fmt(mMelted, 5)} kg / ${fmt(m1 - mMelted, 5)} kg`],
+        mFrozen > 0 ? ['Water Frozen / Total Solid', `${fmt(mFrozen, 5)} kg / ${fmt(m1 + mFrozen, 5)} kg`, true]
+          : ['Mass Melted / Solid Left', `${fmt(mMelted, 5)} kg / ${fmt(m1 - mMelted, 5)} kg`],
         ['Heat: Warm Ice / Melt All / Available', `${fmt(QwarmIce / 1e3, 3)} / ${fmt(QmeltAll / 1e3, 3)} / ${fmt(QcoolLiqToTm / 1e3, 3)} kJ`],
         ['$\\Delta S_1$ / $\\Delta S_2$ / $\\Delta S_{\\text{univ}}$', `${fmt(dS1, 4)} / ${fmt(dS2, 4)} / ${fmt(dSuniv, 5)} J/K`, true]
       ]), 'ok');
@@ -491,8 +565,23 @@ function calcThermalMix() {
       const QcondAll = m1 * L;
       const QwarmLiqToTm = m2 * c2 * (Tm - T2);
       let regime = '', Teq = Tm, mCond = 0, dS1 = 0, dS2 = 0;
-      if (QwarmLiqToTm < QcoolVap) {
-        regime = 'Vapor remains gas (heats liquid past T_b — check boiling of body 2!)';
+      const same = Math.abs(c2 - c1After) <= 0.01 * c1After;
+      const excess = QcoolVap - QwarmLiqToTm, QboilAll = m2 * L;
+      let mBoiled = 0;
+      if (excess > 0 && same && excess <= QboilAll) {
+        mBoiled = excess / L;
+        regime = `PART OF THE LIQUID BOILS: equilibrium at T_b = ${fmt(Tm, 4)} °C, no vapor condenses`;
+        dS1 = m1 * c1 * Math.log(TmK / T1K);
+        dS2 = m2 * c2 * Math.log(TmK / T2K) + mBoiled * L / TmK;
+      } else if (excess > 0 && same) {
+        mBoiled = m2;
+        Teq = Tm + (excess - QboilAll) / ((m1 + m2) * c1);
+        regime = 'ALL THE LIQUID BOILS: everything ends as gas above T_b (boiled liquid uses the vapor c₁)';
+        const TeqK = Teq + 273.15;
+        dS1 = m1 * c1 * Math.log(TeqK / T1K);
+        dS2 = m2 * c2 * Math.log(TmK / T2K) + m2 * L / TmK + m2 * c1 * Math.log(TeqK / TmK);
+      } else if (excess > 0) {
+        regime = 'Vapor remains gas; liquid ends above T_b (c₂ ≠ c₁′, so taken as another liquid that does not boil)';
         Teq = (m1 * c1 * T1 + m2 * c2 * T2) / (m1 * c1 + m2 * c2);
         const TeqK = Teq + 273.15;
         dS1 = m1 * c1 * Math.log(TeqK / T1K);
@@ -515,7 +604,8 @@ function calcThermalMix() {
       setOut('mixOut', resGrid([
         ['Regime', regime, true],
         ['Equilibrium Temp $T_{\\text{eq}}$', `${fmt(Teq, 5)} °C (${fmt(Teq + 273.15, 5)} K)`, true],
-        ['Mass Condensed / Vapor Left', `${fmt(mCond, 5)} kg / ${fmt(m1 - mCond, 5)} kg`],
+        mBoiled > 0 ? ['Liquid Boiled / Total Gas', `${fmt(mBoiled, 5)} kg / ${fmt(m1 + mBoiled, 5)} kg`, true]
+          : ['Mass Condensed / Vapor Left', `${fmt(mCond, 5)} kg / ${fmt(m1 - mCond, 5)} kg`],
         ['Heat: Cool Vapor / Cond. All / Needed', `${fmt(QcoolVap / 1e3, 3)} / ${fmt(QcondAll / 1e3, 3)} / ${fmt(QwarmLiqToTm / 1e3, 3)} kJ`],
         ['$\\Delta S_1$ / $\\Delta S_2$ / $\\Delta S_{\\text{univ}}$', `${fmt(dS1, 4)} / ${fmt(dS2, 4)} / ${fmt(dSuniv, 5)} J/K`, true]
       ]), 'ok');
@@ -642,6 +732,14 @@ function calcMfp() {
   if (isNum(p) && p <= 0) { setOut('mfpOut', 'Pressure p must be > 0.', 'err'); return; }
   if (isNum(r) && r <= 0) { setOut('mfpOut', 'Molecular radius r must be > 0.', 'err'); return; }
   if (isNum(lam) && lam <= 0) { setOut('mfpOut', 'Mean free path λ must be > 0.', 'err'); return; }
+  if (isNum(vrmsIn) && isNum(T) && M_g > 0) {
+    const v = Math.sqrt(3 * PHYS.R * T / (M_g * 1e-3));
+    if (Math.abs(vrmsIn - v) > 0.01 * v) { setOut('mfpOut', `Contradiction: T and M give v_rms = ${fmt(v, 4)} m/s, not the target ${fmt(vrmsIn, 4)} m/s. Clear T or M to solve it from v_rms (or clear v_rms).`, 'err'); return; }
+  }
+  if (blanks === 0) {
+    const lamC = (PHYS.kB * T) / (K * r * r * p);
+    if (Math.abs(lam - lamC) > 0.01 * lamC) { setOut('mfpOut', `Contradiction: T${solvedTFromV ? ' (from v_rms and M)' : ''}, p and r give λ = ${fmt(lamC * 1e9, 4)} nm, not ${fmt(lam * 1e9, 4)} nm. Clear one of T, p, r, λ.`, 'err'); return; }
+  }
 
   if (!isNum(lam)) lam = (PHYS.kB * T) / (K * r * r * p);
   else if (!isNum(T)) T = (lam * K * r * r * p) / PHYS.kB;

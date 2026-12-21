@@ -485,6 +485,38 @@ test.describe('bilingual paste states every number twice', () => {
   });
 });
 
+test('stkOut: a block tied to a wall and resting on another is the tied top block', () => {
+  for (const q of ['A 2.0 kg block tied to a wall by a horizontal rope rests on a 5.0 kg block on a rough floor. The friction coefficient is 0.30 at both surfaces.',
+    'En 2,0 kg klods, der er bundet til en væg, ligger på en 5,0 kg klods.']) {
+    const p = plan('stkOut', q), f = fills(p);
+    assert.equal(sels(p).stkWhich, 'tied');
+    assert.deepEqual([f.stkMt, f.stkMb], [2, 5]);
+  }
+});
+
+test('stkOut: one coefficient at both surfaces; a tied lower block is not solved', () => {
+  const f = fills(plan('stkOut', 'A 2.0 kg block tied to a wall by a rope rests on a 5.0 kg block on a rough floor. The friction coefficient is 0.30 at both surfaces.'));
+  assert.deepEqual([f.stkMus, f.stkMuk, f.stkMuf], [0.3, 0.3, 0.3]);
+  assert.equal(plan('stkOut', 'A 3.0 kg block sits on a 6.0 kg block. The lower block is tied to a wall. The upper block is pulled with 20 N.').filledCount, 0);
+});
+
+test('suvOut: two accelerations in turn are not answered for the first phase only (202512 Q2)', () => {
+  const p = plan('suvOut', 'A body starts from rest and has an acceleration of 1.00 m/s^2 for 1.00 s. Then the body has an acceleration of 0.500 m/s^2 for 1.00 s. How far does the object move during the 2.00 s?');
+  assert.equal(p.filledCount, 0);
+  assert.match(p.message, /two accelerations/);
+});
+
+test('flOut: "énatomig" is monatomic, and an unstated gas is asked for', () => {
+  assert.equal(sels(plan('flOut', 'En gas udvider sig isobart, og der tilføres 700 J varme til 0,50 mol énatomig gas.')).flD, '3');
+  assert.match(plan('flOut', 'A gas expands at constant pressure while 700 J of heat is added. How much work does it do?').message, /Gas box/);
+});
+
+test('swgOut: "om sin ene ende" is a rod about its end', () => {
+  const p = plan('swgOut', 'En tynd stang med længden 1,2 m og massen 3,0 kg kan dreje om sin ene ende. Den slippes fra vandret.');
+  assert.equal(sels(p).swgBody, 'rodEnd');
+  assert.equal(fills(p).swgL, 1.2);
+});
+
 test.describe('banner labels', () => {
   test('a short symbol from the label, else the label text', () => {
     assert.equal(QRP.shortFieldLabel('Static $\\mu_s$'), 'μ_s');
@@ -496,4 +528,133 @@ test.describe('banner labels', () => {
   test('long lists are cut at six', () => {
     assert.equal(QRP.labelList(['a', 'b', 'a', 'c', 'd', 'e', 'f', 'g', 'h']), 'a, b, c, d, e, f, +2 more');
   });
+});
+
+test.describe('gap solvers and new fields', () => {
+  const texts = p => Object.fromEntries((p.textFills || []).map(t => [t.id, t.value]));
+  // fills and selects must hold the expected values, the blank ids must be cleared and not filled
+  const check = (key, q, want, blank = [], sel = {}) => {
+    const p = plan(key, q), f = { ...fills(p), ...texts(p) };
+    for (const [id, v] of Object.entries(want)) assert.equal(f[id], v, `${id} in: ${q}`);
+    for (const [id, v] of Object.entries(sel)) assert.equal(sels(p)[id], v, `${id} in: ${q}`);
+    for (const id of blank) {
+      assert.equal(f[id], undefined, `${id} must stay blank in: ${q}`);
+      assert.ok(p.clearIds.includes(id), `${id} must be cleared in: ${q}`);
+    }
+  };
+
+  test('flOut: the process is selected', () => {
+    check('flOut', '2.0 mol of a diatomic ideal gas is heated at constant volume from 300 K to 400 K.', { flN: 2, flT1: 300, flT2: 400 }, ['flQ'], { flProc: 'isochoric' });
+    check('flOut', 'En gas opvarmes ved konstant tryk, og der tilføres 700 J varme.', { flQ: 700 }, [], { flProc: 'isobaric' });
+    check('flOut', '3 mol gas i en stiv beholder får tilført 900 J varme.', { flN: 3, flQ: 900 }, [], { flProc: 'isochoric' });
+    check('flOut', 'En gas komprimeres adiabatisk fra 300 K til 450 K.', { flT1: 300, flT2: 450 }, ['flQ'], { flProc: 'adiabatic' });
+    check('flOut', 'A monatomic gas expands isothermally at 300 K to twice its volume.', { flR: 2 }, ['flW'], { flProc: 'isothermal' });
+    const p = plan('flOut', '500 J of heat is added to 1.0 mol of a gas. What is the temperature change?');
+    assert.equal(sels(p).flProc, undefined);
+    assert.match(p.message, /Process not recognised/);
+  });
+
+  test('flOut: Q is positive into the gas, W positive done by the gas', () => {
+    check('flOut', '500 J of heat is removed from a gas while 200 J of work is done on it.', { flQ: -500, flW: -200 }, [], { flProc: 'general' });
+    check('flOut', 'En gas afgiver 500 J varme, mens der udføres et arbejde på 200 J på gassen.', { flQ: -500, flW: -200 });
+    check('flOut', 'En gas modtager 800 J varme og udfører et arbejde på 300 J.', { flQ: 800, flW: 300 });
+    check('flOut', 'The internal energy of a gas decreases by 400 J while the gas does 250 J of work on the surroundings.', { flDU: -400, flW: 250 }, ['flQ']);
+  });
+
+  test('flxOut: a rotation changes the angle after, not before', () => {
+    check('flxOut', 'A square coil with 100 turns and side 10 cm lies perpendicular to a 0.50 T field. It is flipped 180° in 0.20 s.',
+      { flxN: 100, flxS1: 10, flxS2: 10, flxB1: 0.5, flxB2: 0.5, flxDt: 0.2, flxTh1: 0, flxTh2: 180 }, ['flxR'], { flxShape: 'square' });
+    check('flxOut', 'En spole med 200 vindinger og areal 0.010 m^2 drejes 90 grader på 0.050 s i et magnetfelt på 0.40 T.', { flxTh1: 0, flxTh2: 90, flxS1: 0.01 });
+    check('flxOut', 'A coil of 250 turns and area 30 cm^2 is initially parallel to a 0.60 T field. It is rotated so that its plane is perpendicular to the field in 0.020 s.', { flxTh1: 90, flxTh2: 0 });
+  });
+
+  test('flxOut: removed from the field / field drops to zero ends with no flux', () => {
+    check('flxOut', 'A 100 turn square coil of side 10 cm is removed from a 0.50 T field in 0.20 s.', { flxB1: 0.5, flxB2: 0, flxTh1: 0, flxTh2: 0 });
+    check('flxOut', 'The field through a 20 turn loop of area 0.050 m^2 drops from 0.30 T to zero in 0.10 s.', { flxB1: 0.3, flxB2: 0 });
+    check('flxOut', 'En kvadratisk spole med sidelængde 4,0 cm og 100 vindinger trækkes helt ud af et felt på 0,30 T på 0,10 s.', { flxB2: 0, flxS1: 4 });
+  });
+
+  test('swgOut: a height above the lowest point is h, not the pivot distance', () => {
+    check('swgOut', 'A rod of mass 2.0 kg and length 1.0 m pivots about one end. Its centre of mass is released from a height 0.40 m above its lowest position.',
+      { swgM: 2, swgL: 1, swgVal: 0.4 }, ['swgD'], { swgBody: 'rodEnd', swgMode: 'h' });
+    check('swgOut', 'En stang med massen 3,0 kg og længden 1,5 m er ophængt i den ene ende. Massemidtpunktet slippes 0,25 m over det laveste punkt.', { swgVal: 0.25, swgL: 1.5 }, ['swgD']);
+    check('swgOut', 'The centre of mass is raised 0.10 m above the lowest point. The moment of inertia about the pivot is 0.20 kg·m^2.', { swgVal: 0.1, swgI: 0.2 }, ['swgD']);
+  });
+
+  test('rodOut: a distance from the end is the pivot, not the length', () => {
+    check('rodOut', 'A rod is pivoted 0.2 m from its end and pushed with 50 N.', { rodA: 0.2, rodF: 50 }, ['rodL', 'rodM']);
+    check('rodOut', 'A uniform rod of length 2.0 m and mass 8.0 kg is pivoted 0.2 m from its end. A force of 100 N acts downward at the end A.', { rodL: 2, rodA: 0.2, rodB: 0, rodGam: -90 }, ['rodBeta']);
+    check('rodOut', 'En stang på 6,0 kg og længden 3,0 m er understøttet 0,75 m fra den ene ende. En kraft på 80 N virker lodret nedad i den anden ende. Stangen er vandret.',
+      { rodL: 3, rodA: 0.75, rodBeta: 0, rodGam: -90 });
+  });
+
+  test('tcbOut: both angles, measured from the horizontal', () => {
+    check('tcbOut', 'A 20 kg lamp hangs from two cables; each half makes 15 degrees with the horizontal.', { tcbM: 20, tcbTh1: 15, tcbTh2: 15 });
+    check('tcbOut', 'A 20 kg sign is held by two cables, each making an angle of 15° with the vertical.', { tcbTh1: 75, tcbTh2: 75 });
+    check('tcbOut', 'En lampe på 5,0 kg hænger i to snore, der hver danner 30 grader med vandret.', { tcbTh1: 30, tcbTh2: 30 });
+    check('tcbOut', 'A 10 kg mass is suspended by two ropes and the angle between the ropes is 60°.', { tcbTh1: 60, tcbTh2: 60 });
+    check('tcbOut', 'A 20 kg lamp hangs from two cables; one makes 15 degrees with the horizontal.', { tcbTh1: 15 }, ['tcbTh2']);
+  });
+
+  test('abOut: braking is a magnitude and the known total is selected', () => {
+    check('abOut', 'A car accelerates from rest at 2.0 m/s^2 and then brakes to rest with a deceleration of 4.0 m/s^2. The total distance is 600 m.', { abA1: 2, abA2: 4, abVal: 600 }, [], { abKnown: 'D' });
+    check('abOut', 'A train accelerates at 0.50 m/s^2 and then decelerates at 1.0 m/s^2 until it stops. The whole trip takes 90 s.', { abA2: 1, abVal: 90 }, [], { abKnown: 'T' });
+    check('abOut', 'Et tog accelererer med 0,40 m/s^2 og bremser med 0,80 m/s^2. Afstanden mellem stationerne er 1500 m.', { abA1: 0.4, abA2: 0.8, abVal: 1500 }, [], { abKnown: 'D' });
+    check('abOut', 'A car accelerates at 3.0 m/s^2 for 6.0 s from rest and then brakes with 6.0 m/s^2.', { abA1: 3, abA2: 6 }, ['abVal']);
+  });
+
+  test('dfOut: the function and the time are copied, or left blank', () => {
+    check('dfOut', 'The position of a particle is x(t) = 2t^3 - 3.0 t^2 + 4. What is the acceleration at t = 2.0 s?', { dfF: '2*t^3 - 3.0*t^2 + 4', dfT: 2 }, ['dfY'], { dfKind: 'x' });
+    check('dfOut', 'A wheel rotates with \\theta(t)=2t^{3} rad. What is the angular velocity at t = 1.5 s?', { dfF: '2*t^3', dfT: 1.5 }, [], { dfKind: 'theta' });
+    check('dfOut', 'En partikel bevæger sig med x(t) = 4,0 t² − 2,0 t³. Hvad er hastigheden til tiden t = 3,0 s?', { dfF: '4.0*t^2 - 2.0*t^3', dfT: 3 });
+    check('dfOut', 'x(t) = 5.0 m + (2.0 m/s^2) t^2. What is the velocity at t = 2 s?', { dfT: 2 }, ['dfF']);
+    check('dfOut', 'The position is x(t) = A t^3 - B t where A = 2. Find v at t = 2 s.', { dfT: 2 }, ['dfF']);
+  });
+
+  test('conOut: with T or v given the angle box is cleared', () => {
+    check('conOut', 'A conical pendulum with string length 1.5 m and mass 100 g moves with speed 5.5 m/s. The string tension is 2.4 N. What is the angle?', { conT: 2.4, conV: 5.5 }, ['conAng']);
+    check('conOut', 'En konisk pendul har snorlængde 1,2 m og masse 0,50 kg, og farten er 2,0 m/s. Hvad er vinklen?', { conV: 2 }, ['conAng', 'conT']);
+    check('conOut', 'A conical pendulum of length 1.0 m makes an angle of 25° with the vertical. Find the speed.', { conAng: 25 });
+  });
+
+  const Q10 = 'A homogeneous cylinder with mass m1 = 1000 kg and radius R = 0.05 m hangs in a frictionless bearing through the central axis. A bullet with mass m2 = 0.01 kg and horizontal velocity v is being shot into the cylinder and quickly drills into the edge of the cylinder. Right after the collision the angular velocity of the system is ω0 = 0.12 s^-1. What is the speed of the bullet?';
+  test('rcOut: the bullet is m and the disk is M_disk', () => {
+    check('rcOut', Q10, { rcM: 0.01, rcDiskM: 1000, rcDiskR: 0.05, rcR: 0.05, rcWf: 0.12 }, ['rcV', 'rcMtot']);
+    check('rcOut', 'A bullet of 10 g hits a 1000 g disk of radius 0.20 m at the rim with speed 300 m/s.', { rcM: 0.01, rcDiskM: 1, rcDiskR: 0.2, rcV: 300 }, ['rcMtot']);
+    check('rcOut', 'En riffelkugle med massen 8 g og farten 350 m/s borer sig ind i kanten af en cylinder med massen 4,0 kg og radius 0,10 m.', { rcM: 0.008, rcDiskM: 4, rcDiskR: 0.1 });
+    check('rcOut', 'A 50 kg child runs at 3.0 m/s and jumps onto the rim of a 120 kg merry-go-round disk of radius 2.0 m.', { rcM: 50, rcDiskM: 120, rcDiskR: 2 });
+  });
+
+  test('htOut: both layers of a two-material rod, hot side first; May 2017 Q13', () => {
+    const q = 'A metal rod with a cross section area 5 cm^2 is composed of a piece of copper with length L1 = 0.40 m and a piece of aluminum with length L2 = 0.50 m. The copper end is in liquid nitrogen at 77 K. The aluminum end is in air with temperature 25 °C. Coefficient of heat conduction for copper and aluminum are respectively 386 W/(K·m) and 220 W/(K·m). Heat of vaporization is 200 kJ/kg. How much evaporates during 60 s?';
+    check('htOut', q, { htK: 220, htD: 0.5, htK2: '386, 0.4', htTime: 60, htLatent: 200 }, ['htDiam']);
+    check('htOut', 'A rod consists of 0.50 m of copper (k = 400 W/(m·K)) joined to 0.25 m of steel (k = 50 W/(m·K)). The ends are held at 100 °C and 0 °C.', { htK: 400, htD: 0.5, htK2: '50, 0.25' });
+    check('htOut', 'A rod is made of two materials with conductivities 400 W/(m·K) and 50 W/(m·K). Its total length is 1.0 m, ends at 100 °C and 0 °C.', {}, ['htK', 'htD', 'htK2', 'htDiam']);
+  });
+
+  test('ellOut: a satellite mass is never the central mass', () => {
+    check('ellOut', 'A satellite of mass 500 kg has perigee 7.0e6 m and apogee 1.4e7 m around a planet with mass 6.0e24 kg.', { ellM: 6e24 }, [], { ellBody: 'custom' });
+    check('ellOut', 'A satellite with mass 850 kg moves around Mars with rp = 4.0e6 m and ra = 9.0e6 m.', {}, ['ellM']);
+    check('ellOut', 'En satellit med massen 1200 kg kredser om Solen med perihel 1,0e11 m og aphel 2,0e11 m.', {}, [], { ellBody: 'sun' });
+  });
+
+  test('stkOut: top tied to the wall, masses by position', () => {
+    check('stkOut', 'Two blocks are stacked, 2.0 kg on top of 5.0 kg. The top block is tied to the wall with a rope. A force of 30 N pulls the bottom block.', { stkMt: 2, stkMb: 5 }, [], { stkWhich: 'tied' });
+    check('stkOut', 'En klods på 1,5 kg ligger oven på en klods på 4,0 kg. Den øverste klods er bundet til væggen. μ_s = 0,5 og μ_k = 0,4.', { stkMt: 1.5, stkMb: 4, stkMuk: 0.4 }, [], { stkWhich: 'tied' });
+  });
+
+  test('pulOut: the scale reading has its own box and the person is m2', () => {
+    check('pulOut', 'A person of mass 70 kg stands on a scale in an elevator. The scale reads 800 N. The elevator mass is 500 kg.', { pulM2: 70, pulM1: 500, pulScale: 800 });
+    check('pulOut', 'En person på 80 kg står på en badevægt i en elevator. Vægten viser 900 N.', { pulM2: 80, pulScale: 900 });
+    check('pulOut', 'You stand on a bathroom scale in a lift. Your mass is 60 kg and the scale shows 500 N.', { pulM2: 60, pulScale: 500 });
+  });
+});
+
+test('flOut: mixed kJ and J are both filled in J', () => {
+  const p = plan('flOut', 'A gas absorbs 2.0 kJ of heat and does 500 J of work.');
+  assert.deepEqual([fills(p).flQ, fills(p).flW, sels(p).flEu], [2000, 500, '1']);
+});
+
+test('a decimal comma before the closing full stop', () => {
+  assert.match(QRP.prepStem('Den kinetiske friktionskoefficient er μ_k = 0,4.'), /μ_k = 0\.4\./);
 });

@@ -4,7 +4,9 @@ function runOde1D() {
   let y = num('odeY0'), v = num('odeV0'), tend = num('odeTend'), dt = num('odeDt');
   const method = $('odeMethod').value;
   if (![y, v, tend, dt].every(isNum) || dt <= 0 || tend <= 0) { setOut('odeOut', 'Check numeric parameters.', 'err'); return; }
-  const steps = Math.min(Math.ceil(tend / dt), 200000);
+  const nReq = Math.ceil(tend / dt - 1e-9);
+  const steps = Math.min(nReq, 200000);
+  if (nReq > steps) dt = tend / steps;
   const accel = (t, yv, vv) => evalMath(expr, { t, y: yv, v: vv });
 
   try { const test = accel(0, y, v); if (!isNum(test)) throw new Error('Non-numeric acceleration'); }
@@ -13,60 +15,71 @@ function runOde1D() {
   const pts = [[0, y]];
   const sampleEvery = Math.max(1, Math.floor(steps / 400));
   let yMax = y, yMin = y, vMax = Math.abs(v);
-  const upCrossings = [], peaks = [];
-  let prevY = y, prevV = v;
+  const upCrossings = [], peaks = [], troughs = [];
+  let prevY = y, prevV = v, divergedAt = NaN;
+  // Starting at rest is an extremum: a maximum if the body is first pushed down, a minimum if up
+  const a0 = accel(0, y, v);
+  if (v === 0 && a0 !== 0) (a0 < 0 ? peaks : troughs).push(0);
+  if (y === 0 && v > 0) upCrossings.push(0);
 
   for (let i = 0; i < steps; i++) {
     const t = i * dt;
+    const h = i === steps - 1 ? tend - t : dt;   // the last step lands exactly on t_end
     let ny, nv;
     if (method === 'rk4') {
       const k1y = v, k1v = accel(t, y, v);
-      const k2y = v + 0.5 * dt * k1v, k2v = accel(t + 0.5 * dt, y + 0.5 * dt * k1y, k2y);
-      const k3y = v + 0.5 * dt * k2v, k3v = accel(t + 0.5 * dt, y + 0.5 * dt * k2y, k3y);
-      const k4y = v + dt * k3v, k4v = accel(t + dt, y + dt * k3y, k4y);
-      ny = y + (dt / 6) * (k1y + 2 * k2y + 2 * k3y + k4y);
-      nv = v + (dt / 6) * (k1v + 2 * k2v + 2 * k3v + k4v);
+      const k2y = v + 0.5 * h * k1v, k2v = accel(t + 0.5 * h, y + 0.5 * h * k1y, k2y);
+      const k3y = v + 0.5 * h * k2v, k3v = accel(t + 0.5 * h, y + 0.5 * h * k2y, k3y);
+      const k4y = v + h * k3v, k4v = accel(t + h, y + h * k3y, k4y);
+      ny = y + (h / 6) * (k1y + 2 * k2y + 2 * k3y + k4y);
+      nv = v + (h / 6) * (k1v + 2 * k2v + 2 * k3v + k4v);
     } else if (method === 'ec') {
-      nv = v + accel(t, y, v) * dt;
-      ny = y + nv * dt;
+      nv = v + accel(t, y, v) * h;
+      ny = y + nv * h;
     } else {
       const a = accel(t, y, v);
-      ny = y + v * dt;
-      nv = v + a * dt;
+      ny = y + v * h;
+      nv = v + a * h;
     }
-    if (!Number.isFinite(ny)) break;
+    if (!Number.isFinite(ny)) { divergedAt = t; break; }
 
     // Detect upward zero-crossing with linear interpolation
     if (prevY < 0 && ny >= 0) {
       const frac = -prevY / (ny - prevY);
-      upCrossings.push(t + frac * dt);
+      upCrossings.push(t + frac * h);
     }
-    // Detect local maxima (v crosses from + to -)
-    if (prevV > 0 && nv <= 0) {
-      const frac = prevV / (prevV - nv);
-      peaks.push(t + frac * dt);
-    }
+    // Detect local maxima (v crosses from + to -) and minima (- to +)
+    if (prevV > 0 && nv <= 0) peaks.push(t + h * prevV / (prevV - nv));
+    if (prevV < 0 && nv >= 0) troughs.push(t + h * prevV / (prevV - nv));
 
     y = ny; v = nv; prevY = y; prevV = v;
     if (y > yMax) yMax = y;
     if (y < yMin) yMin = y;
     if (Math.abs(v) > vMax) vMax = Math.abs(v);
-    if ((i + 1) % sampleEvery === 0) pts.push([(i + 1) * dt, y]);
+    if ((i + 1) % sampleEvery === 0 || i === steps - 1) pts.push([t + h, y]);
   }
 
-  let T_est = NaN;
-  if (upCrossings.length >= 2) T_est = upCrossings[upCrossings.length - 1] - upCrossings[upCrossings.length - 2];
-  else if (peaks.length >= 2) T_est = peaks[peaks.length - 1] - peaks[peaks.length - 2];
-  else if (peaks.length === 1 && num('odeV0') === 0) T_est = peaks[0];
+  // A period is the time between two events of the same kind
+  const gap = ev => ev.length >= 2 ? ev[ev.length - 1] - ev[ev.length - 2] : NaN;
+  const moves = yMax - yMin > 1e-9 * Math.max(1, Math.abs(yMax));
+  const T_est = moves ? [upCrossings, peaks, troughs].map(gap).find(isNum) ?? NaN : NaN;
 
   const items = [
-    ['Exact Simulated Period $T$', isNum(T_est) ? `${fmt(T_est, 5)} s` : 'No full cycle in $t_{\\text{end}}$', true],
+    ['Exact Simulated Period $T$', isNum(T_est) ? `${fmt(T_est, 5)} s` : 'No full cycle in $t_{\\text{end}}$ (increase it to get a period)', true],
     ['Frequency $f = 1/T$', isNum(T_est) ? `${fmt(1 / T_est, 4)} Hz` : '—'],
     ['$y_{\\min}$ / $y_{\\max}$', `${fmt(yMin, 4)} / ${fmt(yMax, 4)}`],
     ['Max $|v|$', fmt(vMax, 4)],
     ['Final $y(t_{\\text{end}})$', fmt(y, 5)]
   ];
-  setOut('odeOut', resGrid(items), 'ok');
+  const notes = [];
+  if (nReq > steps) notes.push(`Step enlarged to dt = ${fmt(dt)} s: at most ${steps} steps are computed.`);
+  if (isNum(divergedAt)) notes.push(`The solution diverged at t = ${fmt(divergedAt)} s; the values above stop there, not at t_end.`);
+  // In expressions e and c are physical constants
+  const bare = name => new RegExp(`(^|[^A-Za-z0-9_.])${name}(?![A-Za-z0-9_])`).test(expr);
+  if (bare('e')) notes.push('e is the elementary charge (1.602e-19 C), not Euler\'s number: write exp(-t).');
+  if (bare('c')) notes.push('c is the speed of light (2.998e8 m/s): use a number for a damping constant.');
+  if (notes.length) items.push(['⚠ Note', notes.join('<br>'), true]);
+  setOut('odeOut', resGrid(items), notes.length ? 'warn' : 'ok');
   drawPlot('odeCanvas', [{ name: 'y(t)', pts }], { xlabel: 'Time t (s)', ylabel: 'y(t) [rad or m]' });
 }
 function presetOdeQ4() {
@@ -204,18 +217,21 @@ function runDragProj() {
   };
 
   let x = 0, y = y0, vx = v0 * Math.cos(rad), vy = v0 * Math.sin(rad), t = 0;
-  const dt = 0.005, maxTime = 120, maxSteps = Math.ceil(maxTime / dt);
+  const maxTime = 120, maxSteps = 1000000, vTerm = kDrag > 0 ? Math.sqrt(g / kDrag) : 0;
+  // Step well below the drag time scale m/(D v), otherwise RK4 blows up for strong drag
+  const stepFor = (vx, vy) => Math.min(0.005, 0.1 / (kDrag * Math.max(Math.hypot(vx - vw, vy), vTerm)) || 0.005);
   const ptsDrag = [[x, y]];
   let apex = { x, y, t }, apexFound = vy <= 0;
   let landed = false, aboveYf = y0 > yf;
   let xLand = x, yLand = y, vxLand = vx, vyLand = vy, tLand = t;
-  const sampleEvery = 4;
+  let nextSample = 0.02;
 
   // Handle degenerate launch exactly at or below landing height with non-positive vy
   if (y0 <= yf && vy <= 0) {
     landed = (y0 === yf);
   } else {
-    for (let i = 1; i <= maxSteps; i++) {
+    for (let i = 1; i <= maxSteps && t < maxTime - 1e-9; i++) {
+      const dt = stepFor(vx, vy);
       const [nx, ny, nvx, nvy] = rk4Step(x, y, vx, vy, dt);
       if (![nx, ny, nvx, nvy].every(Number.isFinite)) break;
 
@@ -240,8 +256,8 @@ function runDragProj() {
         break;
       }
 
-      x = nx; y = ny; vx = nvx; vy = nvy; t = i * dt;
-      if (i % sampleEvery === 0) ptsDrag.push([x, y]);
+      x = nx; y = ny; vx = nvx; vy = nvy; t += dt;
+      if (t >= nextSample - 1e-9) { ptsDrag.push([x, y]); nextSample += 0.02; }
     }
   }
   if (!landed && ptsDrag[ptsDrag.length - 1][0] !== x) ptsDrag.push([x, y]);
@@ -269,7 +285,7 @@ function runDragProj() {
     ['Apex (x, y, t)', `(${fmt(apex.x, 4)}, ${fmt(apex.y, 4)}) m at t = ${fmt(apex.t, 4)} s`, true],
     ['Impact Speed & Angle', `${fmt(speedLand, 5)} m/s at ${fmt(angLand, 3)}°`]
   ] : [
-    ['Status', `Did not reach y_f = ${fmt(yf, 4)} m within ${maxTime} s (max y = ${fmt(apex.y, 4)} m)`, true],
+    ['Status', `Did not reach y_f = ${fmt(yf, 4)} m within ${fmt(Math.min(t, maxTime), 4)} s (max y = ${fmt(apex.y, 4)} m)`, true],
     ['Apex (x, y, t)', `(${fmt(apex.x, 4)}, ${fmt(apex.y, 4)}) m at t = ${fmt(apex.t, 4)} s`],
     ['Vacuum Check', vacReaches ? `Reaches y_f in ${fmt(tVac, 4)} s` : `Also cannot reach y_f = ${fmt(yf, 4)} m`]
   ];
