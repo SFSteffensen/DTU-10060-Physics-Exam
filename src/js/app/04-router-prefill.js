@@ -2782,7 +2782,7 @@ const QRPrefill = (() => {
     let th1 = start, th2 = stop, assumed = '';
     if (th1 == null && !unread && angles.length < 2 && (rot != null || toZero || fromZero || bs.length === 2)) { th1 = 0; assumed = 'assumed: field straight through at start'; }
     if (th1 != null && th2 == null) th2 = rot != null ? th1 + rot : rotated ? null : th1;
-    if (th1 != null) put('flxTh1', 'θ before', th1, '°', 'angle', 'θ', assumed);
+    if (th1 != null) put('flxTh1', assumed ? 'θ before, assumed' : 'θ before', th1, '°', 'angle', 'θ', assumed);
     if (th2 != null) put('flxTh2', 'θ after', th2, '°', 'angle', 'θ');
     if (fills.some(f => /flxB/.test(f.id))) selects.push({ id: 'flxBu', value: '1', label: 'T' });
     selects.push({ id: 'flxTu', value: '1', label: 's' });
@@ -3233,7 +3233,7 @@ const QRPrefill = (() => {
     if (person.length === 1 || cab.length === 1) {
       setFill(p, 'pulM2', person.length === 1 ? person[0].siVal : null, 'm (person)', 'kg', 'mass', person.length === 1 ? person[0].rawText : '');
       if (cab.length === 1) setFill(p, 'pulM1', cab[0].siVal, 'M (cabin)', 'kg', 'mass', cab[0].rawText);
-      else if (!needsTension) setFill(p, 'pulM1', 0, 'M (cabin)', 'kg', 'mass', 'not given', 'not given: ignore the tensions');
+      else if (!needsTension) setFill(p, 'pulM1', 0, 'M cabin not stated, set to', 'kg', 'mass', 'not given', 'not given: ignore the tensions');
       else setFill(p, 'pulM1', null);
     }
     if (scale.length === 1) setFill(p, 'pulScale', scale[0].siVal, 'scale N', 'N', 'force', scale[0].rawText);
