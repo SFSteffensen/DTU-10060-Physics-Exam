@@ -2279,13 +2279,53 @@ const QRPrefill = (() => {
   const INIT_STATE = new WeakMap();
   function snapshotControls() {
     if (typeof document === 'undefined') return;
-    document.querySelectorAll('input, select').forEach(el => {
+    document.querySelectorAll('input, select, textarea').forEach(el => {
       if (!INIT_STATE.has(el)) INIT_STATE.set(el, (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value);
     });
   }
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     if (document.readyState === 'complete') snapshotControls();
     else window.addEventListener('load', snapshotControls);
+  }
+
+  // Short name for a field, from its label source: the first $symbol$, else the label without unit hints
+  const TEX_GREEK = { mu: 'μ', theta: 'θ', phi: 'φ', omega: 'ω', alpha: 'α', gamma: 'γ', rho: 'ρ', sigma: 'σ', eta: 'η', tau: 'τ', Delta: 'Δ', varepsilon: 'ε', delta: 'δ', lambda: 'λ', chi: 'χ' };
+  function shortFieldLabel(src) {
+    const m = String(src || '').match(/\$([^$]+)\$/);
+    if (!m) return String(src || '').replace(/\([^)]*\)/g, ' ').replace(/[:→].*$/, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+    return m[1].replace(/\\(?:text|mathrm|mathbf|vec|hat)\s*\{([^}]*)\}/g, '$1')
+      .replace(/\\([A-Za-z]+)/g, (all, n) => TEX_GREEK[n] || '')
+      .replace(/\\[,;!|]|\|/g, '')
+      .replace(/_\{?([0-9]+)\}?/g, (all, d) => [...d].map(c => '₀₁₂₃₄₅₆₇₈₉'[c]).join(''))
+      .replace(/[{}\\]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function labelList(labels, max = 6) {
+    const u = [...new Set(labels.filter(Boolean))];
+    return u.slice(0, max).join(', ') + (u.length > max ? `, +${u.length - max} more` : '');
+  }
+
+  // Visible inputs of the section that still hold their page-load value (i.e. the card's example)
+  function exampleLabels(scope, filled) {
+    const shown = (el, root) => {
+      for (let p = el; p && p !== root.parentElement; p = p.parentElement) if (getComputedStyle(p).display === 'none') return false;
+      return true;
+    };
+    const found = [];
+    for (const root of scope) {
+      if (!root.querySelectorAll) continue;
+      root.querySelectorAll('input[id], textarea[id]').forEach(el => {
+        if (filled.has(el.id) || /^(?:checkbox|radio|button|submit)$/.test(el.type)) return;
+        if (String(el.value).trim() === '' || el.value !== INIT_STATE.get(el) || !shown(el, root)) return;
+        const lab = (el.closest('.field') || el.parentElement).querySelector('label');
+        if (!lab) return;
+        const c = lab.cloneNode(true);
+        c.querySelectorAll('.unit').forEach(n => n.remove());
+        c.querySelectorAll('.katex').forEach(k => { const a = k.querySelector('annotation'); k.replaceWith(a ? `$${a.textContent}$` : k.textContent); });
+        found.push({ label: shortFieldLabel(c.textContent), zero: Number(el.value) === 0 });
+      });
+    }
+    // Non-zero examples are the ones that can pass for an answer: name them first
+    return found.sort((a, b) => a.zero - b.zero).map(f => f.label);
   }
 
   // ---- DOM Glue: apply a planned prefill to the live card & trigger calculation ----
@@ -2302,11 +2342,11 @@ const QRPrefill = (() => {
     //    Undo snapshots everything the reset or the plan may touch (incl. global g) first.
     const scope = plan.followUp ? [] : (target.els && target.els.length) ? target.els : (target.card ? [target.card] : []);
     const scopeIds = [];
-    for (const root of scope) if (root.querySelectorAll) root.querySelectorAll('input[id], select[id]').forEach(el => scopeIds.push(el.id));
+    for (const root of scope) if (root.querySelectorAll) root.querySelectorAll('input[id], select[id], textarea[id]').forEach(el => scopeIds.push(el.id));
     const snapshot = snapshotFields([...new Set([...planTouchedIds(plan), ...scopeIds, 'globalG', 'globalGCustom'])], getEl);
     for (const root of scope) {
       if (!root.querySelectorAll) continue;
-      root.querySelectorAll('input').forEach(el => {
+      root.querySelectorAll('input, textarea').forEach(el => {
         const init = INIT_STATE.get(el);
         if (el.type === 'checkbox' || el.type === 'radio') el.checked = init !== undefined ? init : el.defaultChecked;
         else if (el.type !== 'button' && el.type !== 'submit') el.value = init !== undefined ? init : el.defaultValue;
@@ -2386,34 +2426,48 @@ const QRPrefill = (() => {
     const btn = (target.els || []).map(e => (e.matches && e.matches('button.btn-primary') ? e : e.querySelector && e.querySelector('button.btn-primary'))).find(Boolean);
     const solve = () => { if (btn && typeof btn.click === 'function') btn.click(); };
 
-    // 5. Show dismissible prefill summary banner (with Undo) inside the card
-    const host = target.card;
-    if (host) {
-      host.querySelectorAll('.qr-prefill-bar').forEach(n => n.remove());
-      if (plan.filledCount > 0) {
-        const bar = document.createElement('div');
-        bar.className = 'qr-prefill-bar';
-        const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        bar.innerHTML = `<span><strong>Auto-filled ${plan.filledCount} of ${plan.totalVars} ${plan.totalVars === 1 ? 'var' : 'vars'}:</strong> ${esc(plan.summary)}</span>` +
-          `<span style="display:flex; gap:4px; align-items:center; flex-shrink:0">` +
-          `<button class="btn btn-sm qr-prefill-undo" type="button" title="Restore the values this card had before auto-fill">Undo</button>` +
-          `<button class="qr-prefill-close" type="button" title="Dismiss">&times;</button></span>`;
-        bar.querySelector('.qr-prefill-close').addEventListener('click', () => bar.remove());
-        bar.querySelector('.qr-prefill-undo').addEventListener('click', () => {
-          restoreSnapshot(snapshot, getEl);
-          bar.remove();
-          solve();
-        });
-        const head = host.querySelector('.card-head');
-        if (head && head.nextSibling) head.parentNode.insertBefore(bar, head.nextSibling);
-        else host.prepend(bar);
-      }
-    }
+    // 5. Solve so output updates immediately (or say what is missing)
+    const solveOrSay = () => {
+      const out = plan.message && getEl(plan.key);
+      if (out) { out.textContent = plan.message; out.className = 'out-box warn'; out.style.display = 'block'; } else solve();
+    };
+    solveOrSay();
 
-    // 6. Solve so output updates immediately
-    solve();
+    // 6. Banner: what was filled, and which numbers are still the card's example
+    const host = target.card;
+    if (!host) return;
+    host.querySelectorAll('.qr-prefill-bar').forEach(n => n.remove());
+    const filled = new Set([...(plan.fills || []), ...(plan.textFills || [])].map(f => f.id));
+    const roots = (target.els && target.els.length) ? target.els : [host];
+    const examples = exampleLabels(roots, filled);
+    const hasInputs = roots.some(r => r.querySelector && (r.matches('input, textarea') || r.querySelector('input, textarea')));
+    if (!plan.filledCount && !hasInputs) return;
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const text = plan.filledCount > 0
+      ? `<strong>Auto-filled ${plan.filledCount} of ${plan.totalVars} ${plan.totalVars === 1 ? 'var' : 'vars'}:</strong> ${esc(plan.summary)}` +
+        (examples.length ? `<span class="qr-prefill-ex">Still example values: ${esc(labelList(examples))}</span>` : '')
+      : plan.followUp ? '<strong>Nothing was filled in from your question.</strong> The numbers shown are the ones already in this card, not your answer.'
+        : "<strong>Nothing was filled in from your question.</strong> The numbers shown are this card's example, not your answer.";
+    const bar = document.createElement('div');
+    bar.className = 'qr-prefill-bar' + (plan.filledCount > 0 ? '' : ' qr-prefill-none');
+    bar.innerHTML = `<span>${text}</span>` +
+      `<span style="display:flex; gap:4px; align-items:center; flex-shrink:0">` +
+      `<button class="btn btn-sm qr-prefill-undo" type="button" title="Restore the values this card had before auto-fill">Undo</button>` +
+      `<button class="qr-prefill-close" type="button" title="Dismiss">&times;</button></span>`;
+    bar.querySelector('.qr-prefill-close').addEventListener('click', () => bar.remove());
+    bar.querySelector('.qr-prefill-undo').addEventListener('click', () => {
+      restoreSnapshot(snapshot, getEl);
+      bar.remove();
+      solve();
+    });
+    // A sub-calculator's banner sits above its own section, not at the top of a long card
+    const first = target.sub && target.els && target.els[0];
+    const head = host.querySelector('.card-head');
+    if (first && first.parentNode) first.parentNode.insertBefore(bar, first);
+    else if (head && head.nextSibling) head.parentNode.insertBefore(bar, head.nextSibling);
+    else host.prepend(bar);
   }
 
-  return { prepStem, extractQuantities, classifyField, planPrefill, applyPrefill, planTouchedIds, snapshotFields, restoreSnapshot };
+  return { prepStem, extractQuantities, classifyField, planPrefill, applyPrefill, planTouchedIds, snapshotFields, restoreSnapshot, shortFieldLabel, labelList };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = QRPrefill;
