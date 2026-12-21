@@ -41,6 +41,10 @@
             <span class="card-sub">Explains Exam Q9 (fastest at perigee → focus closest to longest arrows!)</span>
           </div>
           <div class="form-grid">
+            <div class="field"><label>Central body</label>
+              <select id="ellBody" onchange="applyEllBody()"><option value="earth" selected>Earth</option><option value="sun">Sun</option><option value="custom">Custom M</option></select>
+            </div>
+            <div class="field"><label>Central mass $M$ <span class="unit">kg</span></label><input id="ellM" type="number" step="any" value="5.9722e24" oninput="$('ellBody').value='custom'" /></div>
             <div class="field"><label>Perigee $r_p$ <span class="unit">m</span></label><input id="ellRp" type="number" step="any" value="7.0e6" /></div>
             <div class="field"><label>Apogee $r_a$ <span class="unit">m</span></label><input id="ellRa" type="number" step="any" value="1.4e7" /></div>
             <div class="field"><label>OR Target Period $T$</label>
