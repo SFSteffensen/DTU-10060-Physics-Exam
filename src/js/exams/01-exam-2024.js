@@ -39,7 +39,7 @@ const EXAM_QS = [
     load: () => { openDiagram('dg-ang'); presetDgAng2024Q10(); } },
   { q: 11, cat: 'thermo', title: 'Heating curve T(t) starting from solid — when is substance pure liquid?', ans: 'C) CD',
     steps: 'AB = solid warming, BC = melting plateau (solid+liquid), CD = pure liquid warming, DE = boiling plateau (liquid+gas), EF = gas warming.',
-    load: () => { switchMod('mod-thermo1'); calcWaterHeating(); } },
+    load: () => { switchMod('mod-thermo1'); presetHcHeat(); $('hcOut').scrollIntoView({ block: 'center' }); } },
   { q: 12, cat: 'thermo', title: 'Ideal gas: n = 0.0200 mol, p = 1.35 atm, V = 3.20 L → find T', ans: 'A) $2633\\text{ K}$',
     steps: 'Convert to SI: $p = 1.35 \\times 101325 = 136788.75\\text{ Pa}$, $V = 3.20 \\times 10^{-3}\\text{ m}^3$. $T = \\frac{pV}{nR} = \\frac{437.724}{0.0200 \\times 8.31446} = 2632.3\\text{ K} \\approx 2633\\text{ K}$.',
     load: () => { switchMod('mod-thermo1'); presetQ12(); } },

@@ -97,6 +97,31 @@
 
           <div class="card">
             <div class="card-head">
+              <h2 class="card-title">Heating / Cooling Curve Reader (T vs t Phase Segments)</h2>
+              <span class="card-sub">Heat at a constant rate: sloped segment = one pure phase ($P = mc\,|dT/dt|$), plateau = phase change ($P\Delta t = mL$) — Dec 2024 Q11</span>
+            </div>
+            <div class="form-grid">
+              <div class="field" style="grid-column: 1 / -1"><label>Curve corner points: label t T (separate with ; or new line)</label><input id="hcPts" type="text" value="A 0 0; B 2 2; C 5 2; D 7 4; E 10 4; F 12 6" placeholder="A 0 0; B 2 2; C 5 2; ..." /></div>
+              <div class="field"><label>Phase at the first point</label>
+                <select id="hcStart" onchange="calcHeatCurve()"><option value="solid" selected>Solid</option><option value="liquid">Liquid</option><option value="gas">Gas</option></select>
+              </div>
+              <div class="field"><label>Time unit of $t$</label>
+                <select id="hcTu" onchange="calcHeatCurve()"><option value="1">s</option><option value="60" selected>min</option><option value="3600">h</option></select>
+              </div>
+              <div class="field"><label>Heating power $P$ <span class="unit">W (opt)</span></label><input id="hcP" type="number" step="any" placeholder="optional" /></div>
+              <div class="field"><label>Mass $m$ <span class="unit">kg (opt)</span></label><input id="hcM" type="number" step="any" placeholder="optional" /></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary" onclick="calcHeatCurve()">Read Curve</button>
+              <button class="btn btn-sm" onclick="presetHcHeat()">Dec 2024 Q11: heating A–F from solid</button>
+              <button class="btn btn-sm" onclick="presetHcCool()">Cooling 1 kg steam → ice</button>
+            </div>
+            <div class="out-box" id="hcOut"></div>
+            <canvas id="hcCanvas" class="plot" style="height:230px"></canvas>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
               <h2 class="card-title">Thermal Expansion &amp; Heat Transfer (Conduction / Series Rod / Radiation)</h2>
             </div>
             <div class="form-grid">

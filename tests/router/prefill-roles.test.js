@@ -190,3 +190,17 @@ test.describe('prefill physical pendulum (ppOut)', () => {
     assert.ok(!p.summary.startsWith('rod pivoted'));
   });
 });
+
+test.describe('prefill heating curve (hcOut)', () => {
+  test('figure description "A (0 min, 0 K)" fills the corner points, start phase and time unit', () => {
+    const dev = require('./data/dev.json');
+    const p = plan('hcOut', dev.exams.find(x => x.id === '202412:Q11').text);
+    assert.equal(p.textFills[0].value, 'A 0 0; B 2 2; C 5 2; D 7 4; E 10 4; F 12 6');
+    assert.deepEqual(sels(p), { hcStart: 'solid', hcTu: '60' });
+  });
+  test('figure-only question keeps the card points and still reads "gas form at t = 0 s"', () => {
+    const p = plan('hcOut', 'Heat is removed at a constant rate from a substance in gas form at t = 0 s. The temperature is shown in the figure. When is it pure solid? A) AB B) BC C) CD D) DE E) EF');
+    assert.equal(p.textFills.length, 0);
+    assert.deepEqual(sels(p), { hcStart: 'gas', hcTu: '1' });
+  });
+});

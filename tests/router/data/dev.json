@@ -243,6 +243,7 @@
    "id": "202412:Q11",
    "text": "Heat is supplied at a constant rate to a homogeneous substance. The substance is in solid form at the initial time $t = 0\\text{ min}$. The temperature of the substance as a function of time is shown in the figure below.\n\n[Diagram: A heating curve plotting temperature $T\\text{ (K)}$ on the vertical axis (ticks $0, 1, 2, 3, 4, 5, 6$) against time $t\\text{ (min)}$ on the horizontal axis (ticks $0, 2, 4, 6, 8, 10, 12$). The piecewise-linear curve connects six labeled vertices:\n- Segment AB: rises linearly from A $(0\\text{ min}, 0\\text{ K})$ to B $(2\\text{ min}, 2\\text{ K})$.\n- Segment BC: horizontal plateau from B $(2\\text{ min}, 2\\text{ K})$ to C $(5\\text{ min}, 2\\text{ K})$.\n- Segment CD: rises linearly from C $(5\\text{ min}, 2\\text{ K})$ to D $(7\\text{ min}, 4\\text{ K})$.\n- Segment DE: horizontal plateau from D $(7\\text{ min}, 4\\text{ K})$ to E $(10\\text{ min}, 4\\text{ K})$.\n- Segment EF: rises linearly from E $(10\\text{ min}, 4\\text{ K})$ to F $(12\\text{ min}, 6\\text{ K})$.]\n\nWhen is the substance in pure liquid form?\n\n- A) AB\n- B) BC\n- C) CD\n- D) DE\n- E) EF",
    "targets": [
+    "hcOut",
     "calOut",
     "gcOut"
    ]
@@ -1452,6 +1453,7 @@
    "id": "202412:Q11",
    "text": "Heat is supplied at a constant rate to a homogeneous substance. The substance is in solid form at the initial time $t = 0\\text{ min}$. The temperature of the substance as a function of time is shown in the figure below.\n\n[Diagram: A heating curve plotting temperature $T\\text{ (K)}$ on the vertical axis (ticks $0, 1, 2, 3, 4, 5, 6$) against time $t\\text{ (min)}$ on the horizontal axis (ticks $0, 2, 4, 6, 8, 10, 12$). The piecewise-linear curve connects six labeled vertices:\n- Segment AB: rises linearly from A $(0\\text{ min}, 0\\text{ K})$ to B $(2\\text{ min}, 2\\text{ K})$.\n- Segment BC: horizontal plateau from B $(2\\text{ min}, 2\\text{ K})$ to C $(5\\text{ min}, 2\\text{ K})$.\n- Segment CD: rises linearly from C $(5\\text{ min}, 2\\text{ K})$ to D $(7\\text{ min}, 4\\text{ K})$.\n- Segment DE: horizontal plateau from D $(7\\text{ min}, 4\\text{ K})$ to E $(10\\text{ min}, 4\\text{ K})$.\n- Segment EF: rises linearly from E $(10\\text{ min}, 4\\text{ K})$ to F $(12\\text{ min}, 6\\text{ K})$.]\n\nWhen is the substance in pure liquid form?",
    "targets": [
+    "hcOut",
     "calOut",
     "gcOut"
    ]
