@@ -117,6 +117,9 @@ C: 1.05, 2.2, 0.40, 1.25, 0.60, 0.50, 1.7</textarea>
           </div>
           <div class="form-grid" style="margin-top:8px">
             <div class="field"><label>Systematic $\delta_{\text{sys}}$ <span class="unit">optional</span></label><input id="statSys" type="number" step="any" value="0" /></div>
+            <div class="field"><label>Given mean $\bar{x}$ <span class="unit">opt, instead of list</span></label><input id="statMean" type="number" step="any" placeholder="optional" /></div>
+            <div class="field"><label>Given std dev $s_x$ <span class="unit">opt, instead of list</span></label><input id="statS" type="number" step="any" placeholder="optional" /></div>
+            <div class="field"><label>Given count $N$ <span class="unit">opt, instead of list</span></label><input id="statN" type="number" step="any" placeholder="optional" /></div>
             <div class="field"><label>Test new value $x_{\text{new}}$ <span class="unit">Z-score</span></label><input id="statNew" type="number" step="any" placeholder="optional" /></div>
             <div class="field"><label>Target SDOM <span class="unit">opt → solves N_req</span></label><input id="statTargetSdom" type="number" step="any" placeholder="e.g. 0.01" /></div>
             <div class="field"><label>Sample rate $f$ <span class="unit">Hz (opt → Δt = N/f)</span></label><input id="statFreq" type="number" step="any" placeholder="optional" /></div>

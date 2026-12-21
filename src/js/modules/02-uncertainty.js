@@ -167,6 +167,18 @@ function calcMultiInst() {
     <strong>Random Uncertainty (smallest → largest):</strong> ${byRand.map(x => `${x.name} (${fmt(x.s, 3)})`).join(' < ')}<br>
     <strong>Systematic Offset vs ${refName} (largest → smallest):</strong> ${bySys.map(x => `${x.name} (|Δx̄|=${fmt(x.bias, 3)})`).join(' > ')}
   </div>`;
+  // Verdict per instrument against the reference. An offset larger than the reference's scatter is what
+  // comparing means picks up (Dec 2025 Q5 key); z says whether the data actually support it.
+  const ref = insts[0];
+  html += '<div class="callout" style="margin:8px 0 0; font-size:12.5px">' + nonRef.map(it => {
+    const d = it.mean - refMean, sig = it.z >= 2;
+    const rand = isNum(trueIn) ? '' : `random error ${it.s > ref.s ? 'larger' : it.s < ref.s ? 'smaller' : 'equal'} than ${ref.name} (s = ${fmt(it.s, 3)} vs ${fmt(ref.s, 3)}); `;
+    const big = !isNum(trueIn) && Math.abs(d) > ref.s;
+    const verdict = sig ? 'systematic offset, statistically significant'
+      : big ? `counts as a systematic offset when means are compared (larger than ${ref.name}'s scatter), but not statistically significant`
+      : 'no clear systematic offset (not statistically significant)';
+    return `<strong>${it.name}:</strong> ${rand}mean offset ${d > 0 ? '+' : ''}${fmt(d, 3)}: ${verdict} (z = ${fmt(it.z, 2)}).`;
+  }).join('<br>') + '</div>';
   setOut('multiInstOut', html, 'ok');
 }
 function preset2025Q5() {
@@ -265,10 +277,17 @@ function calcCurveFit() {
 
 function calcStats() {
   const arr = $('statData').value.trim().split(/[\s,;]+/).map(Number).filter(isNum);
-  if (arr.length < 2) { setOut('statOut', 'Enter at least 2 numeric values.', 'err'); return; }
-  const N = arr.length;
-  const mean = arr.reduce((a, b) => a + b, 0) / N;
-  const s = Math.sqrt(arr.reduce((a, b) => a + (b - mean) ** 2, 0) / (N - 1));
+  const sum = ['statMean', 'statS', 'statN'].map(num);
+  const summary = sum.some(isNum);
+  let [mean, s, N] = sum;
+  if (summary) {
+    if (!(isNum(mean) && s >= 0 && Number.isInteger(N) && N >= 2)) { setOut('statOut', 'For summary input give mean, s ≥ 0 and a whole number N ≥ 2 (all three).', 'err'); return; }
+  } else {
+    if (arr.length < 2) { setOut('statOut', 'Enter at least 2 numeric values.', 'err'); return; }
+    N = arr.length;
+    mean = arr.reduce((a, b) => a + b, 0) / N;
+    s = Math.sqrt(arr.reduce((a, b) => a + (b - mean) ** 2, 0) / (N - 1));
+  }
   const sdom = s / Math.sqrt(N);
   const sys = num('statSys') || 0;
   const tot = Math.hypot(sdom, sys);
@@ -292,6 +311,7 @@ function calcStats() {
     const dtTxt = (isNum(freq) && freq > 0) ? ` (Δt = ${fmt(nReq / freq, 4)} s at ${freq} Hz)` : '';
     items.push(['Required Samples $N_{\\text{req}} = \\lceil(s/\\text{SDOM})^2\\rceil$', `N ≥ ${nReq}${dtTxt}`, true]);
   }
+  if (summary) items.push(['Note', 'Summary mean, $s$, $N$ used; the data list is ignored']);
   setOut('statOut', resGrid(items), 'ok');
 }
 
