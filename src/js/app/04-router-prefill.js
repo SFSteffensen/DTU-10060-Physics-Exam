@@ -2598,6 +2598,34 @@ const QRPrefill = (() => {
       : [];
     if (card.key === 'incOut' && filledIds.has('incTargetA') && !filledIds.has('incF')) clearIds.push('incF');
     if (card.key === 'wrOut' && filledIds.has('wrRtarget') && !filledIds.has('wrDT')) clearIds.push('wrDT');
+    // An example value must not contradict the question's own numbers: leave out what they already determine
+    const drop = (...ids) => ids.forEach(id => { if (!filledIds.has(id) && !clearIds.includes(id)) clearIds.push(id); });
+    const got = (...ids) => ids.every(id => filledIds.has(id));
+    if (card.key === 'tpOut' && got('tpV1', 'tpT1')) {
+      if (!got('tpP1')) drop('tpP1');
+      else if (!got('tpN')) {
+        const f = id => fills.find(x => x.id === id), T = f('tpT1');
+        const TK = /C/.test(T.unitSelectVal || T.unit) ? T.numValue + 273.15 : T.numValue;
+        const n = Number((f('tpP1').numValue * f('tpV1').numValue / (8.314462618 * TK)).toPrecision(8));
+        if (n > 0 && Number.isFinite(n)) {
+          fills.push({ id: 'tpN', label: 'Moles n', value: String(n), numValue: n, unit: 'mol', unitSelectId: null, unitSelectVal: null, dim: 'mol', rawText: 'n = p₁V₁/(RT₁)', implicit: true, note: '', isOptExtra: false });
+          filledIds.add('tpN');
+        }
+      }
+    }
+    if (card.key === 'sprOut') {
+      if (got('sprF') && (got('sprK') || got('sprDx'))) drop('sprK', 'sprDx');
+      else if (got('sprM') && got('sprK') !== got('sprDx')) drop('sprK', 'sprDx');
+    }
+    if (card.key === 'mfpOut') {
+      if (got('mfpLam')) drop('mfpT', 'mfpP', 'mfpR');
+      if (got('mfpVrms')) { if (got('mfpM')) drop('mfpT'); else if (got('mfpT')) drop('mfpM'); }
+    }
+    if (card.key === 'graphOut' && got('graphFinal')) drop('graphInit');
+    if (card.key === 'htOut' && got('htP')) {
+      drop('htK', 'htD', ...(got('htDiam') ? [] : ['htA']));
+      if (!got('htTh') || !got('htTc')) drop('htTh', 'htTc');
+    }
     // Hinged beam: demo cable angle and load must not stand in for values the question never gave
     if (card.key === 'eqOut' && selects.some(sl => sl.id === 'eqMode' && sl.value === 'hinge')) {
       for (const id of ['eqHth', 'eqHm', 'eqHx']) if (!filledIds.has(id) && !clearIds.includes(id)) clearIds.push(id);
