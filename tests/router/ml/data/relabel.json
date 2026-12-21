@@ -84,8 +84,7 @@
 "angPartsOut",
 "dgAngOut"
 ],
-"exams|202412:Q11": [
-"calOut",
+"exams|202412:Q11": ["hcOut", "calOut",
 "gcOut"
 ],
 "exams|202412:Q12": [
