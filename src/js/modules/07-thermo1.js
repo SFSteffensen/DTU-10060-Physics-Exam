@@ -123,9 +123,9 @@ function calcWaterHeating() {
   if (!isNum(cop) || cop <= 0) { setOut('calOut', 'COP / K_R must be > 0 (use 1 for electric heater).', 'err'); return; }
   const cIce = 2100, Lf = 334000, cW = cWraw, Lv = 2256000, cS = 2010;
   const lo = Math.min(T1, T2), hi = Math.max(T1, T2);
-  // a forced phase change must fit the direction: freezing needs cooling, boiling needs heating
-  const frz = phase === 'freeze' && T2 <= T1 && lo <= 0 && hi >= 0;
-  const boil = phase === 'boil' && T2 >= T1 && lo <= 100 && hi >= 100;
+  // a selected phase change counts in both directions, but only if the range reaches its temperature
+  const frz = phase === 'freeze' && lo <= 0 && hi >= 0;
+  const boil = phase === 'boil' && lo <= 100 && hi >= 100;
   const dir = T2 >= T1 ? 1 : -1;
   let Q_ice = 0, Q_melt = 0, Q_liq = 0, Q_boil = 0, Q_stm = 0;
   if (lo < 0) Q_ice = m * cIce * (Math.min(hi, 0) - lo);
@@ -149,11 +149,14 @@ function calcWaterHeating() {
   items.push(['Ice / Boil (100°C) / Steam', `${fmt(dir * Q_ice / 1e3, 3)} / ${fmt(dir * Q_boil / 1e3, 3)} / ${fmt(dir * Q_stm / 1e3, 3)} kJ`]);
   let ignored = '';
   if (phase === 'freeze' && !frz) {
-    ignored = `“Freeze completely” ignored: ${T2 > T1 ? 'the water is heated, so nothing freezes' : 'the range does not reach 0 °C'}.` + (Q_melt ? ' Melting heat is counted because the range crosses 0 °C.' : '');
+    ignored = `“Freeze completely” ignored: the range does not reach 0 °C.`;
   } else if (phase === 'boil' && !boil) {
-    ignored = `“Boil completely” ignored: ${T2 < T1 ? 'the water is cooled, so nothing boils' : 'the range does not reach 100 °C'}.` + (Q_boil ? ' Condensation heat is counted because the range crosses 100 °C.' : '');
+    ignored = `“Boil completely” ignored: the range does not reach 100 °C.`;
   }
   if (ignored) items.push(['Phase selector', ignored]);
+  // starting exactly at 0 or 100 °C in the "wrong" direction: the start state decides, so give both answers
+  const counted = frz && T1 === 0 && T2 > 0 ? ['melting', 'ice', 'liquid water', Q_melt] : boil && T1 === 100 && T2 < 100 ? ['condensing', 'steam', 'liquid water', Q_boil] : null;
+  if (counted) items.push(['Start state matters', `Includes ${counted[0]} (starts as ${counted[1]} at ${T1} °C). If it starts as ${counted[2]}: Q = ${fmt((Qtot - dir * counted[3]) / 1e3, 4)} kJ`, true]);
   if (frz && T1 === T2) items.push(['Sign of $Q$', 'No temperature change: $|Q| = mL_f$. Heat is removed when freezing and added when melting.']);
   for (const [name, T, other] of [['$T_{\\text{initial}}$', T1, T2], ['$T_{\\text{final}}$', T2, T1]]) {
     if ((T !== 0 && T !== 100) || (T === 0 ? frz : boil)) continue;
@@ -161,7 +164,7 @@ function calcWaterHeating() {
     const assumed = T === 0 ? (other > 0 ? 'liquid water' : 'ice') : (other > 100 ? 'steam' : 'liquid water');
     items.push(['Ambiguous phase', `${name} = ${T} °C: assumed ${assumed} there (no latent heat at that point). If not, enter ${other > T ? T - 0.001 : T + 0.001} °C.`]);
   }
-  setOut('calOut', resGrid(items), ignored || (isNum(P) && P <= 0) ? 'warn' : 'ok');
+  setOut('calOut', resGrid(items), ignored || counted || (isNum(P) && P <= 0) ? 'warn' : 'ok');
 }
 function preset2025Q10() {
   $('calM').value = '1'; $('calT1').value = '20'; $('calT2').value = '0';

@@ -1395,6 +1395,10 @@ const QRPrefill = (() => {
           selects.push({ id: 'calPhase', value: 'freeze', label: 'Freeze' });
         } else if (/\b(?:melt|melts|melting|smelt\w*)\b/.test(low) && optVals.has('melt')) {
           selects.push({ id: 'calPhase', value: 'melt', label: 'Melt' });
+        } else if (ICE_RE.test(low) && optVals.has('freeze')) {
+          selects.push({ id: 'calPhase', value: 'freeze', label: 'Melt at 0 °C' });
+        } else if (optVals.has('auto') && !/\b(?:steam|damp)\b/.test(low)) {
+          selects.push({ id: 'calPhase', value: 'auto', label: 'No phase change at 0 °C' });
         } else if (optVals.has('none') && !ICE_RE.test(low) && !/\b(?:steam|damp)\b/.test(low)) {
           selects.push({ id: 'calPhase', value: 'none', label: 'No phase change' });
         }
@@ -2455,7 +2459,7 @@ const QRPrefill = (() => {
       const t1 = fills.find(x => x.id === 'calT1'), t2 = fills.findIndex(x => x.id === 'calT2');
       if (calPhaseSel && t1 && t2 >= 0 && fills[t2].numValue === t1.numValue) { fills.splice(t2, 1); filledIdSet.delete('calT2'); }
       if (!filledIdSet.has('calT2') && calPhaseSel) {
-        if (calPhaseSel.value === 'boil' || calPhaseSel.value === 'auto') fills.push({ id: 'calT2', label: 'T_final', value: '100', numValue: 100, unit: '°C', unitSelectId: null, unitSelectVal: null, dim: 'temp', rawText: 'boil (100 °C)', implicit: true, note: '', isOptExtra: false });
+        if (calPhaseSel.value === 'boil' || calPhaseSel.label === 'Heat to 100 °C') fills.push({ id: 'calT2', label: 'T_final', value: '100', numValue: 100, unit: '°C', unitSelectId: null, unitSelectVal: null, dim: 'temp', rawText: 'boil (100 °C)', implicit: true, note: '', isOptExtra: false });
         else if (calPhaseSel.value === 'freeze') fills.push({ id: 'calT2', label: 'T_final', value: '0', numValue: 0, unit: '°C', unitSelectId: null, unitSelectVal: null, dim: 'temp', rawText: 'freeze (0 °C)', implicit: true, note: '', isOptExtra: false });
       }
     }

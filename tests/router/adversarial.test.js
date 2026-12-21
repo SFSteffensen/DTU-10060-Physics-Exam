@@ -131,6 +131,14 @@ test('modes: Atwood machine, rod about its end, water is not ice, one moving obj
   assert.equal(plan('bfOut', 'En lang lige leder fører 5,0 A. Hvad er B-feltet i 2,0 cm afstand?').fills.length, 0);
 });
 
+test('heating card: ice at 0 °C melts, water at 0 °C does not', () => {
+  const phase = q => { const p = plan('calOut', q); return [Object.fromEntries(p.selects.map(s => [s.id, s.value])).calPhase, values(p).calT2]; };
+  assert.deepEqual(phase('How much heat is needed to turn 1.0 kg of ice at 0 °C into water at 20 °C?'), ['freeze', 20]);
+  assert.deepEqual(phase('How much heat is needed to melt 2.0 kg of ice at 0 °C?'), ['freeze', 0]);
+  assert.deepEqual(phase('How much heat is needed to heat 1.0 kg of water from 0 °C to 100 °C?'), ['auto', 100]);
+  assert.deepEqual(phase('Hvor meget varme skal der til at opvarme 2 kg vand fra 0 °C til 50 °C?'), ['auto', 50]);
+});
+
 test('derivative card: touching zeros are found, poles and kinks are not', () => {
   const zeros = (expr, a, b) => Array.from(ctx.dfStationary(ctx.dfFunc(expr), a, b), x => Math.round(x * 1e4) / 1e4);
   assert.deepEqual(zeros('t^3', -1, 1), [0]);

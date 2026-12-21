@@ -105,8 +105,10 @@ test('mean free path: contradictory v_rms or λ', () => {
 
 test('water heating: phase selector must fit, 0 and 100 °C are flagged', () => {
   const up = run('calcWaterHeating', 'calOut', { calT1: '0', calT2: '20', calPhase: 'freeze' });
-  has(up, '83.72 kJ', 'ignored', 'assumed liquid water');
-  has(run('calcWaterHeating', 'calOut', { calT1: '150', calT2: '100', calPhase: 'boil' }), '-100.5 kJ', 'ignored', 'assumed steam');
+  has(up, '417.72 kJ', 'If it starts as liquid water: Q = 83.72 kJ');
+  has(run('calcWaterHeating', 'calOut', { calT1: '0', calT2: '20', calPhase: 'auto' }), '83.72 kJ', 'assumed liquid water');
+  has(run('calcWaterHeating', 'calOut', { calT1: '20', calT2: '80', calPhase: 'freeze' }), '251.2 kJ', 'ignored');
+  has(run('calcWaterHeating', 'calOut', { calT1: '150', calT2: '100', calPhase: 'boil' }), '-2356 kJ');
   has(run('calcWaterHeating', 'calOut', { calT1: '0', calT2: '-10', calPhase: 'auto' }), '-21 kJ', 'assumed ice');
   has(run('calcWaterHeating', 'calOut', { calT1: '0', calT2: '0' }), '334 kJ', 'Heat is removed when freezing');
   const q10 = run('preset2025Q10', 'calOut');
