@@ -13,8 +13,9 @@ function drawDgKin() {
 
   if (mode === 'dv') {
     const sub = $('dgDvSub').value;
-    const a1 = num('dgDvA1') || 0, m1 = num('dgDvM1') || 1;
-    const a2 = num('dgDvA2') || 0, m2 = num('dgDvM2') || 1;
+    const or1 = x => isNum(x) ? x : 1;   // 0 is a real speed / tangential acceleration
+    const a1 = num('dgDvA1') || 0, m1 = or1(num('dgDvM1'));
+    const a2 = num('dgDvA2') || 0, m2 = or1(num('dgDvM2'));
     const r1 = a1 * Math.PI / 180, r2 = a2 * Math.PI / 180;
     const cx = w / 2, cy = h / 2, sc = 78;
     ctx.strokeStyle = col.grid; ctx.lineWidth = 1;

@@ -5,15 +5,22 @@ function drawDgPulley() {
   if (!pc) return;
   const { ctx, w, h, col } = pc;
   const mode = $('dgPulMode').value, g = PHYS.g;
-  const m1 = num('dgPulM1') || 2, m2 = num('dgPulM2') || 1;
-  const muk = num('dgPulMuk') || 0.25, mus = num('dgPulMus') || 0.45;
+  const m1 = num('dgPulM1'), m2 = num('dgPulM2');
+  const muk = num('dgPulMuk'), mus = num('dgPulMus');
+  const fail = msg => setOut('dgPulOut', msg, 'err');
+  if (!(m1 > 0 && m2 > 0)) return fail(mode === 'table' ? 'Enter masses $m_1 \\gt 0$ and $m_2 \\gt 0$.' : 'Enter a mass $m_1 \\gt 0$ and a force rate $k \\gt 0$.');
+  if (!(muk >= 0 && mus >= 0)) return fail('Enter $\\mu_k$ and $\\mu_s$ (0 = frictionless).');
+  if (mode !== 'table' && mus < muk) return fail('Static friction must satisfy $\\mu_s \\ge \\mu_k$.');
 
   if (mode === 'table') {
     const side = $('dgPulSide').value, axis = $('dgPulAxis').value, init = $('dgPulInit').value;
     const pullSign = (side === 'left' ? -1 : 1) * (axis === 'right' ? 1 : -1);
     const aAway = pullSign * (m2 * g + muk * m1 * g) / (m1 + m2);
     const aToward = pullSign * (m2 * g - muk * m1 * g) / (m1 + m2);
-    const a1 = init === 'away' ? aAway : aToward, a2 = init === 'away' ? aToward : aAway;
+    // After it stops, static friction may hold it. A block already moving toward the pulley never turns back.
+    const holds = m2 <= Math.max(mus, muk) * m1;
+    const a1 = init === 'away' ? aAway : aToward;
+    const a2 = init === 'away' ? (holds ? 0 : aToward) : (m2 >= muk * m1 ? aToward : 0);
 
     ctx.strokeStyle = col.ink; ctx.lineWidth = 2.4;
     const tx0 = side === 'left' ? 110 : 60, tx1 = side === 'left' ? w - 60 : w - 110;
@@ -47,8 +54,8 @@ function drawDgPulley() {
     return;
   }
 
-  const k = m2 || 1, tStar = mus * m1 * g / k, aJump = (mus - muk) * g;
-  const tmax = tStar * 2.2, aEnd = (k * tmax - muk * m1 * g) / m1;
+  const k = m2, tStar = mus * m1 * g / k, aJump = (mus - muk) * g;
+  const tmax = tStar > 0 ? tStar * 2.2 : 4, aEnd = (k * tmax - muk * m1 * g) / m1;
   const gy0 = 130, gy1 = h - 34, gx0 = 56, gx1 = w - 28;
   const sx = t => gx0 + (t / tmax) * (gx1 - gx0);
   const sy = a => gy1 - (a / (aEnd * 1.15)) * (gy1 - gy0);

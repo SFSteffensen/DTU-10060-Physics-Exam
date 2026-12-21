@@ -4,7 +4,7 @@ function drawDgOrbit() {
   if (!pc) return;
   const { ctx, w, h, col } = pc;
   const orient = $('dgOrbOrient').value, fast = $('dgOrbFast').value;
-  const e = Math.min(0.75, Math.max(0.1, num('dgOrbE') || 0.55));
+  const e = Math.min(0.75, Math.max(0.1, isNum(num('dgOrbE')) ? num('dgOrbE') : 0.55));
   const ccw = $('dgOrbDir').value === 'ccw';
   const a = orient === 'horiz' ? Math.min(w * 0.37, 190) : Math.min(h * 0.36, 130);
   const b = a * Math.sqrt(1 - e * e), cF = a * e, cx = w / 2, cy = h / 2;
