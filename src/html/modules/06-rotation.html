@@ -68,6 +68,7 @@
               <div class="field"><label>Drop Height $h$ <span class="unit">m</span></label><input id="rollH" type="number" step="any" value="2" /></div>
               <div class="field"><label>Mass $M$ <span class="unit">kg</span></label><input id="rollM" type="number" step="any" value="3" /></div>
               <div class="field"><label>Radius $R$ <span class="unit">m</span></label><input id="rollR" type="number" step="any" value="0.2" /></div>
+              <div class="field"><label>Speed $v$ <span class="unit">m/s (opt → $K$, height)</span></label><input id="rollV" type="number" step="any" placeholder="optional" /></div>
             </div>
             <div class="btn-row"><button class="btn btn-primary" onclick="calcRolling()">Solve Rolling</button></div>
             <div class="out-box" id="rollOut"></div>
@@ -263,6 +264,9 @@ D, 1, 1, -1, 0, 1.41421356, 1.41421356, 0</textarea>
             <div class="field"><label>Initial $\omega_0$ <span class="unit">rad/s</span></label><input id="rcW0" type="number" step="any" value="0" /></div>
             <div class="field"><label>Swing $M_{\text{tot}}$ <span class="unit">kg (opt → $\Delta h$)</span></label><input id="rcMtot" type="number" step="any" placeholder="optional" /></div>
             <div class="field"><label>Pivot→CM $d_{\text{cm}}$ <span class="unit">m (opt → $\theta_{\max}$)</span></label><input id="rcDcm" type="number" step="any" placeholder="optional" /></div>
+            <div class="field"><label>Disk $M_{\text{disk}}$ <span class="unit">kg (opt → $I$)</span></label><input id="rcDiskM" type="number" step="any" placeholder="optional" /></div>
+            <div class="field"><label>Disk radius $R_{\text{disk}}$ <span class="unit">m (opt → $I$)</span></label><input id="rcDiskR" type="number" step="any" placeholder="optional" /></div>
+            <div class="field"><label>Final $\omega_f$ <span class="unit">rad/s (blank $v$ → solve)</span></label><input id="rcWf" type="number" step="any" placeholder="optional" /></div>
           </div>
           <div class="btn-row"><button class="btn btn-sm btn-primary" onclick="calcRotColl()">Solve ω_f, Energy Loss &amp; Swing-Up</button></div>
           <div class="out-box" id="rcOut"></div>
