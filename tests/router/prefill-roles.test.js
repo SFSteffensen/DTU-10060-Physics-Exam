@@ -140,3 +140,21 @@ test.describe('prefill label parsing', () => {
     assert.ok(h.roles.has('hot'));
   });
 });
+
+test.describe('prefill natural scales (dimScaleOut)', () => {
+  const Q = 'To determine the structure of a model that includes speed, v, and gravitational acceleration, g, among the independent variables, one aims to identify the natural time and length scales. Which of the following expressions are natural scales for time or length?';
+  test('named variables become solver aliases in question order; the asked scale picks the target', () => {
+    const p = plan('dimScaleOut', Q);
+    assert.equal(p.textFills.find(t => t.id === 'dimBases').value, 'v, g');
+    assert.equal(sels(p).dimTarget, '0,0,1,0');
+  });
+  test('m, g and a linear drag coefficient -> m, g, k_lin', () => {
+    const p = plan('dimScaleOut', 'A falling ball has mass m, gravitational acceleration g and a linear drag coefficient k_lin. Find the natural time scale.');
+    assert.equal(p.textFills[0].value, 'm, g, k_lin');
+  });
+  test('bare "g = 9.82" counts; units like "2 m" do not become variables', () => {
+    assert.equal(plan('dimScaleOut', 'Using only a speed of 20 m/s and g = 9.82 m/s², find the natural length scale.').textFills[0].value, 'v, g');
+    assert.equal(sels(plan('dimScaleOut', 'Using only a speed of 20 m/s and g = 9.82 m/s², find the natural length scale.')).dimTarget, '0,1,0,0');
+    assert.equal(plan('dimScaleOut', 'A 2 m, 3 kg pendulum swings. What is the period?').filledCount, 0);
+  });
+});
