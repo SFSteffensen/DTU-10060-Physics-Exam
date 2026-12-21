@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const lib = require('./lib.js');
 
 const P = lib.loadPrefill();
-const CARDS = new Map(lib.loadCards(process.env.ROUTER_HTML || null).map(c => [c.key, c]));
+const CARDS = new Map(lib.loadCards(process.env.ROUTER_CARDS || null).map(c => [c.key, c]));
 const plan = (key, q) => P.planPrefill(q, CARDS.get(key));
 const values = p => Object.fromEntries([...p.fills.map(f => [f.id, f.numValue]), ...(p.textFills || []).map(t => [t.id, t.value])]);
 const near = (a, b, what) => assert.ok(typeof b === 'string' ? a === b : Math.abs(a - b) <= 1e-4 * Math.max(Math.abs(b), 1e-9), `${what}: ${a} != ${b}`);
