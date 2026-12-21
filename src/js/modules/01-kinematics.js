@@ -105,7 +105,16 @@ function calcSuvat() {
     rows.push(['Work $W = F\\cdot\\Delta x = \\Delta K$', `${fmt(F * dx)} J`]);
   }
   if (aFromForce && isNum(num('suvA'))) rows.push(['Note', '$a$ field ignored — used $a = F/m$']);
-  setOut('suvOut', resGrid(rows), 'ok');
+  // With more than 3 givens the solver used only some of them: check the rest (1.5 % allows rounded data)
+  const bad = [];
+  if (known > 3) {
+    const off = (lhs, p, q) => Math.abs(lhs - p - q) > 0.015 * Math.max(Math.abs(lhs), Math.abs(p), Math.abs(q));
+    if (off(v, v0, a * t)) bad.push(`$v = v_0 + at$ gives ${fmt(v0 + a * t, 4)} m/s, but $v =$ ${fmt(v, 4)} m/s`);
+    const dxEq = v0 * t + 0.5 * a * t * t;
+    if (off(dx, v0 * t, 0.5 * a * t * t)) bad.push(`$\\Delta x = v_0 t + \\tfrac{1}{2}at^2$ gives ${fmt(dxEq, 4)} m, but $\\Delta x =$ ${fmt(dx, 4)} m`);
+  }
+  const warn = bad.length ? `<div class="callout trap" style="margin:0 0 8px"><strong>Inputs contradict each other:</strong> ${bad.join('; ')}. Blank one of them and check signs.</div>` : '';
+  setOut('suvOut', warn + resGrid(rows), bad.length ? 'warn' : 'ok');
 
   const ptsX = [], ptsV = [];
   const tmax = Math.max(Math.abs(t), 0.1);
