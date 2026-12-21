@@ -140,6 +140,19 @@ function calcEnergy() {
   }
   setOut('enOut', resGrid(items), 'ok');
 }
+// Training 2025 Q7 curves: l = 20 m, k = 100 N/m, mg = 500 N, plotted until the lowest point x = 40 m
+function showBungeePlot() {
+  $('bungeeBox').style.display = '';
+  const xs = Array.from({ length: 81 }, (_, i) => i / 2);
+  const Ug = x => 0.5 * (20 - x), Uel = x => 0.05 * Math.max(0, x - 20) ** 2;   // kJ
+  drawPlot('bungeeCanvas', [
+    { name: '(i) gravitational PE', pts: xs.map(x => [x, Ug(x)]) },
+    { name: '(ii) elastic PE', pts: xs.map(x => [x, Uel(x)]) },
+    { name: '(iii) kinetic', pts: xs.map(x => [x, 10 - Ug(x) - Uel(x)]) },
+    { name: '(iv) total', pts: xs.map(x => [x, 10]) }
+  ], { xlabel: 'fallen distance x (m)', ylabel: 'energy (kJ)' });
+}
+
 function presetTrain25Q6() {
   $('enM').value = '95.3'; $('enVu').value = '1'; $('enK').value = '0';
   $('enV1').value = '0'; $('enY1').value = '130'; $('enX1').value = '0';
@@ -169,11 +182,14 @@ function calcCollision() {
   if (e < 0 || e > 1) { setOut('colOut', 'Restitution e must be between 0 (stick together) and 1 (elastic).', 'err'); return; }
   v1 *= u1 * d1; v2 *= u2 * d2;   // → signed m/s (+ = right)
   const pTot = m1 * v1 + m2 * v2;
-  const v1f = (m1 * v1 + m2 * v2 + m2 * e * (v2 - v1)) / (m1 + m2);
-  const v2f = (m1 * v1 + m2 * v2 + m1 * e * (v1 - v2)) / (m1 + m2);
+  // floating-point leftovers (e.g. 4e-16 J in an elastic collision) print as 0
+  const clean = (x, scale) => Math.abs(x) <= 1e-12 * scale ? 0 : x;
+  const vMax = Math.max(Math.abs(v1), Math.abs(v2));
+  const v1f = clean((m1 * v1 + m2 * v2 + m2 * e * (v2 - v1)) / (m1 + m2), vMax);
+  const v2f = clean((m1 * v1 + m2 * v2 + m1 * e * (v1 - v2)) / (m1 + m2), vMax);
   const Ki = 0.5 * m1 * v1 * v1 + 0.5 * m2 * v2 * v2;
   const Kf = 0.5 * m1 * v1f * v1f + 0.5 * m2 * v2f * v2f;
-  const dK = Kf - Ki;
+  const dK = clean(Kf - Ki, Ki);
   const pctLost = Ki > 0 ? (-dK / Ki) * 100 : 0;
   const vel = v => `${fmt(v, 5)} m/s (${fmt(v * 3.6, 4)} km/h)${v > 0 ? ' → right' : v < 0 ? ' ← left' : ' at rest'}`;
   const J = x => Math.abs(x) >= 1e4 ? `${fmt(x / 1e3, 4)} kJ` : `${fmt(x, 4)} J`;

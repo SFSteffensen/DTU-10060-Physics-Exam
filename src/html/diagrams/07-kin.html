@@ -23,12 +23,13 @@
                     <select id="dgDvSub" onchange="drawDgKin()">
                       <option value="turn" selected>Turn: v₁ → v₂ (Δv = v₂ − v₁)</option>
                       <option value="circle">Circular Road (Braking / Speeding)</option>
+                      <option value="va">Angles of v and a: does it turn?</option>
                     </select>
                   </div>
                   <div class="field"><label>$v_1$ Angle <span class="unit">deg (0=→, 90=↑)</span></label><input id="dgDvA1" type="number" value="0" /></div>
                   <div class="field"><label>$v_1$ Speed</label><input id="dgDvM1" type="number" step="any" value="1" /></div>
-                  <div class="field"><label>$v_2$ Angle (or center dir)</label><input id="dgDvA2" type="number" value="-90" /></div>
-                  <div class="field"><label>$v_2$ Speed (or $a_t$: −1=brake)</label><input id="dgDvM2" type="number" step="any" value="1" /></div>
+                  <div class="field"><label>$v_2$ Angle (or center / $a$ dir)</label><input id="dgDvA2" type="number" value="-90" /></div>
+                  <div class="field"><label>$v_2$ Speed (or $a_t$: −1=brake, or $|a|$)</label><input id="dgDvM2" type="number" step="any" value="1" /></div>
                 </div>
                 <div class="btn-row">
                   <button class="btn btn-primary btn-sm" onclick="drawDgKin()">Compute &amp; Draw</button>

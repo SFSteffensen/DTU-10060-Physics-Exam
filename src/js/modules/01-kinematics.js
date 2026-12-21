@@ -105,7 +105,16 @@ function calcSuvat() {
     rows.push(['Work $W = F\\cdot\\Delta x = \\Delta K$', `${fmt(F * dx)} J`]);
   }
   if (aFromForce && isNum(num('suvA'))) rows.push(['Note', '$a$ field ignored — used $a = F/m$']);
-  setOut('suvOut', resGrid(rows), 'ok');
+  // With more than 3 givens the solver used only some of them: check the rest (1.5 % allows rounded data)
+  const bad = [];
+  if (known > 3) {
+    const off = (lhs, p, q) => Math.abs(lhs - p - q) > 0.015 * Math.max(Math.abs(lhs), Math.abs(p), Math.abs(q));
+    if (off(v, v0, a * t)) bad.push(`$v = v_0 + at$ gives ${fmt(v0 + a * t, 4)} m/s, but $v =$ ${fmt(v, 4)} m/s`);
+    const dxEq = v0 * t + 0.5 * a * t * t;
+    if (off(dx, v0 * t, 0.5 * a * t * t)) bad.push(`$\\Delta x = v_0 t + \\tfrac{1}{2}at^2$ gives ${fmt(dxEq, 4)} m, but $\\Delta x =$ ${fmt(dx, 4)} m`);
+  }
+  const warn = bad.length ? `<div class="callout trap" style="margin:0 0 8px"><strong>Inputs contradict each other:</strong> ${bad.join('; ')}. Blank one of them and check signs.</div>` : '';
+  setOut('suvOut', warn + resGrid(rows), bad.length ? 'warn' : 'ok');
 
   const ptsX = [], ptsV = [];
   const tmax = Math.max(Math.abs(t), 0.1);
@@ -197,6 +206,14 @@ function calcGraphIntegral() {
       ['Final Position $x_f = x_0 + \\Delta x$', `${fmt(baseX0 + signedArea, 5)} m`]
     ];
     if (isNum(finIn)) items.push(['Initial $x_0$ (from $x_f - \\Delta x$)', `${fmt(finIn - signedArea, 5)} m`]);
+    const slopes = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const dt = pts[i + 1][0] - pts[i][0];
+      if (dt === 0) continue;
+      const a = (pts[i + 1][1] - pts[i][1]) / dt;
+      slopes.push(`${fmt(pts[i][0], 4)}–${fmt(pts[i + 1][0], 4)} s: a = ${fmt(a, 4)} m/s², |a|/g = ${fmt(Math.abs(a) / PHYS.g, 3)}`);
+    }
+    items.push(['Slope $a$ per segment ($|a|/g = \\mu_k$ only if kinetic friction alone slows it on level ground)', slopes.join('<br>')]);
     if (isNum(initIn) && initIn !== 0) items.push(['Note', 'In $v(t)$ mode, initial position comes from $x_0$ above ($v_0$ field ignored).']);
     setOut('graphOut', resGrid(items), 'ok');
     drawPlot('graphCanvas', [{ name: 'v(t) [m/s]', pts, fillZero: true }], { xlabel: 't (s)', ylabel: 'v(t) [m/s]' });
@@ -450,15 +467,15 @@ function calcCircular() {
   const vU = parseFloat($('circVu')?.value || '1');
   let r = isNum(num('circR')) ? num('circR') * rU : NaN;
   let v = isNum(num('circV')) ? num('circV') * vU : NaN;
-  const T0 = num('circT'), rpm0 = num('circRpm'), at = isNum(num('circAt')) ? num('circAt') : 0;
+  const T0 = num('circT'), rpm0 = num('circRpm'), w0 = num('circW'), at = isNum(num('circAt')) ? num('circAt') : 0;
   const acU = $('circAcU')?.value === 'g' ? PHYS.g : 1;
   const acIn = isNum(num('circAc')) ? num('circAc') * acU : NaN;
   const pos = x => isNum(x) && x > 0;
-  for (const [val, name] of [[r, 'r'], [v, 'v'], [T0, 'T'], [rpm0, 'rpm'], [acIn, 'a_c']]) {
+  for (const [val, name] of [[r, 'r'], [v, 'v'], [T0, 'T'], [rpm0, 'rpm'], [w0, 'ω'], [acIn, 'a_c']]) {
     if (isNum(val) && val <= 0) { setOut('circOut', `${name} must be > 0 (or left blank).`, 'err'); return; }
   }
-  let w = pos(T0) ? 2 * Math.PI / T0 : (pos(rpm0) ? rpm0 * 2 * Math.PI / 60 : NaN);
-  if ([r, v, w, acIn].filter(pos).length < 2) { setOut('circOut', 'Enter any 2 of r, v, T (or rpm), a_c.', 'err'); return; }
+  let w = pos(T0) ? 2 * Math.PI / T0 : pos(rpm0) ? rpm0 * 2 * Math.PI / 60 : pos(w0) ? w0 : NaN;
+  if ([r, v, w, acIn].filter(pos).length < 2) { setOut('circOut', 'Enter any 2 of r, v, T (or rpm or ω), a_c.', 'err'); return; }
   if (pos(r) && pos(v)) w = v / r;
   else if (pos(r) && pos(w)) v = w * r;
   else if (pos(v) && pos(w)) r = v / w;
@@ -477,12 +494,13 @@ function calcCircular() {
     ['Total $|a| = \\sqrt{a_c^2 + a_t^2}$', `${fmt(atot)} m/s²`]
   ];
   if (pos(T0) && pos(rpm0) && Math.abs(60 / T0 - rpm0) / rpm0 > 1e-3) rows.push(['Note', 'Both $T$ and rpm given — used $T$']);
+  if (pos(w0) && Math.abs(w - w0) / w0 > 1e-3) rows.push(['Note', 'Over-determined — $\\omega$ input ignored']);
   if (pos(acIn) && Math.abs(ac - acIn) / acIn > 1e-3) rows.push(['Note', 'Over-determined — $a_c$ input ignored']);
   setOut('circOut', resGrid(rows), 'ok');
 }
 function presetJune25Q7() {
   // Centrifuge: 10000 rpm, a_c = 8500 g ⇒ r = a_c/ω² ≈ 7.6 cm (answer C)
-  $('circR').value = ''; $('circRu').value = '1'; $('circV').value = ''; $('circVu').value = '1'; $('circT').value = '';
+  $('circR').value = ''; $('circRu').value = '1'; $('circV').value = ''; $('circVu').value = '1'; $('circT').value = ''; $('circW').value = '';
   $('circRpm').value = '10000'; $('circAc').value = '8500'; $('circAcU').value = 'g'; $('circAt').value = '0';
   calcCircular();
 }
@@ -505,13 +523,16 @@ function calcInvProj() {
   if (!isNum(x) || !isNum(y) || x <= 0) { setOut('ipOut', 'Enter positive R/x and numeric h_max/y.', 'err'); return; }
   if (mode === 'rh') {
     if (y <= 0) { setOut('ipOut', 'Max height h_max must be > 0.', 'err'); return; }
-    const rad = Math.atan((4 * y) / x);
+    const y0 = num('ipY0') || 0;
+    if (y0 > y) { setOut('ipOut', 'Peak h_max (above landing level) cannot be below the launch height y₀.', 'err'); return; }
+    const vy = Math.sqrt(2 * g * (y - y0));
+    const T = vy / g + Math.sqrt(2 * y / g);   // up to the apex, then fall h_max to landing level
+    const rad = Math.atan2(vy, x / T);
     const deg = rad * 180 / Math.PI;
-    const v0 = Math.sqrt(2 * g * y) / Math.sin(rad);
-    const T = 2 * v0 * Math.sin(rad) / g;
+    const v0 = Math.hypot(x / T, vy);
     setOut('ipOut', resGrid([
       ['Launch Speed $v_0$', `${fmt(v0, 5)} m/s`, true],
-      ['Launch Angle $\\theta_0 = \\arctan(4h/R)$', `${fmt(deg, 4)}°`, true],
+      [y0 ? 'Launch Angle $\\theta_0 = \\arctan(v_{0y}/v_{0x})$' : 'Launch Angle $\\theta_0 = \\arctan(4h/R)$', `${fmt(deg, 4)}°`, true],
       ['Time of Flight $T$', `${fmt(T, 5)} s`],
       ['Components $(v_{0x}, v_{0y})$', `(${fmt(v0 * Math.cos(rad), 4)}, ${fmt(v0 * Math.sin(rad), 4)}) m/s`]
     ]), 'ok');

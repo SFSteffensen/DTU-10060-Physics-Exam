@@ -59,6 +59,12 @@ function calcRolling() {
   const fMin = M * g * Math.sin(rad) * (c / (1 + c));
   const muMin = Math.tan(rad) * (c / (1 + c));
   const Ktot = M * g * h, Ktrans = 0.5 * M * v * v, Krot = 0.5 * c * M * v * v;
+  const vIn = num('rollV'), Kt = 0.5 * M * vIn * vIn;
+  const atSpeed = isNum(vIn) ? [
+    [`At $v =$ ${fmt(vIn)} m/s: $K_{\\text{trans}}$ / $K_{\\text{rot}}$`, `${fmt(Kt)} J / ${fmt(c * Kt)} J`, true],
+    ['Total $K$ at that speed', `${fmt((1 + c) * Kt)} J`, true],
+    ['Height it can climb $h = \\frac{(1+c)v^2}{2g}$ (rolling without slipping)', `${fmt((1 + c) * vIn * vIn / (2 * g))} m`, true]
+  ] : [];
   setOut('rollOut', resGrid([
     ['Acceleration $a_{\\text{cm}}$', `${fmt(a)} m/s²`, true],
     ['Speed at bottom $v$', `${fmt(v)} m/s (ω = ${fmt(omega)} rad/s)`, true],
@@ -68,7 +74,7 @@ function calcRolling() {
     ['Total $K = Mgh$ at bottom', `${fmt(Ktot)} J`, true],
     ['Translational $K_{\\text{trans}} = \\frac{1}{2}Mv^2$', `${fmt(Ktrans)} J`, true],
     ['Rotational $K_{\\text{rot}} = \\frac{1}{2}I\\omega^2$', `${fmt(Krot)} J (I = ${fmt(c * M * R * R)} kg·m²)`, true]
-  ]), 'ok');
+  ].concat(atSpeed)), 'ok');
 }
 
 function calcAngCons() {
@@ -361,10 +367,21 @@ function calcCom3D() {
 }
 
 function calcRotColl() {
-  const m = num('rcM'), v = num('rcV'), R = num('rcR'), I = num('rcI'), w0 = num('rcW0') || 0;
-  const Mtot = $('rcMtot') ? num('rcMtot') : NaN;
-  const dcm = $('rcDcm') ? num('rcDcm') : NaN;
+  const m = num('rcM'), R = num('rcR'), w0 = num('rcW0') || 0;
+  let v = num('rcV'), I = num('rcI');
+  let Mtot = $('rcMtot') ? num('rcMtot') : NaN;
+  let dcm = $('rcDcm') ? num('rcDcm') : NaN;
+  const dM = num('rcDiskM'), dR = num('rcDiskR'), disk = dM > 0 && dR > 0;
+  if (disk) I = 0.5 * dM * dR * dR;
+  const wfIn = num('rcWf'), solveV = !isNum(v) && isNum(wfIn);
+  if (solveV) {
+    if (!(m > 0 && I > 0 && isNum(R) && R !== 0)) { setOut('rcOut', 'To solve v enter m > 0, a non-zero lever arm and I_body.', 'err'); return; }
+    v = (wfIn * (I + m * R * R) - I * w0) / (m * R);
+  }
   if (![m, v, R, I].every(isNum) || m < 0 || I <= 0) { setOut('rcOut', 'Enter non-negative m and positive I_body.', 'err'); return; }
+  // A particle stuck on the rim of a disk on a central axle is the only mass that rises
+  const rimSwing = disk && m > 0 && Math.abs(R - dR) < 1e-9 * dR && !isNum(Mtot) && !isNum(dcm);
+  if (rimSwing) { Mtot = m; dcm = R; }
   const Li = m * v * R + I * w0;
   const If = I + m * R * R;
   const wf = Li / If;
@@ -377,6 +394,10 @@ function calcRotColl() {
     ['Final Angular Speed $\\omega_f$', `${fmt(wf, 5)} rad/s`, true],
     ['Kinetic Energy $K_i \\to K_f$', `${fmt(Ki, 4)} → ${fmt(Kf, 4)} J (${fmt(lossPct, 3)}% lost)`, true]
   ];
+  if (disk) items.unshift(['Disk $I_{\\text{body}} = \\frac{1}{2}MR^2$ (replaces the $I$ field)', `${fmt(I, 5)} kg·m²`]);
+  if (solveV) items.unshift(['Particle speed $v = \\frac{\\omega_f (I + mR_\\perp^2) - I\\omega_0}{mR_\\perp}$', `${fmt(v, 5)} m/s`, true]);
+  else if (isNum(wfIn)) items.push(['Note', 'Final $\\omega_f$ input ignored (blank $v$ to solve for it)']);
+  if (rimSwing) items.push(['Swing assumption', 'vertical disk on a central axle, particle sticks at the lowest point of the rim']);
   if (isNum(Mtot) && Mtot > 0) {
     const dh = Kf / (Mtot * PHYS.g);
     items.push(['Post-Collision Swing $\\Delta h_{\\text{cm}}$', `${fmt(dh, 5)} m (${fmt(dh * 100, 4)} cm)`, true]);
@@ -465,7 +486,7 @@ function calcStaticEq() {
   const thDeg = num('eqTh'), mp = isNum(num('eqMp')) ? num('eqMp') : 0, dp = isNum(num('eqDp')) ? num('eqDp') : L / 2;
   const muw = isNum(num('eqMuw')) ? num('eqMuw') : 0, mufCheck = num('eqMuf');
   if (!isNum(thDeg) || thDeg <= 0 || thDeg >= 90) { setOut('eqOut', 'Ladder angle θ must be strictly between 0° and 90°.', 'err'); return; }
-  if (mp < 0 || dp < 0 || dp > L || muw < 0) { setOut('eqOut', 'Ensure m_p ≥ 0, 0 ≤ d ≤ L, and wall μ_w ≥ 0.', 'err'); return; }
+  if (mp < 0 || (mp > 0 && (dp < 0 || dp > L)) || muw < 0) { setOut('eqOut', 'Ensure m_p ≥ 0, 0 ≤ d ≤ L, and wall μ_w ≥ 0.', 'err'); return; }
   if (mb === 0 && mp === 0) { setOut('eqOut', 'Enter positive ladder mass and/or person mass.', 'err'); return; }
   const rad = thDeg * Math.PI / 180, tanT = Math.tan(rad);
   const Wtot = (mb + mp) * g;

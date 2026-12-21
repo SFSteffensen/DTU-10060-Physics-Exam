@@ -40,6 +40,9 @@ function calcIdealGas() {
     const rho = mKg / V;
     items.push(['Gas Mass $m$ / Density $\\rho$', `${fmt(mKg * 1e3, 4)} g (${fmt(rho, 4)} kg/m³)`, usedMassM]);
   }
+  const pV = p * V;
+  items.push(['Total translational KE $\\frac{3}{2}pV$', `${fmt(1.5 * pV, 5)} J`]);
+  items.push(['Internal energy $U = \\frac{f}{2}pV$', `monatomic (f=3): ${fmt(1.5 * pV, 4)} J | diatomic (f=5): ${fmt(2.5 * pV, 4)} J`]);
   setOut('igOut', resGrid(items), 'ok');
 }
 function presetQ12() {
@@ -342,6 +345,7 @@ function calcHeatTransfer() {
     }
   }
 
+  let Pflow = P;
   const k2raw = ($('htK2')?.value || '').trim();
   if (k2raw && isNum(ThK) && isNum(TcK)) {
     const parts = k2raw.split(/[,\s]+/).map(Number);
@@ -350,9 +354,21 @@ function calcHeatTransfer() {
       const R1 = d / (k * A), R2 = d2 / (k2 * A);
       const Pser = (ThK - TcK) / (R1 + R2);
       const Tj = ThK - Pser * R1;
-      items.push(['Series 2-Layer Heat Flow $P_{\\text{series}}$', `${fmt(Pser, 5)} W (R_th = ${fmt(R1 + R2, 4)} K/W)`, true]);
-      items.push(['Junction Temperature $T_{\\text{junction}}$', `${fmt(Tj, 5)} K (${fmt(Tj - 273.15, 4)} °C)`, true]);
+      Pflow = Pser;
+      // the series answer leads; the single-layer rows stay, relabelled so they are not read as the answer
+      items[0] = ['Layer 1 alone (full $\\Delta T$ across it)', items[0][1]];
+      items[1][2] = items[1][2] && solvedTag !== 'dT';
+      items.unshift(
+        ['Series 2-Layer Heat Flow $P_{\\text{series}}$', `${fmt(Pser, 5)} W (R_th = ${fmt(R1 + R2, 4)} K/W)`, true],
+        ['Junction Temperature $T_{\\text{junction}}$ (layer 1 on the hot side)', `${fmt(Tj, 5)} K (${fmt(Tj - 273.15, 4)} °C)`, true]
+      );
     }
+  }
+  const t = num('htTime'), Lm = num('htLatent');
+  if (t > 0) {
+    const Q = Math.abs(Pflow) * t;
+    items.push(['Heat conducted in time $t$: $Q = |P| t$', `${fmt(Q, 5)} J`, true]);
+    if (Lm > 0) items.push(['Mass melted / evaporated $m = Q/L$', `${fmt(Q / Lm, 4)} g`, true]);   // J / (kJ/kg) = g
   }
   setOut('htOut', resGrid(items), 'ok');
 }

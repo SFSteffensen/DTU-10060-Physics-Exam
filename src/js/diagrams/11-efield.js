@@ -5,21 +5,32 @@ function drawDgEfield() {
   const { ctx, w, h, col } = pc;
   const pat = $('dgEfPat').value, dir = $('dgEfDir').value;
   const cy = h / 2, x0 = 36, x1 = w - 36;
-  [-2, -1, 0, 1, 2].forEach(k => {
-    const yL = pat === 'conv_r' ? cy + k * 34 : pat === 'div_r' ? cy + k * 14 : cy + k * 24;
-    const yR = pat === 'conv_r' ? cy + k * 14 : pat === 'div_r' ? cy + k * 34 : cy + k * 24;
+  // as in the June 2025 figure: uniform left part, transition in the middle, uniform right part
+  const gapL = pat === 'conv_r' ? 34 : pat === 'div_r' ? 14 : 24;
+  const gapR = pat === 'conv_r' ? 14 : pat === 'div_r' ? 34 : 24;
+  const xa = x0 + (x1 - x0) * 0.4, xb = x0 + (x1 - x0) * 0.62, xm = (xa + xb) / 2;
+  const toRight = dir === 'right';
+  [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].forEach(k => {
+    const yL = cy + k * gapL, yR = cy + k * gapR;
     ctx.strokeStyle = col.warn; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(x0, yL); ctx.lineTo(x1, yR); ctx.stroke();
-    const xm = (x0 + x1) / 2, ym = (yL + yR) / 2;
-    drawVecArrow(ctx, xm - (dir === 'right' ? 10 : -10), ym, xm + (dir === 'right' ? 12 : -12), ym, col.warn, 2.2, false, 7);
+    ctx.beginPath(); ctx.moveTo(x0, yL); ctx.lineTo(xa, yL);
+    ctx.bezierCurveTo(xm, yL, xm, yR, xb, yR); ctx.lineTo(x1, yR); ctx.stroke();
+    const ax = x0 + (x1 - x0) * 0.88;
+    drawVecArrow(ctx, ax - (toRight ? 10 : -10), yR, ax + (toRight ? 12 : -12), yR, col.warn, 2.2, false, 7);
   });
-  [['A', w * 0.25, cy], ['B', w * 0.75, cy]].forEach(([l, px, py]) => {
-    ctx.fillStyle = col.ink; ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill();
-    ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(l, px, py - 10);
+  // A above B at the same x, C between them and slightly right, D in the right part; all inside one channel
+  const at = f => x0 + (x1 - x0) * f;
+  [['A', at(0.14), cy - gapL * 0.25], ['B', at(0.14), cy + gapL * 0.25], ['C', at(0.3), cy], ['D', at(0.76), cy]].forEach(([l, px, py]) => {
+    ctx.fillStyle = col.ink; ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(l, px + 5, py + (l === 'A' ? -1 : l === 'B' ? 10 : 4));
   });
-  const eRank = pat === 'conv_r' ? '|E_B| > |E_A| (lines denser at B!)' : pat === 'div_r' ? '|E_A| > |E_B| (lines denser at A!)' : '|E_A| = |E_B| (uniform spacing)';
-  const vRank = dir === 'right' ? 'V_A > V_B (potential drops along E →!)' : 'V_B > V_A (potential drops along E ←!)';
-  setOut('dgEfOut', resGrid([['|E| Comparison', eRank, true], ['Potential V Comparison', vRank, true], ['Force on +q / −q', `+q accelerates ${dir.toUpperCase()} • −q accelerates ${dir === 'right' ? 'LEFT' : 'RIGHT'}`]]), 'ok');
+  const eCD = pat === 'conv_r' ? '<' : pat === 'div_r' ? '>' : '=';
+  setOut('dgEfOut', resGrid([
+    ['$|E|$ at A, B (same $x$, same spacing)', '$E_A = E_B$', true],
+    ['$|E|$ at C, D (denser lines = stronger)', `$E_C ${eCD === '<' ? '\\lt' : eCD === '>' ? '\\gt' : '='} E_D$`, true],
+    ['Potential (drops along $\\vec{E}$)', `$V_C ${toRight ? '\\gt' : '\\lt'} V_D$, and $V_A = V_B$`, true],
+    ['Force on $+q$ / $-q$', `+q accelerates ${dir.toUpperCase()} • −q accelerates ${toRight ? 'LEFT' : 'RIGHT'}`]
+  ]) + '<div class="callout" style="margin:8px 0 0">Direction: a $+q$ released from rest moves along $\\vec{E}$. June 2025 Q22: it moves right from P, so the field points right.</div>', 'ok');
 }
 
 function drawDgThermo() {
@@ -56,6 +67,6 @@ function drawDgThermo() {
     ['1st Law (Q_H = Q_C + W)', law1 ? 'SATISFIED ✓' : `VIOLATED! (${QH} ≠ ${QC}+${W})`, law1],
     ['2nd Law (ΔS_univ ≥ 0)', ok2 ? (rev ? 'REVERSIBLE CARNOT (ΔS=0)' : `POSSIBLE (ΔS=${fmt(dSuniv, 4)} kJ/K)`) : `IMPOSSIBLE! (ΔS=${fmt(dSuniv, 4)} < 0)`, ok2],
     ['Efficiency / COP', metric]
-  ]), (law1 && ok2) ? 'ok' : 'err');
+  ].concat(dev === 'engine' ? [] : [['Heat pump / fridge signs', '$Q_H = Q_C + W$ ⇒ $Q_H \\gt Q_C$ and $Q_H \\gt W$ always; $Q_C$ vs $W$ can be $\\lt$, $=$ or $\\gt$']])), (law1 && ok2) ? 'ok' : 'err');
 }
 
