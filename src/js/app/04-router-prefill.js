@@ -2059,6 +2059,10 @@ const QRPrefill = (() => {
     }
     if (card.key === 'statOut') return planStatPrefill(rawQuestion, card);
     if (card.key === 'fitOut') return planFitPrefill(rawQuestion, card);
+    // Two accelerations in turn: one interval would answer for the first phase only
+    if (card.key === 'suvOut' && /acceleration\w*[\s\S]{0,80}\b(?:then|derefter|thereafter|afterwards)\b[\s\S]{0,60}acceleration/i.test(prepStem(rawQuestion))) {
+      return { ...emptyPlan(card), message: 'The question has two accelerations in turn, and this card handles one. Use the Piecewise Graph Integrator with a(t) points, or solve one phase at a time.' };
+    }
     if (card.key === 'meetOut') {
       const ff = planFreeFallMeet(rawQuestion, card);
       if (ff) return ff;

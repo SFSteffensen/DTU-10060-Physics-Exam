@@ -500,6 +500,12 @@ test('stkOut: one coefficient at both surfaces; a tied lower block is not solved
   assert.equal(plan('stkOut', 'A 3.0 kg block sits on a 6.0 kg block. The lower block is tied to a wall. The upper block is pulled with 20 N.').filledCount, 0);
 });
 
+test('suvOut: two accelerations in turn are not answered for the first phase only (202512 Q2)', () => {
+  const p = plan('suvOut', 'A body starts from rest and has an acceleration of 1.00 m/s^2 for 1.00 s. Then the body has an acceleration of 0.500 m/s^2 for 1.00 s. How far does the object move during the 2.00 s?');
+  assert.equal(p.filledCount, 0);
+  assert.match(p.message, /two accelerations/);
+});
+
 test('flOut: "énatomig" is monatomic, and an unstated gas is asked for', () => {
   assert.equal(sels(plan('flOut', 'En gas udvider sig isobart, og der tilføres 700 J varme til 0,50 mol énatomig gas.')).flD, '3');
   assert.match(plan('flOut', 'A gas expands at constant pressure while 700 J of heat is added. How much work does it do?').message, /Gas box/);

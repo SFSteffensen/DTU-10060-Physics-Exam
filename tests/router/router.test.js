@@ -261,6 +261,12 @@ test.describe('target: neighbouring solvers', () => {
       'Three crates are placed on top of each other on a rough floor. The bottom crate is pushed by a force F and they move together. How many forces affect the top crate?'],
     ['two constant accelerations in turn -> graphOut before suvOut', 'graphOut', 'suvOut',
       'A trolley starts from rest and has an acceleration of 2.0 m/s^2 for 3.0 s. Then it has an acceleration of 0.50 m/s^2 for 4.0 s. The graph shows the acceleration as a function of time. How far has it moved?'],
+    ['a list of launch speeds -> projFamOut before ipOut', 'projFamOut', 'ipOut',
+      'The figure shows throws without air resistance. The initial speed is 14 m/s, 15 m/s or 16 m/s and the initial angles are 30 deg, 45 deg and 55 deg. Which throw hits the mark?'],
+    ['one process with p, V, T given -> tpOut before flOut', 'tpOut', 'flOut',
+      'A monatomic ideal gas of 1.2 mol at a pressure of 2.0 kPa is heated at constant pressure from 20 °C until its volume is 2.5 m^3. How much heat is added to the gas?'],
+    ['no braking phase -> suvOut before abOut', 'suvOut', 'abOut',
+      'A cart starts from rest and has an acceleration of 1.5 m/s^2 for 4.0 s. How far does it move?'],
     ['202506 Q16 cycle statements -> cycOut before pvbOut', 'cycOut', 'pvbOut',
       L.loadSuites(L.DEV_JSON).exams.find(x => x.id === '202506:Q16').text],
   ];

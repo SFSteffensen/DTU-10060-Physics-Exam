@@ -1225,11 +1225,22 @@ const QR = (() => {
     }
 
     // Stacked blocks have their own solver; the free-body sketch only draws a single block
-    if (q.phrases.has('ph_stacked') && key === 'stkOut') m *= 1.08;
+    if (q.phrases.has('ph_stacked') && key === 'stkOut') m *= 1.3;
     // "an acceleration ... for 1 s, then ... acceleration": piecewise a(t), not one SUVAT interval
     if (/acceleration[\s\S]{0,80}\b(?:then|derefter|thereafter|afterwards)\b[\s\S]{0,60}acceleration/.test(q.normBody)) {
-      if (key === 'graphOut') m *= 1.3;
-      if (key === 'suvOut') m *= 0.85;
+      if (key === 'graphOut') m *= 4;
+      if (key === 'suvOut') m *= 0.7;
+    }
+    // Accelerate-then-brake needs a braking phase in the text
+    if (key === 'abOut' && !/\b(?:brak\w*|decelerat\w*|slow\w*|stops?|stopped|stations?|to\s+(?:a\s+)?(?:rest|halt|standstill)|brems\w*|opbrems\w*|standse\w*|stopper|stationer\w*)\b/.test(q.normBody)) m *= 0.4;
+    // "10 m/s, 11 m/s or 12 m/s": several throws compared, not one trajectory
+    if ((key === 'projFamOut' || key === 'projOut') && q.phrases.has('ph_projectile') && /\d\s*(?:m\/s|deg)\s*,\s*[\d.]+\s*(?:m\/s|deg)\s*,?\s*(?:or|and|eller|og)\s*[\d.]+\s*(?:m\/s|deg)/.test(q.normBody)) m *= key === 'projFamOut' ? 2.4 : 0.8;
+    // One named process with p, V, T given: the process card takes the states, the first-law card only Q, W and ΔU
+    if (q.qDims.has('press') && q.qDims.has('vol') && !q.phrases.has('ph_cycle') && (q.askDims.has('heat') || q.askDims.has('energy') || q.askDims.has('work')) &&
+        /\b(?:constant\s+(?:pressure|volume|temperature)|konstant\s+(?:tryk|volumen|temperatur)|isobar\w*|isochor\w*|isokor\w*|isother\w*|isoterm\w*|adiabat\w*)\b/.test(q.normBody)) {
+      if (key === 'tpOut') m *= 1.7;
+      if (key === 'flOut') m *= 0.6;
+      if (key === 'igOut') m *= 0.4;   // no heat or work on that card
     }
 
     // 6b. Ideal-gas sub-calculator triangle (igOut vs cgOut vs ktOut/tgOut)
