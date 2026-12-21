@@ -84,6 +84,9 @@ const QRPrefill = (() => {
     s = s.replace(/\(\s*(-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?\s*±\s*(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)\s*\)/g, '$1');
     // Elided temperature ranges: "from 20 to 80 °C" / "fra 80 til 20 °C" -> "from 20 °C to 80 °C"
     s = s.replace(/\b(from|fra)\s+(-?\d+(?:\.\d+)?)\s+(to|til)\s+(-?\d+(?:\.\d+)?)\s*(°\s*C|K)\b/gi, '$1 $2 $5 $3 $4 $5');
+    //   …and any other unit: "from 3.0 to 1.2 kg·m²" -> "from 3.0 kg·m² to 1.2 kg·m²"
+    s = s.replace(/\b(from|fra|between|mellem)\s+(-?\d+(?:\.\d+)?(?:e[-+]?\d+)?)\s+(to|til|and|og)\s+(-?\d+(?:\.\d+)?(?:e[-+]?\d+)?)\s*([a-zA-Zμ°Ω][A-Za-z0-9μΩ°·\/^²³]*(?:\s*\*\s*[A-Za-zμΩ][A-Za-z0-9\/^²³]*)*)/g,
+      (all, a, x, b, y, u) => (/^(?:the|a|an|of|in|at|and|times|percent|per)$/i.test(u) ? all : `${a} ${x} ${u} ${b} ${y} ${u}`));
     return s.replace(/\s+/g, ' ').trim();
   }
 
@@ -322,6 +325,13 @@ const QRPrefill = (() => {
       if (/\b(?:distance|apart|away|far|travel|stopping|runway|range|afstand|vejlaengde)\b/.test(befLow)) roles.add('distance');
       if (/\b(?:thick(?:ness)?|tykkelse)\b/.test(befLow)) roles.add('thickness');
       if (/\b(?:width|wide|bredde)\b/.test(befLow)) roles.add('width');
+      // Cue right AFTER the number: "a 20 m high cliff", "30 m away horizontally", "a 2 m long rod"
+      const aft = after.toLowerCase();
+      if (/^\s*(?:high|tall|høj|hoej|above\s+(?:the\s+)?(?:ground|floor|water)|up\b|(?:vertical(?:ly)?)\b|(?:cliff|tower|building|roof|bridge|balcony|ledge)\b)/.test(aft) || /\btop\s+of\s+(?:a|an|the)\s*$/.test(befLow)) { roles.add('height'); roles.delete('distance'); roles.delete('length'); }
+      else if (/^\s*(?:away|apart|horizontally|downrange|from\s+the\s+(?:base|edge|foot))\b/.test(aft)) { roles.add('distance'); roles.delete('height'); }
+      else if (/^\s*(?:long|lang)\b/.test(aft)) roles.add('length');
+      else if (/^\s*(?:wide|bred)\b/.test(aft)) roles.add('width');
+      else if (/^\s*(?:thick|tyk)\b/.test(aft)) roles.add('thickness');
     }
     if (/\b(?:first|1st|første|foerste|top|object\s*1|mass\s*1|block\s*1|car\s*1|cart\s*1)\b/.test(befLow)) roles.add('index1');
     if (/\b(?:second|2nd|anden|andet|bottom|hanging|object\s*2|mass\s*2|block\s*2|car\s*2|cart\s*2)\b/.test(befLow)) roles.add('index2');
@@ -491,7 +501,7 @@ const QRPrefill = (() => {
       out.push({ dim: 'vel', siVal: 0, rawVal: 0, rawUnit: 'm/s', tempC: null, unc: null, rawSymbol: 'v0', symbol: 'v0', roles: new Set(['initial']), implicit: true, pos: 99990, rawText: 'from rest (0 m/s)' });
       out.push({ dim: 'angvel', siVal: 0, rawVal: 0, rawUnit: 'rad/s', tempC: null, unc: null, rawSymbol: 'ω0', symbol: 'ω0', roles: new Set(['initial']), implicit: true, pos: 99990, rawText: 'from rest (0 rad/s)' });
     }
-    if (/\b(?:comes?\s+to\s+(?:a\s+)?(?:complete\s+)?(?:stop|rest)|brought\s+to\s+(?:a\s+)?(?:stop|rest)|to\s+a\s+(?:complete\s+)?stop|til\s+(?:standsning|stilstand)|stanser)\b/.test(low)) {
+    if (/\b(?:comes?\s+to\s+(?:a\s+)?(?:complete\s+)?(?:stop|rest)|brought\s+to\s+(?:a\s+)?(?:stop|rest)|to\s+a\s+(?:complete\s+)?stop|(?:before|until|when)\s+(?:it|they|the\s+\w+)\s+(?:stops|halts|comes\s+to\s+rest)|til\s+(?:standsning|stilstand)|stanser)\b/.test(low)) {
       out.push({ dim: 'vel', siVal: 0, rawVal: 0, rawUnit: 'm/s', tempC: null, unc: null, rawSymbol: 'v', symbol: 'v', roles: new Set(['final']), implicit: true, pos: 99991, rawText: 'stops (0 m/s)' });
       out.push({ dim: 'angvel', siVal: 0, rawVal: 0, rawUnit: 'rad/s', tempC: null, unc: null, rawSymbol: 'ω', symbol: 'ω', roles: new Set(['final']), implicit: true, pos: 99991, rawText: 'stops (0 rad/s)' });
     }
@@ -530,6 +540,34 @@ const QRPrefill = (() => {
         out.push({ dim: 'vratio', siVal: vr, rawVal: vr, rawUnit: '', tempC: null, unc: null, rawSymbol: 'vratio', symbol: 'vratio', roles: new Set(), implicit: false, pos: (fm || mm).index, rawText: (fm || mm)[0] });
         out.sort((a, b) => a.pos - b.pos);
       }
+    }
+
+    // Named gas without a stated molar mass -> standard molar mass (g/mol)
+    if (!out.some(q => q.dim === 'molarmass')) {
+      const GAS = [
+        [/\b(?:oxygen|o2|o₂|ilt)\b(?!\s+atoms?)/, 32.00, 'O₂'], [/\b(?:nitrogen|n2|n₂|kvælstof|kvaelstof)\b(?!\s+atoms?)/, 28.01, 'N₂'],
+        [/\b(?:hydrogen|h2|h₂|brint)\b(?!\s+atoms?)/, 2.016, 'H₂'], [/\b(?:helium|he)\b/, 4.003, 'He'], [/\b(?:argon|ar)\b/, 39.95, 'Ar'],
+        [/\b(?:neon)\b/, 20.18, 'Ne'], [/\b(?:carbon\s+dioxide|co2|co₂|kuldioxid)\b/, 44.01, 'CO₂'], [/\b(?:methane|ch4|ch₄|metan)\b/, 16.04, 'CH₄'],
+        [/\b(?:water\s+vapou?r|steam|h2o|h₂o|vanddamp)\b/, 18.02, 'H₂O'], [/\b(?:air|luft)\b/, 28.97, 'air'],
+      ];
+      const hits = GAS.filter(([re]) => re.test(low));
+      if (hits.length === 1) {
+        const [, M, name] = hits[0];
+        out.push({ dim: 'molarmass', siVal: M, rawVal: M, rawUnit: 'g/mol', tempC: null, unc: null, rawSymbol: 'M', symbol: 'm', roles: new Set(), implicit: true, pos: 99997, rawText: `${name} (${M} g/mol)` });
+      }
+    }
+
+    // Horizontal launch / force along the motion -> angle 0 (otherwise the card's demo angle would stay)
+    if (!out.some(q => q.dim === 'angle') &&
+        /\b(?:thrown|launched|fired|kicked|projected|shot|leaves?|rolls?\s+off|flies\s+off|moving)\s+(?:\w+\s+)?horizontally\b|\bhorizontal(?:ly)?\s+(?:launch|throw)\b|\b(?:along|in)\s+(?:its|the)\s+direction\s+of\s+(?:motion|travel|the\s+displacement)\b|\bparallel\s+to\s+the\s+(?:displacement|motion)\b/.test(low)) {
+      out.push({ dim: 'angle', siVal: 0, rawVal: 0, rawUnit: 'deg', tempC: null, unc: null, rawSymbol: 'θ', symbol: 'θ', roles: new Set(), implicit: true, pos: 99996, rawText: 'horizontal / along motion (0°)' });
+    }
+    // Small counts written as words: "two strands", "three valence electrons per atom"
+    const WORDNUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, single: 1, double: 2 };
+    const cm = low.match(/\b(one|two|three|four|five|six|single|double|\d+)\s+(?:parallel\s+|identical\s+)?(?:strands?|wires?\s+(?:segments?|strands?)|(?:conduction|valence|free)\s+electrons?(?:\s+per\s+atom)?)\b/);
+    if (cm && !out.some(q => q.dim === 'count')) {
+      const v = WORDNUM[cm[1]] !== undefined ? WORDNUM[cm[1]] : parseInt(cm[1], 10);
+      out.push({ dim: 'count', siVal: v, rawVal: v, rawUnit: '', tempC: null, unc: null, rawSymbol: 'n', symbol: 'n', roles: new Set(), implicit: false, pos: cm.index, rawText: cm[0] });
     }
 
     out.sort((a, b) => a.pos - b.pos);
@@ -803,7 +841,8 @@ const QRPrefill = (() => {
       else if (/(?:γ|gamma)/.test(lowLab)) { dim = 'gamma'; targetUnit = ''; }
       else if (/\bdrag\s*coeff|\bc\s*d\b/.test(lowLab)) { dim = 'cd'; targetUnit = ''; }
       else if (/\bemissiv/.test(lowLab)) { dim = 'emiss'; targetUnit = ''; }
-      else if (/\b(?:turns|loops|count|number of)\b/.test(lowLab)) { dim = 'count'; targetUnit = ''; }
+      else if (/\b(?:turns|loops|count|number of|strands?|valence)\b/.test(lowLab)) { dim = 'count'; targetUnit = ''; }
+      else if (/^(?:l|d)\s*[ab]\b/.test(lowLab) && /\b(?:any unit|same as|diameter)\b/.test(lowLab)) { dim = 'pos'; targetUnit = 'm'; }
       else if (/%|percent/.test(lowLab)) { dim = 'pct'; targetUnit = 'pct'; }
       else if (/\blatent\s+heat\b/.test(lowLab)) { dim = 'latent'; targetUnit = 'kj/kg'; }
       else if (/\bspecific\s+heat\b/.test(lowLab)) { dim = 'specheat'; targetUnit = 'j/kgk'; }
@@ -869,7 +908,7 @@ const QRPrefill = (() => {
     if (dim === 'pos') {
       if (/\bdiameter\b/.test(lowLab)) roles.add('diameter');
       if (/\bradius\b/.test(lowLab) || (symbols.has('r') && !/\baltitude\b/.test(lowLab))) roles.add('radius');
-      if (/\bheight\b|\baltitude\b/.test(lowLab) || symbols.has('h') || symbols.has('y0') || symbols.has('y1')) roles.add('height');
+      if (/\bheight\b|\baltitude\b|^y\s*[0-2f]?\b/.test(lowLab) || symbols.has('h') || symbols.has('y0') || symbols.has('y1')) roles.add('height');
       if (/\blength\b/.test(lowLab) || symbols.has('l')) roles.add('length');
       if (/\bdistance\b|\brange\b|\bposition\b/.test(lowLab)) roles.add('distance');
       if (/\bthick/.test(lowLab)) roles.add('thickness');
@@ -901,6 +940,8 @@ const QRPrefill = (() => {
       roles,
       absOnly,
       isOptExtra,
+      // "T2 (same unit as T1)": no own unit select, follows the sibling's companion select
+      sameUnit: dim === 'temp' && /\bsame\s+unit\s+as\b/i.test(rawLabel + ' ' + unitJoined),
       hidden: !!fl.hidden,
       defaultVal: fl.defaultVal,
     };
@@ -1149,14 +1190,22 @@ const QRPrefill = (() => {
           selects.push({ id: 'pulType', value: 'atwood', label: 'Atwood' });
         }
       }
-      if (f.id === 'pulElevDir' && /\b(?:down|downward|ned|nedad)\b/.test(low) && optVals.has('down')) {
-        selects.push({ id: 'pulElevDir', value: 'down', label: 'Downward' });
+      if (f.id === 'pulElevDir') {
+        // Direction of travel — "slowing down" / "speeding up" describe the speed change, not the direction
+        const dirLow = low.replace(/\b(?:slow(?:s|ing|ed)?|speed(?:s|ing)?|sett(?:les|ling))\s+(?:down|up)\b/g, ' ');
+        if (/\b(?:down|downwards?|descend\w*|lowered|ned|nedad)\b/.test(dirLow) && !/\b(?:up|upwards?|ascend\w*|rising|op|opad)\b/.test(dirLow) && optVals.has('down')) {
+          selects.push({ id: 'pulElevDir', value: 'down', label: 'Downward' });
+        } else if (/\b(?:up|upwards?|ascend\w*|rising|op|opad)\b/.test(dirLow) && optVals.has('up')) {
+          selects.push({ id: 'pulElevDir', value: 'up', label: 'Upward' });
+        }
       }
       if (f.id === 'pulElevSense') {
-        if (/\b(?:slow(?:s|ing)?\s+down|decelerat\w*|braking|bremser)\b/.test(low) && optVals.has('slow')) {
+        if (/\b(?:slow(?:s|ing|ed)?\s+down|slowing|decelerat\w*|braking|bremser|coming\s+to\s+(?:a\s+)?(?:stop|rest))\b/.test(low) && optVals.has('slow')) {
           selects.push({ id: 'pulElevSense', value: 'slow', label: 'Slowing down' });
         } else if (/\b(?:constant\s+(?:speed|velocity)|konstant\s+(?:fart|hastighed))\b/.test(low) && optVals.has('const')) {
           selects.push({ id: 'pulElevSense', value: 'const', label: 'Constant speed' });
+        } else if (/\b(?:speed(?:s|ing)?\s+up|accelerat\w*|starts?\s+(?:moving|from\s+rest))\b/.test(low) && optVals.has('speed')) {
+          selects.push({ id: 'pulElevSense', value: 'speed', label: 'Speeding up' });
         }
       }
 
@@ -1544,6 +1593,9 @@ const QRPrefill = (() => {
 
     // Filter out g = 9.82 ± 0.01 m/s² on non-uncertainty cards so g never leaks into acceleration fields!
     const quantities = extractQuantities(rawQuestion).filter(q => !q.isGravity);
+    const gravity = extractGravity(rawQuestion);
+    // Follow-up questions ("the same gas…", "in the previous question") build on values already in the card
+    const followUp = /(?:^|[.?!:]\s+)(?:the\s+)?same\s+\w+|\b(?:the\s+)?same\s+(?:gas|setup|situation|system|throw|ball|car|block|bob|yo-?yo|potential|engine|circuit|wire|spring|container|tank)\b|\bprevious\s+(?:question|part)\b|\bas\s+(?:before|above)\b|(?:^|[.?!]\s+)(?:den|det|de)\s+samme\b|\bforrige\b/i.test(rawQuestion);
     const classified = card.fields.map(classifyField).filter(Boolean);
     const { selects, revealedIds, hiddenIds } = planSelects(rawQuestion, classified, quantities);
 
@@ -1625,6 +1677,21 @@ const QRPrefill = (() => {
         const sorted = [...temps].sort((a, b) => b.siVal - a.siVal);
         sorted[0].roles.add('hot');
         sorted[sorted.length - 1].roles.add('cold');
+      }
+    }
+
+    // ΔT-only cards ("heated from 20 °C to 120 °C"): turn the two absolute temperatures into one ΔT
+    const tempFields = fillableFields.filter(f => f.dim === 'temp');
+    if (tempFields.length && tempFields.every(f => f.roles.has('delta')) && !workQs.some(q => q.dim === 'temp' && q.roles.has('delta'))) {
+      const abs = workQs.filter(q => q.dim === 'temp');
+      if (abs.length === 2) {
+        const ini = abs.find(q => q.roles.has('initial')) || abs[0];
+        const fin = abs.find(q => q !== ini);
+        const dT = fin.siVal - ini.siVal;
+        for (const q of abs) workQs.splice(workQs.indexOf(q), 1);
+        workQs.push({ dim: 'temp', siVal: dT, rawVal: dT, rawUnit: 'k', tempC: null, unc: null, rawSymbol: 'ΔT', symbol: 'δt',
+          roles: new Set(['delta']), implicit: false, pos: ini.pos, rawText: `${ini.rawText} → ${fin.rawText}` });
+        workQs.sort((a, b) => a.pos - b.pos);
       }
     }
 
@@ -1742,6 +1809,8 @@ const QRPrefill = (() => {
         implicit: q.implicit,
         note: p.convNote,
         isOptExtra: f.isOptExtra,
+        sameUnit: f.sameUnit,
+        q,
       });
     }
 
@@ -1771,6 +1840,32 @@ const QRPrefill = (() => {
         fills.push({ id, label, value: valStr, numValue: Number(valStr), unit, unitSelectId: null, unitSelectVal: null, dim, rawText: hb[key].rawText, implicit: !!hb[key].note && !hb[key].rawText, note: hb[key].note, isOptExtra: id === 'eqHd' || id === 'eqHb' });
       }
     }
+
+    // Combined gas law with a held-constant state variable the question never numbers: p1/V1/T1 = p2/V2/T2
+    // only needs the ratio, so fill both sides with the same placeholder instead of leaving two blanks.
+    if (card.key === 'cgOut') {
+      const lowQ = prepStem(rawQuestion).toLowerCase();
+      const have = new Set(fills.map(x => x.id));
+      const pairs = [
+        [/\b(?:rigid|sealed|closed\s+(?:rigid\s+)?(?:tank|container|vessel|cylinder)|constant\s+volume|isochoric|fixed\s+volume)\b/, 'vol', 'cgV1', 'cgV2', '1', 'V₁ = V₂ (constant volume)'],
+        [/\b(?:constant\s+pressure|isobaric|free(?:ly)?\s+moving\s+piston)\b/, 'press', 'cgP1', 'cgP2', '1', 'p₁ = p₂ (constant pressure)'],
+        [/\b(?:constant\s+temperature|isothermal(?:ly)?)\b/, 'temp', 'cgT1', 'cgT2', '300', 'T₁ = T₂ (constant temperature)'],
+      ];
+      for (const [re, dim, a, b, v, why] of pairs) {
+        if (!re.test(lowQ) || quantities.some(q => q.dim === dim) || have.has(a) || have.has(b)) continue;
+        for (const id of [a, b]) fills.push({ id, label: id.replace('cg', ''), value: v, numValue: Number(v), unit: '', unitSelectId: null, unitSelectVal: null, dim, rawText: why, implicit: true, note: '', isOptExtra: false });
+      }
+    }
+
+    // Fields that share a sibling's temperature unit select ("same unit as T1") follow its chosen unit
+    const tempSel = fills.find(fl => fl.dim === 'temp' && fl.unitSelectId && fl.unitSelectVal !== null);
+    for (const fl of fills) {
+      if (!fl.sameUnit || !fl.q || fl.q.roles.has('delta')) continue;
+      const toC = tempSel ? /°?c$/i.test(String(tempSel.unit)) : tempUnitIsC;
+      const v = toC ? fl.q.siVal - 273.15 : fl.q.siVal;
+      fl.value = cleanNum(v); fl.numValue = Number(fl.value); fl.unit = toC ? '°C' : 'K';
+    }
+    for (const fl of fills) { delete fl.q; delete fl.sameUnit; }
 
     // Calorimetry smart defaults: heater (not freezer/fridge/COP) -> COP = 1; boil -> T_final = 100 °C; freeze -> T_final = 0 °C
     if (card.key === 'calOut' && fills.length > 0) {
@@ -1893,8 +1988,29 @@ const QRPrefill = (() => {
     // A new plate gap H makes the old start height meaningless; leave y0 blank for the user when the text gives none
     if (card.key === 'emOut' && filledIds.has('emH') && !filledIds.has('emY0')) clearIds.push('emY0');
     if (card.key === 'enOut' && filledCount >= 2) {
-      for (const id of ['enY1', 'enV1', 'enV2', 'enK', 'enFd', 'enD']) {
+      const spring = /\b(?:spring|fjeder)\b/i.test(rawQuestion);
+      for (const id of ['enY1', 'enV1', 'enV2', ...(spring ? ['enK'] : []), 'enFd', 'enD']) {
         if (!filledIds.has(id) && !clearIds.includes(id)) clearIds.push(id);
+      }
+    }
+
+    // Blank-to-solve: the quantity the question ASKS for must be empty, even if the card ships a demo
+    // default there (e.g. mbOut mass 0.05 kg would otherwise block "what mass can it hold?").
+    const askT = askTarget(rawQuestion);
+    // Only on blank-to-solve cards (a required field ships empty, or a label says "blank"); cards that
+    // always compute their outputs (e.g. the yo-yo's critical angle) must keep their inputs.
+    const blankToSolve = CLEAR_UNFILLED_CARDS.has(card.key) ||
+      numFields.some(f => !f.isOptExtra && f.defaultVal === null) || numFields.some(f => /\bblank\b/i.test(f.label));
+    if (askT && filledCount > 0 && blankToSolve) {
+      const cand = numFields.filter(f => f.dim === askT.dim && !filledIds.has(f.id) && !f.isOptExtra);
+      const isEnd = f => f.roles.has('final') || f.roles.has('index2');
+      const best = cand.find(f => askT.role && f.roles.has(askT.role) && isEnd(f)) || cand.find(f => askT.role && f.roles.has(askT.role)) ||
+        (cand.length === 1 && askT.dim !== 'pos' && !(askT.role === 'final' && (cand[0].roles.has('initial') || cand[0].roles.has('index1'))) ? cand[0] : null);
+      if (best && !clearIds.includes(best.id)) clearIds.push(best.id);
+      // Energy card asked for a height with no start height given: measure from the start (y₁ = 0)
+      if (card.key === 'enOut' && askT.dim === 'pos' && best && best.id === 'enY2' && !filledIds.has('enY1')) {
+        fills.push({ id: 'enY1', label: 'y₁', value: '0', numValue: 0, unit: 'm', unitSelectId: null, unitSelectVal: null, dim: 'pos', rawText: 'start height (y₁ = 0)', implicit: true, note: '', isOptExtra: false });
+        const k = clearIds.indexOf('enY1'); if (k >= 0) clearIds.splice(k, 1);
       }
     }
 
@@ -1908,7 +2024,9 @@ const QRPrefill = (() => {
       clearIds,
       filledCount,
       totalVars,
-      summary,
+      summary: gravity != null ? (summary ? summary + ', ' : '') + `g = ${gravity} m/s²` : summary,
+      gravity,
+      followUp,
     };
   }
 
@@ -1953,11 +2071,122 @@ const QRPrefill = (() => {
     return pairs.length;
   }
 
+  // What the question asks for -> { dim, role } (last question sentence; first matching cue wins)
+  const ASK_CUES = [
+    [/\bhow\s+(?:high|tall)\b|\b(?:maximum|max)\s+height\b|\bheight\b/, 'pos', 'height'],
+    [/\bhow\s+far\b|\bdistance\b|\brange\b|\bstretch(?:es)?\b|\bcompress(?:ion|ed)?\b|\bextension\b/, 'pos', 'distance'],
+    [/\bhow\s+long\b(?!\s+(?:is|a)\b)|\btime\b|\bperiod\b/, 'time', null],
+    [/\bhow\s+fast\b|\bspeed\b|\bvelocity\b/, 'vel', 'final'],
+    [/\bacceleration\b/, 'accel', null],
+    [/\bmass\b|\bhow\s+heavy\b/, 'mass', null],
+    [/\btension\b|\bforce\b|\bweight\b|\bthrust\b/, 'force', null],
+    [/\btemperature\b/, 'temp', 'final'],
+    [/\bpressure\b/, 'press', 'final'],
+    [/\bvolume\b/, 'vol', 'final'],
+    [/\bcurrent\b/, 'current', null],
+    [/\bresistance\b/, 'resist', null],
+    [/\bvoltage\b|\bpotential\s+difference\b|\bemf\b/, 'voltage', null],
+    [/\bcharge\b/, 'charge', null],
+    [/\bmagnetic\s+field\b|\bfield\s+strength\b/, 'bfield', null],
+    [/\bpower\b/, 'power', null],
+    [/\bwork\b|\benergy\b|\bheat\b/, 'energy', null],
+    [/\bangle\b/, 'angle', null],
+    [/\bspring\s+constant\b|\bstiffness\b/, 'springk', null],
+    [/\blength\b|\bhow\s+long\s+(?:is|a)\b/, 'pos', 'length'],
+    [/\bradius\b/, 'pos', 'radius'],
+  ];
+  function askTarget(rawQuestion) {
+    const s = prepStem(rawQuestion);
+    const sents = s.split(/(?<=[.?!])\s+/).filter(Boolean);
+    const ask = (sents.filter(x => /\?\s*$|^(?:what|find|how|calculate|determine|compute|estimate|hvad|hvor|beregn)\b/i.test(x)).pop() || '').toLowerCase();
+    if (!ask) return null;
+    for (const [re, dim, role] of ASK_CUES) if (re.test(ask)) return { dim, role };
+    return null;
+  }
+
+  // Explicit gravity in the question: "take g = 10 m/s²", "use g = 9.8", "g ≈ 9.81 m/s^2", "assume g is 10"
+  function extractGravity(rawQuestion) {
+    const s = prepStem(rawQuestion);
+    const m = s.match(/(?:^|[\s(,;])g\s*(?:=|≈|~|:|\bis\b|\bas\b)\s*(\d+(?:[.,]\d+)?)\s*(?:m\s*\/\s*s\s*(?:\^?\s*2|²)|n\s*\/\s*kg)?(?![\w.])/i);
+    if (!m) return null;
+    const v = parseFloat(m[1].replace(',', '.'));
+    return v >= 1 && v <= 30 ? v : null;
+  }
+
+  function setGlobalG(gSel, v) {
+    const opt = [...gSel.options].find(o => o.value !== 'custom' && Math.abs(parseFloat(o.value) - v) < 1e-9);
+    if (opt) gSel.value = opt.value;
+    else {
+      gSel.value = 'custom';
+      const cust = document.getElementById('globalGCustom');
+      if (cust) cust.value = String(v);
+    }
+    gSel.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  // Page-load state of every control (taken after the init scripts ran, so JS-set demo values count too)
+  const INIT_STATE = new WeakMap();
+  function snapshotControls() {
+    if (typeof document === 'undefined') return;
+    document.querySelectorAll('input, select').forEach(el => {
+      if (!INIT_STATE.has(el)) INIT_STATE.set(el, (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value);
+    });
+  }
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    if (document.readyState === 'complete') snapshotControls();
+    else window.addEventListener('load', snapshotControls);
+  }
+
   // ---- DOM Glue: apply a planned prefill to the live card & trigger calculation ----
   function applyPrefill(target, plan) {
     if (typeof document === 'undefined' || !target || !plan) return;
     const getEl = id => document.getElementById(id);
-    const snapshot = snapshotFields(planTouchedIds(plan), getEl);
+    snapshotControls();
+    // Highlights & banners from an earlier prefill (on any card) describe a different question
+    document.querySelectorAll('.qr-prefilled').forEach(el => el.classList.remove('qr-prefilled'));
+    document.querySelectorAll('.qr-prefill-bar').forEach(n => n.remove());
+
+    // 0. Reset the section to its page-load state so values/modes left over from an earlier
+    //    prefill (or manual typing) can't leak into this solve. Follow-up questions keep them.
+    //    Undo snapshots everything the reset or the plan may touch (incl. global g) first.
+    const scope = plan.followUp ? [] : (target.els && target.els.length) ? target.els : (target.card ? [target.card] : []);
+    const scopeIds = [];
+    for (const root of scope) if (root.querySelectorAll) root.querySelectorAll('input[id], select[id]').forEach(el => scopeIds.push(el.id));
+    const snapshot = snapshotFields([...new Set([...planTouchedIds(plan), ...scopeIds, 'globalG', 'globalGCustom'])], getEl);
+    for (const root of scope) {
+      if (!root.querySelectorAll) continue;
+      root.querySelectorAll('input').forEach(el => {
+        const init = INIT_STATE.get(el);
+        if (el.type === 'checkbox' || el.type === 'radio') el.checked = init !== undefined ? init : el.defaultChecked;
+        else if (el.type !== 'button' && el.type !== 'submit') el.value = init !== undefined ? init : el.defaultValue;
+        el.classList.remove('qr-prefilled');
+      });
+      root.querySelectorAll('select').forEach(el => {
+        const init = INIT_STATE.get(el);
+        const def = init !== undefined ? init : ([...el.options].find(o => o.defaultSelected) || el.options[0] || {}).value;
+        if (def !== undefined && el.value !== def) {
+          el.value = def;
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+    }
+
+    // 0b. Gravity: a question that states g (e.g. "take g = 10 m/s²") sets the global g select for
+    //     this solve; the user's own choice is restored on the next prefill that doesn't state g.
+    const gSel = document.getElementById('globalG');
+    if (gSel) {
+      if (plan.gravity != null) {
+        if (applyPrefill._savedG == null) applyPrefill._savedG = { sel: gSel.value, custom: (document.getElementById('globalGCustom') || {}).value };
+        setGlobalG(gSel, plan.gravity);
+      } else if (applyPrefill._savedG != null) {
+        const s = applyPrefill._savedG;
+        applyPrefill._savedG = null;
+        const cust = document.getElementById('globalGCustom');
+        if (cust && s.custom != null) cust.value = s.custom;
+        gSel.value = s.sel;
+        gSel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
 
     // 1. Apply mode/gas/unit <select> switches & checkboxes first so conditional fields unhide
     for (const sel of (plan.selects || [])) {
@@ -1975,7 +2204,7 @@ const QRPrefill = (() => {
     }
 
     // 2. Clear stale demo/optional defaults
-    for (const id of (plan.clearIds || [])) {
+    for (const id of (plan.followUp ? [] : plan.clearIds || [])) {
       const el = document.getElementById(id);
       if (el) { el.value = ''; el.classList.remove('qr-prefilled'); }
     }
