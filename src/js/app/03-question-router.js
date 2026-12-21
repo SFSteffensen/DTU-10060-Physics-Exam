@@ -717,10 +717,16 @@ const QR = (() => {
   // letters starting at A, at least three long, which keeps "(a)", "point C)" and "Part A) … Part B)" in prose out. Each body runs to the next
   // marker of the run or the end of its first non-empty line. Pasted parent + continuation (two A) runs): the last run wins.
   const OPT_MARK = /(?:^|(?<=[\s;]))[-*]?[ \t]*(?:\*\*)?([A-M])\)(?:\*\*)?(?=\s)/g;
+  // DTU exam UI copy: each option letter alone on its own line, the answer on the next line
+  const OPT_LINE = /(?<=^|\n)[ \t]*(?:\*\*)?([A-M])(?:\*\*)?[ \t]*(?=\r?\n)/g;
   function findOptions(raw) {
+    const run = optionRun(raw, OPT_MARK);
+    return run.length ? run : optionRun(raw, OPT_LINE);
+  }
+  function optionRun(raw, re) {
     const marks = [];
-    OPT_MARK.lastIndex = 0;
-    for (let m; (m = OPT_MARK.exec(raw)) !== null;) marks.push({ letter: m[1], idx: m.index, end: m.index + m[0].length });
+    re.lastIndex = 0;
+    for (let m; (m = re.exec(raw)) !== null;) marks.push({ letter: m[1], idx: m.index, end: m.index + m[0].length });
     let best = [];
     for (let i = 0; i < marks.length; i++) {
       if (marks[i].letter !== 'A') continue;
