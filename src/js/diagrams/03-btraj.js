@@ -111,6 +111,7 @@ function drawDgBtraj() {
     items.push(['Region 2 Field B₂', b2Sign > 0 ? 'OUT of page (⊙, +z)' : 'INTO page (⊗, −z)', true]);
     items.push(['Field Strength Comparison', cmpB, true]);
   }
+  if (c1 === 'ccw_circle') items.push(['Other field that gives this circle', `A fixed ${qSign > 0 ? 'NEGATIVE' : 'POSITIVE'} point charge (opposite sign to q) at the centre also works: the Coulomb force points to the centre. A uniform $E$ field or an infinite charged plane cannot (their force has a fixed direction).`]);
   if (c1.startsWith('spiral_in')) items.push(['Time-Varying |B(t)|', 'INCREASING with time (r = mv/(qB) shrinks!)', true]);
   items.push(['Rule (F = qv×B)', 'q > 0: ⊗ → CCW (left turn), ⊙ → CW (right turn). q < 0 reverses both. Left/right = the particle\'s own turn, so the deduced sign does not depend on the entry direction.']);
   setOut('dgBtOut', resGrid(items), 'ok');

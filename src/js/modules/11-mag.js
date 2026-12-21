@@ -242,7 +242,8 @@ function calcBField() {
     setOut('bfOut', resGrid([
       ['$B_1$ / $B_2$ (signed)', `${fmt(B1, 5)} T  /  ${fmt(B2, 5)} T`],
       ['Net $B_{\\text{net}} = B_1 + B_2$', `${fmt(Bnet, 5)} T  (|B_net| = ${fmt(Math.abs(Bnet), 5)} T)`, true],
-      ['Sense / Config', `${Bnet === 0 ? 'CANCELLED (0)' : Bnet > 0 ? '+axis (same as +I₁)' : '−axis (opposite +I₁)'} • ${desc}`]
+      ['Sense / Config', `${Bnet === 0 ? 'CANCELLED (0)' : Bnet > 0 ? '+axis (same as +I₁)' : '−axis (opposite +I₁)'} • ${desc}`],
+      ['Identical pair, opposite current senses, point midway', '$B_{\\text{mid}} \\propto I_1 - I_2$: the direction depends on $I_1$ vs $I_2$; zero only if $I_1 = I_2$']
     ]), 'ok');
   } else if (t === 'toroid') {
     if (!isNum(I1) || !isNum(R) || R <= 0) { setOut('bfOut', 'Enter positive toroid radius r > 0.', 'err'); return; }

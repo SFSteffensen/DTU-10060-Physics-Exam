@@ -21,7 +21,22 @@ function drawDgKin() {
     ctx.strokeStyle = col.grid; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(cx, cy, sc, 0, Math.PI * 2); ctx.stroke();
 
-    if (sub === 'turn') {
+    if (sub === 'va') {
+      // angle of a measured from v: the perpendicular part turns the car, the parallel part changes its speed
+      const rel = r2 - r1, apar = m2 * Math.cos(rel), aperp = m2 * Math.sin(rel);
+      const tol = 1e-9 * Math.max(1, Math.abs(m2));
+      drawVecArrow(ctx, cx, cy, cx + Math.cos(r1) * sc, cy - Math.sin(r1) * sc, col.accent, 2.8, false, 9);
+      drawVecArrow(ctx, cx, cy, cx + Math.cos(r2) * sc * Math.sign(m2), cy - Math.sin(r2) * sc * Math.sign(m2), col.err, 2.8, false, 9);
+      ctx.fillStyle = col.ink; ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('v', cx + Math.cos(r1) * (sc + 14), cy - Math.sin(r1) * (sc + 14));
+      ctx.fillStyle = col.err; ctx.fillText('a', cx + Math.cos(r2) * (sc + 14) * Math.sign(m2), cy - Math.sin(r2) * (sc + 14) * Math.sign(m2));
+      setOut('dgKinOut', resGrid([
+        ['Does it turn?', Math.abs(aperp) <= tol ? 'No: it drives straight on' : `Yes, it turns ${aperp > 0 ? 'LEFT' : 'RIGHT'}`, true],
+        ['Speed', Math.abs(apar) <= tol ? 'constant at this instant' : apar > 0 ? 'increasing (speeding up)' : 'decreasing (braking)', true],
+        ['$a_\\parallel$ (along $v$) / $a_\\perp$ (+ left)', `${fmt(Math.abs(apar) <= tol ? 0 : apar, 3)} / ${fmt(Math.abs(aperp) <= tol ? 0 : aperp, 3)}`],
+        ['All cases', '$a \\parallel v$: straight, speeds up<br>$a$ opposite $v$: straight, brakes<br>$a \\perp v$ to the left / right: turns left / right, speed constant<br>$a$ at an acute angle: turns and speeds up<br>$a$ at an obtuse angle: turns and brakes']
+      ]), 'ok');
+    } else if (sub === 'turn') {
       const v1x = m1 * Math.cos(r1), v1y = m1 * Math.sin(r1);
       const v2x = m2 * Math.cos(r2), v2y = m2 * Math.sin(r2);
       const dvx = v2x - v1x, dvy = v2y - v1y;

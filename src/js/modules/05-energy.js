@@ -140,6 +140,19 @@ function calcEnergy() {
   }
   setOut('enOut', resGrid(items), 'ok');
 }
+// Training 2025 Q7 curves: l = 20 m, k = 100 N/m, mg = 500 N, plotted until the lowest point x = 40 m
+function showBungeePlot() {
+  $('bungeeBox').style.display = '';
+  const xs = Array.from({ length: 81 }, (_, i) => i / 2);
+  const Ug = x => 0.5 * (20 - x), Uel = x => 0.05 * Math.max(0, x - 20) ** 2;   // kJ
+  drawPlot('bungeeCanvas', [
+    { name: '(i) gravitational PE', pts: xs.map(x => [x, Ug(x)]) },
+    { name: '(ii) elastic PE', pts: xs.map(x => [x, Uel(x)]) },
+    { name: '(iii) kinetic', pts: xs.map(x => [x, 10 - Ug(x) - Uel(x)]) },
+    { name: '(iv) total', pts: xs.map(x => [x, 10]) }
+  ], { xlabel: 'fallen distance x (m)', ylabel: 'energy (kJ)' });
+}
+
 function presetTrain25Q6() {
   $('enM').value = '95.3'; $('enVu').value = '1'; $('enK').value = '0';
   $('enV1').value = '0'; $('enY1').value = '130'; $('enX1').value = '0';

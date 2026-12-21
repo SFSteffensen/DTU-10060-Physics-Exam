@@ -16,7 +16,7 @@ const EXAM_2025 = [
     load: () => loadCard('errOut', { errTpl: '' }, presetErr2025Q4) },
   { q: 5, cat: 'mech', title: 'Compare three instruments A (reference), B, and C measuring a voltage — random vs systematic error', ans: 'A, C, E',
     steps: 'Compute mean & sample std dev ($\\text{ddof}=1$): A (ref): $\\bar{x}=1.12$, $s=0.0837$. B: $\\bar{x}=1.23$ (bias $+0.11 \\to$ largest systematic offset!), $s=0.6174$. C: $\\bar{x}=1.10$ (tiny bias $-0.02$), $s=0.6702$ (largest random scatter!). Both B and C have far larger random uncertainty than A.',
-    trap: 'Random uncertainty = spread $s$ around the series own mean; systematic error = bias $|\\text{mean} - \\text{reference}|$! Check all options with the Multi-Instrument Comparator.',
+    trap: 'Random uncertainty = spread $s$ around the series own mean; systematic error = bias $|\\text{mean} - \\text{reference}|$! The key compares means: B\'s offset $+0.11$ is only about $0.4$ standard errors, so it is not statistically significant. Check all options with the Multi-Instrument Comparator.',
     load: () => loadCard('multiInstOut', { multiInstTrue: '' }, preset2025Q5) },
   { q: 6, cat: 'mech', title: 'Free-body diagram of block pulled horizontally LEFT on a rough incline while accelerating DOWN the slope', ans: 'B, E, G, H',
     steps: 'Four forces act on the block: Weight $mg$ straight DOWN (E), Normal force $N$ perpendicular to incline up-left (H), External pulling force $F_{\\text{ext}}$ horizontally LEFT (G), and Kinetic friction $f_k$ opposing motion UP-RIGHT along the incline (B).',

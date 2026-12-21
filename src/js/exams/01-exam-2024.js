@@ -22,7 +22,7 @@ const EXAM_QS = [
     load: () => loadCard('dgPulOut', { dgPulMus: '0.45' }, presetDgPul2024Q5) },
   { q: 6, cat: 'mech', title: 'Elevator accelerating upward: tension difference T₂ − T₁ (2 people vs 1 person)', ans: 'G) $T_2 - T_1 = m(a + g)$',
     steps: 'Upward Newton 2nd law: $T - M_{\\text{tot}} g = M_{\\text{tot}} a \\Rightarrow T = M_{\\text{tot}}(g + a)$. Thus $T_2 = (M + 2m)(g + a)$ and $T_1 = (M + m)(g + a) \\Rightarrow T_2 - T_1 = m(a + g)$.',
-    load: () => loadCard('pulOut', { pulType: 'elevator', pulM1: '400', pulM2: '100', pulMu: '2', pulElevDir: 'up', pulElevSense: 'speed' }, calcPulley) },
+    load: () => loadCard('pulOut', { pulType: 'elevator', pulM1: '400', pulM2: '100', pulMu: '2', pulElevDir: 'up', pulElevSense: 'speed', pulScale: '' }, calcPulley) },
   { q: 7, cat: 'mech', title: 'Two people A and B pull opposite ends of a horizontal spring by Δx_A and Δx_B', ans: 'E) and F) — BOTH experience $k(\\Delta x_A + \\Delta x_B)$',
     steps: 'Total extension of the spring is $\\Delta x = \\Delta x_A + \\Delta x_B$. By Hooke\'s law, spring tension is $F = k(\\Delta x_A + \\Delta x_B)$. A massless spring pulls BOTH ends with the exact same force magnitude!',
     trap: 'Multiple correct options (E and F). Neither person feels just $k\\Delta x_A$ or $k\\Delta x_B$ alone.',
