@@ -47,7 +47,7 @@ function drawDgTorque() {
     const rows = forces.map((f, i) => {
       const rad = f.ang * Math.PI / 180;
       const t = f.px * f.F * Math.sin(rad) - f.py * f.F * Math.cos(rad);
-      return `<tr class="mono"><td>F${i + 1}</td><td>(${fmt(f.px, 2)}, ${fmt(f.py, 2)})</td><td>${fmt(f.F, 3)} @ ${fmt(f.ang, 1)}°</td><td><strong>${fmt(t, 4)} RF</strong></td></tr>`;
+      return `<tr class="mono"><td>F${i + 1}</td><td>(${fmt(f.px, 2)}, ${fmt(f.py, 2)})</td><td>${fmt(f.F, 3)} @ ${fmt(f.ang, 4)}°</td><td><strong>${fmt(t, 4)} RF</strong></td></tr>`;
     }).join('');
     setOut('dgTqOut', `${resGrid([['Net Torque τ_net', `${fmt(tau, 4)} R·F`, true], ['|τ_net| & Sense', `${fmt(Math.abs(tau), 4)} R·F • ${dir}`, true]])}<div class="tbl-wrap" style="margin-top:6px"><table class="data-tbl"><thead><tr><th>#</th><th>Point (R)</th><th>Force</th><th>τ_z</th></tr></thead><tbody>${rows}</tbody></table></div>`, 'ok');
     return;
